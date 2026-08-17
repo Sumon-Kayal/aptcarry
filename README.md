@@ -1,2 +1,2 @@
-# Vanilla-aptik
-Vanilla-aptik
+# ReAptik
+Re-Aptik
