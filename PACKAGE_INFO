@@ -1,0 +1,4 @@
+ReAptik 18.8.1 source package
+
+This source tree combines the ReAptik CLI and GTK frontend into one
+Debian package named reaptik.
