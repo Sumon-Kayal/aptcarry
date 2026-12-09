@@ -31,7 +31,7 @@ def inspect_target(root, relative):
             raise ValueError(f'Existing hard-linked file: {current}')
 
 
-def validate(archive, root):
+def validate(archive, root, inspect_destination=True):
     members = archive.getmembers()
     links = set()
     seen = set()
@@ -54,15 +54,18 @@ def validate(archive, root):
             links.add(relative)
         elif not (member.isfile() or member.isdir()):
             raise ValueError(f'Unsupported archive member: {member.name}')
-        inspect_target(root, relative)
-        tarfile.tar_filter(member, str(root))
+        if inspect_destination:
+            inspect_target(root, relative)
+            tarfile.tar_filter(member, str(root))
     for relative in seen:
         if any(parent in links for parent in relative.parents):
             raise ValueError(f'Archive writes through symlink: {relative}')
     return members
 
 
-def restore(source, destination, check=False):
+def restore(source, destination, check=False, inspect_destination=True):
+    if not inspect_destination and not check:
+        raise ValueError('Destination inspection is required for extraction')
     root = Path(destination)
     if not root.is_absolute():
         raise ValueError('Destination must be absolute')
@@ -73,7 +76,7 @@ def restore(source, destination, check=False):
         if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
             raise ValueError('Archive must be a regular file')
         with tarfile.open(fileobj=stream, mode='r:*') as archive:
-            members = validate(archive, root)
+            members = validate(archive, root, inspect_destination)
             if not check:
                 def guarded(member, path):
                     inspect_target(root, checked_name(member.name))
@@ -128,6 +131,8 @@ def main():
     parser.add_argument('--protect', nargs=2, metavar=('PATH', 'MODE'))
     parser.add_argument('--protect-tree', metavar='PATH')
     parser.add_argument('--check', action='store_true')
+    parser.add_argument('--check-system-backup', metavar='ARCHIVE',
+                        help='Validate new custom archive contents without checking live restore paths')
     args = parser.parse_args()
     try:
         if args.protect:
@@ -137,6 +142,8 @@ def main():
             protect(path, int(mode, 8))
         elif args.protect_tree:
             protect_tree(args.protect_tree)
+        elif args.check_system_backup:
+            restore(args.check_system_backup, '/', check=True, inspect_destination=False)
         elif args.archive and args.destination:
             restore(args.archive, args.destination, args.check)
         else:
