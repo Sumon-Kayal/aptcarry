@@ -4,70 +4,71 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
-    inputs:
-      tag:
-        description: Existing release tag (for example v1.0.0)
-        required: true
-        type: string
 permissions:
   contents: read
 jobs:
-  prepare:
-    runs-on: ubuntu-24.04
-    outputs:
-      ref: ${{ steps.tag.outputs.ref }}
-      tag: ${{ steps.tag.outputs.tag }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Verify release tag
-        id: tag
-        env:
-          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
-        run: |
-          set -euo pipefail
-          [[ "$RELEASE_TAG" =~ ^v[0-9][0-9A-Za-z._+~-]*$ ]]
-          git show-ref --verify --quiet "refs/tags/$RELEASE_TAG"
-          echo "ref=refs/tags/$RELEASE_TAG" >> "$GITHUB_OUTPUT"
-          echo "tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
   build:
-    needs: prepare
+    if: ${{ github.ref_type == 'tag' && startsWith(github.ref_name, 'v') }}
     uses: ./.github/workflows/native-build.yml
     with:
       distribution: all
-      ref: ${{ needs.prepare.outputs.ref }}
+  source:
+    if: ${{ github.ref_type == 'tag' && startsWith(github.ref_name, 'v') }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Create source archive
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v[0-9][0-9A-Za-z._+~-]*$ ]]
+          VERSION=$(dpkg-parsechangelog --show-field Version)
+          mkdir source-artifact
+          git archive --format=tar.gz --prefix="aptcarry-$VERSION/" HEAD > "source-artifact/aptcarry-$VERSION.tar.gz"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aptcarry-release-source
+          path: source-artifact/*.tar.gz
+          if-no-files-found: error
   publish:
-    needs: [prepare, build]
+    needs: [build, source]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.prepare.outputs.ref }}
-          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           pattern: aptcarry-*-amd64
           path: packages
+      - uses: actions/download-artifact@v4
+        with:
+          name: aptcarry-release-source
+          path: source-artifact
       - name: Prepare release assets
         run: |
           set -euo pipefail
-          mkdir -p release-artifacts
+          mkdir release-artifacts
           for target in noble resolute trixie; do
             dir="packages/aptcarry-$target-amd64"
-            (cd "$dir" && sha256sum -c SHA256SUMS)
+            (
+              cd "$dir"
+              sha256sum -c SHA256SUMS
+            )
             for package in "$dir"/aptcarry_*.deb; do
-              cp "$package" "release-artifacts/$target-$(basename "$package")"
+              cp -- "$package" "release-artifacts/$target-$(basename "$package")"
             done
           done
-          VERSION=$(dpkg-parsechangelog --show-field Version)
-          git archive --format=tar.gz --prefix="aptcarry-$VERSION/" HEAD > "release-artifacts/aptcarry-$VERSION.tar.gz"
-          (cd release-artifacts && sha256sum * > SHA256SUMS)
-      - uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ needs.prepare.outputs.tag }}
-          generate_release_notes: true
-          files: release-artifacts/*
+          cp -- source-artifact/*.tar.gz release-artifacts/
+          (cd release-artifacts && sha256sum -- * > SHA256SUMS)
+      - name: Publish tagged release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v[0-9][0-9A-Za-z._+~-]*$ ]]
+          gh release create "$RELEASE_TAG" --verify-tag --generate-notes release-artifacts/*

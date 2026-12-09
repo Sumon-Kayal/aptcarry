@@ -8,7 +8,7 @@
 
 AptCarry is an independent continuation of [Aptik](https://github.com/teejee2008/aptik) by Tony George, built on the combined ReAptik source from this repository. It helps you back up selected parts of a Linux installation and restore them on a compatible system.
 
-**Development version:** `1.0.0~dev2`. Native compilation and full migration testing remain pending.
+**Development version:** `1.0.0~dev2`. Ubuntu 24.04 and 26.04 native package builds and installation checks passed in CI. Debian 13 compilation passed, with a packaging-permission fix pending CI verification. Full migration testing remains pending.
 
 ## Features
 
@@ -38,7 +38,7 @@ sudo apt install ./aptcarry_*.deb
 aptcarry-gtk
 ```
 
-Do not mix packages from different distribution releases. Manual test builds upload Actions artifacts; the separate Release workflow publishes tagged builds.
+Do not mix packages from different distribution releases. Manual test builds upload Actions artifacts; the separate Release workflow publishes tagged builds. Push a version tag (or dispatch the Release workflow against an existing version tag using `gh workflow run release.yml --ref v1.0.0`). Branch dispatches do not publish releases.
 
 ## Build locally
 

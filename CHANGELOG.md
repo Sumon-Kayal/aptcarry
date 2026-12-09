@@ -8,7 +8,9 @@
 - Add 15 repository regression fixtures, a native AMD64 build workflow and manual test-release target selection for Ubuntu 24.04, Ubuntu 26.04 and Debian 13.
 - Synchronize application and Debian package versions.
 - Preserve original license files, attribution, source notices and upstream release history.
-- Native compilation and full runtime validation remain outstanding.
+- Ubuntu 24.04 and 26.04 native package builds and installation checks passed; Debian 13 compilation and repository tests passed, with the packaging-permission fix pending CI verification.
+- Fix Debian container packaging by using a private builder-owned staging directory; remove arbitrary checkout-ref inputs and isolate tag publication from source execution.
+- Full runtime migration validation remains outstanding.
 
 ## Earlier modernization baseline
 
