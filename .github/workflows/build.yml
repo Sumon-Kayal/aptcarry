@@ -1,0 +1,9 @@
+name: Build and test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  native-build:
+    uses: ./.github/workflows/native-build.yml
+    with:
+      distribution: all

@@ -1,0 +1,22 @@
+name: Test Release (AMD64)
+run-name: Test Release AMD64 - ${{ inputs.distribution }} - ${{ github.ref_name }}
+on:
+  workflow_dispatch:
+    inputs:
+      distribution:
+        description: Distribution to build
+        required: true
+        type: choice
+        default: all
+        options:
+          - all
+          - ubuntu-24.04
+          - ubuntu-26.04
+          - debian-13
+permissions:
+  contents: read
+jobs:
+  native-build:
+    uses: ./.github/workflows/native-build.yml
+    with:
+      distribution: ${{ inputs.distribution }}

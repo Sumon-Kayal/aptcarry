@@ -1,0 +1,146 @@
+name: Native AMD64 package build
+on:
+  workflow_call:
+    inputs:
+      distribution:
+        type: string
+        required: true
+permissions:
+  contents: read
+jobs:
+  noble:
+    if: ${{ inputs.distribution == 'all' || inputs.distribution == 'ubuntu-24.04' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check source import
+        run: |
+          test -x ./build-packages.sh || { echo "::error::AptCarry source archive must be imported before building"; exit 1; }
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential dpkg-dev debhelper pkg-config valac libglib2.0-dev libgee-0.8-dev libjson-glib-dev libgtk-3-dev libvte-2.91-dev python3 xvfb xauth desktop-file-utils
+      - name: Verify AMD64 build environment
+        run: test "$(dpkg --print-architecture)" = amd64
+      - name: Repository regression tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Build Debian packages
+        run: ./build-packages.sh
+      - name: Verify and install packages
+        run: |
+          cd dist
+          sha256sum -c SHA256SUMS
+          sudo apt-get install -y ./aptcarry_*.deb ./aptcarry-gtk_*.deb
+          expected=$(dpkg-query -W -f='${Version}' aptcarry)
+          test "$(aptcarry --version)" = "$expected"
+          test "$(dpkg-query -W -f='${Version}' aptcarry-gtk)" = "$expected"
+          for package in ./*.deb; do
+            test "$(dpkg-deb -f "$package" Architecture)" = amd64
+          done
+          test -s /usr/share/pixmaps/aptcarry-gtk.svg
+          desktop-file-validate /usr/share/applications/aptcarry-gtk.desktop
+          test -x /usr/bin/aptcarry-gtk
+      - name: Upload packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: aptcarry-noble-amd64
+          path: |
+            dist/*.deb
+            dist/SHA256SUMS
+          if-no-files-found: error
+  resolute:
+    if: ${{ inputs.distribution == 'all' || inputs.distribution == 'ubuntu-26.04' }}
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check source import
+        run: |
+          test -x ./build-packages.sh || { echo "::error::AptCarry source archive must be imported before building"; exit 1; }
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential dpkg-dev debhelper pkg-config valac libglib2.0-dev libgee-0.8-dev libjson-glib-dev libgtk-3-dev libvte-2.91-dev python3 xvfb xauth desktop-file-utils
+      - name: Verify AMD64 build environment
+        run: test "$(dpkg --print-architecture)" = amd64
+      - name: Repository regression tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Build Debian packages
+        run: ./build-packages.sh
+      - name: Verify and install packages
+        run: |
+          cd dist
+          sha256sum -c SHA256SUMS
+          sudo apt-get install -y ./aptcarry_*.deb ./aptcarry-gtk_*.deb
+          expected=$(dpkg-query -W -f='${Version}' aptcarry)
+          test "$(aptcarry --version)" = "$expected"
+          test "$(dpkg-query -W -f='${Version}' aptcarry-gtk)" = "$expected"
+          for package in ./*.deb; do
+            test "$(dpkg-deb -f "$package" Architecture)" = amd64
+          done
+          test -s /usr/share/pixmaps/aptcarry-gtk.svg
+          desktop-file-validate /usr/share/applications/aptcarry-gtk.desktop
+          test -x /usr/bin/aptcarry-gtk
+          test -x /usr/bin/7z
+          test -x /usr/bin/pkexec
+          test -f /usr/share/aptcarry/aptcarry-repositories.py
+      - name: Upload packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: aptcarry-resolute-amd64
+          path: |
+            dist/*.deb
+            dist/SHA256SUMS
+          if-no-files-found: error
+  trixie:
+    if: ${{ inputs.distribution == 'all' || inputs.distribution == 'debian-13' }}
+    runs-on: ubuntu-24.04
+    container: debian:13
+    steps:
+      - name: Install native Debian build dependencies
+        run: |
+          apt-get update
+          apt-get install -y build-essential dpkg-dev debhelper pkg-config valac libglib2.0-dev libgee-0.8-dev libjson-glib-dev libgtk-3-dev libvte-2.91-dev python3 xvfb xauth desktop-file-utils git ca-certificates
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check source import
+        run: |
+          test -x ./build-packages.sh || { echo "::error::AptCarry source archive must be imported before building"; exit 1; }
+      - name: Verify AMD64 build environment
+        run: test "$(dpkg --print-architecture)" = amd64
+      - name: Repository regression tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Build as unprivileged user
+        run: |
+          useradd --create-home --shell /bin/bash builder
+          chown -R builder:builder "$GITHUB_WORKSPACE"
+          runuser -u builder -- ./build-packages.sh
+      - name: Verify and install packages
+        run: |
+          cd dist
+          sha256sum -c SHA256SUMS
+          apt-get install -y ./aptcarry_*.deb ./aptcarry-gtk_*.deb
+          expected=$(dpkg-query -W -f='${Version}' aptcarry)
+          test "$(aptcarry --version)" = "$expected"
+          test "$(dpkg-query -W -f='${Version}' aptcarry-gtk)" = "$expected"
+          for package in ./*.deb; do
+            test "$(dpkg-deb -f "$package" Architecture)" = amd64
+          done
+          test -s /usr/share/pixmaps/aptcarry-gtk.svg
+          desktop-file-validate /usr/share/applications/aptcarry-gtk.desktop
+          test -x /usr/bin/aptcarry-gtk
+          test -x /usr/bin/7z
+          test -x /usr/bin/pkexec
+          test -f /usr/share/aptcarry/aptcarry-repositories.py
+      - name: Upload packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: aptcarry-trixie-amd64
+          path: |
+            dist/*.deb
+            dist/SHA256SUMS
+          if-no-files-found: error
