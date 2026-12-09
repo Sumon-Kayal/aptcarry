@@ -1,6 +1,10 @@
 Format: http://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
-Upstream-Name: reaptik
-Source: <http://teejeetech.blogspot.com>
+Upstream-Name: AptCarry
+Source: https://github.com/Sumon-Kayal/aptcarry
+Comment: The combined AptCarry application is distributed under GPL-3+
+ because the inherited GPL-2+ code allows later versions and the repository
+ migration helper requires GPL-3+. Existing upstream notices remain valid.
+ Inherited artwork may have additional terms; see licenses/README.md.
 
 Files: *
 Copyright: 2013 Tony George <tony.george.kol@gmail.com>
@@ -21,3 +25,16 @@ License: GPL-2+
  On Debian systems, the complete text of the GNU General
  Public License version 2 can be found in "/usr/share/common-licenses/GPL-2".
 
+Files: src/console/share/aptcarry-repositories.py
+Copyright: 2026 AptCarry contributors
+License: GPL-3+
+ This file is free software; you can redistribute it and/or modify it
+ under the terms of the GNU General Public License as published by the
+ Free Software Foundation, either version 3 of the License, or (at your
+ option) any later version.
+ .
+ This file is distributed WITHOUT ANY WARRANTY; without even the implied
+ warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ .
+ On Debian systems, the complete text of the GNU General Public License
+ version 3 can be found in "/usr/share/common-licenses/GPL-3".

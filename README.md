@@ -11,7 +11,7 @@
 [![Build and Test](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/build.yml/badge.svg)](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/build.yml)
 [![CodeQL](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/codeql.yml/badge.svg)](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/codeql.yml)
 [![Version](https://img.shields.io/badge/version-1.0.0--dev2-blue)](CHANGELOG.md)
-[![License](https://img.shields.io/badge/license-GPL-green)](LICENSE)
+[![License](https://img.shields.io/badge/license-GPL--3.0--or--later-green)](LICENSE)
 [![Architecture](https://img.shields.io/badge/architecture-amd64-orange)](#system-requirements)
 [![GTK](https://img.shields.io/badge/GTK-3-blue)](https://www.gtk.org/)
 [![Vala](https://img.shields.io/badge/language-Vala-7239b3)](https://vala.dev/)
@@ -350,9 +350,8 @@ aptcarry/
 ├── AUTHORS
 ├── BUILD_CONFIG
 ├── CHANGELOG.md
-├── COPYING
 ├── LICENSE
-├── LICENSE.md
+├── licenses/
 ├── MANUAL.md
 ├── README.md
 ├── build.sh
@@ -443,17 +442,14 @@ AptCarry is independently maintained by [Sumon Kayal](https://github.com/Sumon-K
 
 ## License
 
-AptCarry retains the original GNU General Public License terms and upstream copyright notices.
+AptCarry's combined application is distributed under the GNU General Public License, version 3 or later (GPL-3.0-or-later). The inherited source files retain their original GPL-2.0-or-later notices; those permissions and original copyright notices are unchanged. The repository migration helper is GPL-3.0-or-later.
 
-The original licensing and attribution files have been preserved:
+- [LICENSE](LICENSE) — primary GPL version 3 license text.
+- [Supplementary licensing information](licenses/README.md) — inherited license material and scope.
+- [AUTHORS](AUTHORS) — upstream attribution.
+- [Debian copyright](debian/copyright) — package copyright and license information.
 
-- [LICENSE](LICENSE)
-- [COPYING](COPYING)
-- [LICENSE.md](LICENSE.md)
-- [AUTHORS](AUTHORS)
-- [Debian Copyright](debian/copyright)
-
-No relicensing of the original source code is intended.
+Individual inherited assets may have additional terms. Their original notices and metadata are retained; this cleanup does not relicense third-party material.
 
 ---
 

@@ -14,6 +14,7 @@
 - Expand repository regression tests from 15 to 20 and rebuild the GitHub README and manual.
 - Reject release tags that do not match the Debian changelog version before native builds and publication (CodeAnt review).
 - Consolidate six GitHub Actions workflows into Build and test, Release, and CodeQL; retain automatic CI, manual distribution selection, standalone debug binaries and reusable release builds.
+- Consolidate root licensing files under one primary GPL-3.0-or-later license, preserve the inherited LGPL text as supplemental material, and align Debian metadata and debug artifacts without changing upstream source notices.
 - Full runtime migration validation remains outstanding.
 
 ## Earlier modernization baseline
