@@ -12,6 +12,7 @@
 - Fix Debian container packaging by using a private builder-owned staging directory; remove arbitrary checkout-ref inputs and isolate tag publication from source execution.
 - Address CodeRabbit review: scoped inventory, private manifest ownership, complete repository coverage, stale dconf restore cleanup, fork release/support links, and installed-package prerequisites for portable restoration.
 - Expand repository regression tests from 15 to 20 and rebuild the GitHub README and manual.
+- Reject release tags that do not match the Debian changelog version before native builds and publication (CodeAnt review).
 - Full runtime migration validation remains outstanding.
 
 ## Earlier modernization baseline

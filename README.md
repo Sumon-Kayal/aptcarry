@@ -337,7 +337,7 @@ The automated build process verifies:
 
 ### Public Releases
 
-Public releases are generated using version tags.
+Public releases are generated using version tags matching `debian/changelog`. Prefix the Debian version with `v` and replace any `~` with `-` because Git does not permit `~` in tag names. For example, `1.0.0~dev2` requires `v1.0.0-dev2`, and `1.0.0` requires `v1.0.0`. Mismatched tags fail before native package builds or release publication.
 
 The release workflow independently builds packages for supported distributions and publishes the packages, source archive, and checksums. Manual release dispatch must target an existing version tag; branch dispatches do not publish releases.
 

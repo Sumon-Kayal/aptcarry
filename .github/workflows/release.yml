@@ -8,6 +8,7 @@ permissions:
   contents: read
 jobs:
   build:
+    needs: source
     if: ${{ github.ref_type == 'tag' && startsWith(github.ref_name, 'v') }}
     uses: ./.github/workflows/native-build.yml
     with:
@@ -24,8 +25,14 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          [[ "$RELEASE_TAG" =~ ^v[0-9][0-9A-Za-z._+~-]*$ ]]
+          [[ "$RELEASE_TAG" =~ ^v[0-9][0-9A-Za-z._+-]*$ ]]
           VERSION=$(dpkg-parsechangelog --show-field Version)
+          # Git forbids tildes in refs; Debian prereleases use them.
+          EXPECTED_TAG="v${VERSION//\~/-}"
+          if [[ "$RELEASE_TAG" != "$EXPECTED_TAG" ]]; then
+            printf '::error::Release tag %s does not match package version %s (expected %s)\n' "$RELEASE_TAG" "$VERSION" "$EXPECTED_TAG"
+            exit 1
+          fi
           mkdir source-artifact
           git archive --format=tar.gz --prefix="aptcarry-$VERSION/" HEAD > "source-artifact/aptcarry-$VERSION.tar.gz"
       - uses: actions/upload-artifact@v4
@@ -70,5 +77,5 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          [[ "$RELEASE_TAG" =~ ^v[0-9][0-9A-Za-z._+~-]*$ ]]
+          [[ "$RELEASE_TAG" =~ ^v[0-9][0-9A-Za-z._+-]*$ ]]
           gh release create "$RELEASE_TAG" --verify-tag --generate-notes release-artifacts/*
