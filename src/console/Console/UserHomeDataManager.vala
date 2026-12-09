@@ -659,14 +659,7 @@ public class UserHomeDataManager : BackupManager {
 		//}
 
 		var gz_file = tar_file.replace(".tar.xz",".tar.gz");
-		if (file_exists(gz_file)){
-			file_delete(gz_file);
-		}
-
 		var xz_file = tar_file.replace(".tar.gz",".tar.xz");
-		if (file_exists(xz_file)){
-			file_delete(xz_file);
-		}
 
 		string compressor = tar_file.has_suffix(".xz") ? "xz" : "gzip";
 		
@@ -690,15 +683,26 @@ public class UserHomeDataManager : BackupManager {
 		log_msg("%s: %s".printf(_("Archiving"), src_path));
 		log_msg("");
 		
-		int status = Posix.system(cmd);
+		int status = Posix.system("/bin/bash -o pipefail -c %s".printf(Shell.quote(cmd)));
+
+		// Never publish a custom archive that the system restore policy rejects.
+		string helper = "/usr/share/aptcarry/aptcarry-archives.py";
+		if (status == 0){
+			status = Posix.system("/usr/bin/python3 %s --check-system-backup %s".printf(Shell.quote(helper), Shell.quote(temp_file)));
+		}
+		if (status == 0){
+			status = Posix.system("/usr/bin/python3 %s --protect %s 600".printf(Shell.quote(helper), Shell.quote(temp_file)));
+		}
+		if (status == 0 && !file_move(temp_file, tar_file, false)){ status = 1; }
 
 		if (status != 0){
 			file_delete(temp_file);
-			log_msg("%s: %s".printf(_("Deleted"), tar_file));
+			log_msg("%s: %s".printf(_("Deleted"), temp_file));
 		}
 		else{
-			file_move(temp_file, tar_file, false);
-			chmod(tar_file, "a+rw");
+			// Keep any previous backup until the replacement is validated and published.
+			if (gz_file != tar_file && file_exists(gz_file)){ file_delete(gz_file); }
+			if (xz_file != tar_file && file_exists(xz_file)){ file_delete(xz_file); }
 			log_msg("%s: %s".printf(_("Created"), tar_file));
 		}
 
