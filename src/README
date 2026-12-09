@@ -1,0 +1,6 @@
+/console/ -- Command-line application source
+/gtk/     -- GTK frontend source
+
+The two source trees are kept separate because they contain different
+revisions of shared helper classes. The final package builds and installs
+both applications together.

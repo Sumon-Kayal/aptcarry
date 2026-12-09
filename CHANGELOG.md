@@ -1,10 +1,20 @@
 # Changelog
 
-## 1.0.0-dev2 — 2026-12-09 (planned source import)
+## 1.0.0-dev2 — 2026-12-09
 
-- Adopt the AptCarry name and scalable green briefcase-and-arrow icon.
-- Configure native AMD64 package workflows for Ubuntu 24.04, Ubuntu 26.04 and Debian 13.
-- Provide a manual test-release selector and separate package artifacts.
-- Preserve original licensing and upstream history when importing the source.
+- Synchronize with the merged ReAptik source on main, retaining one combined CLI/GTK Debian package.
+- Adopt the AptCarry name, SVG launcher icon and isolated executable, configuration, resource and PolicyKit identifiers.
+- Port modern Vala/VTE compatibility, deb822 repository support, scoped signing-key migration, Debian archive safeguards and cross-release checks.
+- Add 15 repository regression fixtures, a native AMD64 build workflow and manual test-release target selection for Ubuntu 24.04, Ubuntu 26.04 and Debian 13.
+- Synchronize application and Debian package versions.
+- Preserve original license files, attribution, source notices and upstream release history.
+- Native compilation and full runtime validation remain outstanding.
 
-The complete modernization source snapshot is pending import. Native builds are not yet verified.
+## Earlier modernization baseline
+
+- Modern4: Debian 13 / APT 3 safeguards.
+- Modern3: Ubuntu 24.04 deb822 and repository selection improvements.
+- Modern2: Modern Vala/VTE fixes, legacy APT repository behavior behind explicit opt-in.
+- Modern1: Initial build and migration safety updates.
+
+The original release history remains in [debian/changelog](debian/changelog).

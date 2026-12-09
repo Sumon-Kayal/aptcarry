@@ -1,0 +1,5 @@
+app_fullname="AptCarry"
+app_name="aptcarry"
+pkg_name="aptcarry"
+pkg_version=$(dpkg-parsechangelog --show-field Version)
+git_origin=""
