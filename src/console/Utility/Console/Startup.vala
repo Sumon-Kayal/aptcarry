@@ -26,7 +26,7 @@ public class StartupEntry: GLib.Object{
 		STARTUP_DESKTOP_FILE = "%s/.config/autostart/%s_%s.desktop".printf(user_home, app_name, entry_name);
 	}
 	
-	public string create(string command, bool give_ownership){
+	public string create(string command, bool give_ownership, string group = ""){
 
 		if (file_exists(STARTUP_SCRIPT_FILE)){
 			file_delete(STARTUP_SCRIPT_FILE);
@@ -36,26 +36,24 @@ public class StartupEntry: GLib.Object{
 		txt += "sleep %ds\n".printf(startup_delay);
 		txt += "%s \n".printf(command);
 
-		dir_create(file_parent(STARTUP_SCRIPT_FILE));
-		file_write(STARTUP_SCRIPT_FILE, txt);
-
-		create_startup_desktop_file();
-
-		if (give_ownership){
-			set_owner();
+		if (!dir_create(file_parent(STARTUP_SCRIPT_FILE)) || !file_write(STARTUP_SCRIPT_FILE, txt)){
+			return "";
 		}
+
+		if (!create_startup_desktop_file(group)){ return ""; }
+		if (give_ownership && !set_owner(group)){ return ""; }
 
 		return STARTUP_DESKTOP_FILE;
 	}
 
-	public void set_owner(){
-
-		chown(file_parent(STARTUP_SCRIPT_FILE), user_name, user_name);
-		chown(STARTUP_SCRIPT_FILE, user_name, user_name);
-		chown(STARTUP_DESKTOP_FILE, user_name, user_name);
+	public bool set_owner(string group = ""){
+		string owner_group = group.length == 0 ? user_name : group;
+		return chown(file_parent(STARTUP_SCRIPT_FILE), user_name, owner_group)
+			&& chown(STARTUP_SCRIPT_FILE, user_name, owner_group)
+			&& chown(STARTUP_DESKTOP_FILE, user_name, owner_group);
 	}
 
-	private void create_startup_desktop_file(){
+	private bool create_startup_desktop_file(string group){
 
 		if (file_exists(STARTUP_DESKTOP_FILE)){
 			file_delete(STARTUP_DESKTOP_FILE);
@@ -76,9 +74,8 @@ Comment=Ukuu Notification
 
 		txt = txt.replace("{command}", "sh \"%s\"".printf(STARTUP_SCRIPT_FILE));
 
-		file_write(STARTUP_DESKTOP_FILE, txt);
-
-		chown(STARTUP_DESKTOP_FILE, user_name, user_name);
+		string owner_group = group.length == 0 ? user_name : group;
+		return file_write(STARTUP_DESKTOP_FILE, txt) && chown(STARTUP_DESKTOP_FILE, user_name, owner_group);
 	}
 
 	public void remove(){

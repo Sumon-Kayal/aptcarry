@@ -253,30 +253,60 @@ public class DconfManager : BackupManager {
 			return false;
 		}
 
-		string temp_dir = user.home_path + "/.config/aptcarry";
-		string temp_file = temp_dir + "/dconf.settings";
+		if (dry_run){ return true; }
 
-		dir_create(temp_dir);
-		chown(temp_dir, user.name, user.name);
+		// Use the actual primary GID; it need not have the same name as the user.
+		if (user.uid < 0 || user.gid < 0){ return false; }
+		string group = "+%d".printf(user.gid);
+		string config_dir = user.home_path + "/.config";
+		string temp_dir = config_dir + "/aptcarry";
+		string temp_file = temp_dir + "/dconf.settings";
+		string autostart_dir = config_dir + "/autostart";
+
+		// The restrictive umask also applies to newly created parent directories.
+		if ((!dir_exists(config_dir) && !create_owned_directory(config_dir, user)) ||
+			!create_owned_directory(temp_dir, user) || !create_owned_directory(autostart_dir, user)){
+			log_error(_("Failed to prepare dconf restore directories."));
+			return false;
+		}
 		
-		file_copy(backup_file, temp_file, false);
-		chown(temp_file, user.name, user.name);
+		if (File.new_for_path(backup_file).query_file_type(FileQueryInfoFlags.NOFOLLOW_SYMLINKS) != FileType.REGULAR ||
+			!file_copy(backup_file, temp_file, false) || !chown(temp_file, user.name, group)){
+			log_error(_("Failed to stage dconf backup."));
+			return false;
+		}
 
 		// Cancel the older fork’s pending restore before staging this one.
 		new StartupEntry(user.name, "reaptik", "restore-dconf", 5).remove();
 		var startup = new StartupEntry(user.name, "aptcarry", "restore-dconf", 5);
 		
 		string cmd = "#!/bin/bash\n";
-		cmd += "cd '%s'\n".printf(escape_single_quote(temp_dir));
-		cmd += "dconf reset -f /\n";
-		cmd += "dconf load / < dconf.settings\n";
+		cmd += "set -eu\n";
+		cmd += "cd %s\n".printf(Shell.quote(temp_dir));
+		cmd += "umask 077\n";
+		cmd += "test -f dconf.settings && test ! -L dconf.settings\n";
+		cmd += "previous=$(mktemp ./dconf.rollback.XXXXXX)\n";
+		cmd += "dconf dump / > \"$previous\"\n";
+		cmd += "if ! dconf reset -f / || ! dconf load / < dconf.settings; then\n";
+		cmd += "  dconf reset -f / && dconf load / < \"$previous\" || true\n";
+		cmd += "  echo 'dconf restore failed; rollback snapshot retained' >&2\n  exit 1\nfi\n";
+		cmd += "rm -f -- \"$previous\"\n";
 		cmd += "rm -vf '%s'\n".printf(escape_single_quote(startup.STARTUP_DESKTOP_FILE));
 		
-		startup.create(cmd, true);
+		if (startup.create(cmd, true, group).length == 0){
+			log_error(_("Failed to create dconf autostart entry."));
+			return false;
+		}
 		
 		log_msg("%s: (%s) %s".printf(_("Restored"), user.name, _("Created autostart script for next user login")));
 
 		return true;
+	}
+
+	// Change only this directory, not unrelated files under it.
+	private bool create_owned_directory(string path, User user){
+		if (!dir_create(path) || File.new_for_path(path).query_file_type(FileQueryInfoFlags.NOFOLLOW_SYMLINKS) != FileType.DIRECTORY){ return false; }
+		return Posix.system("chown -h -- +%d:+%d %s".printf(user.uid, user.gid, Shell.quote(path))) == 0;
 	}
 
 	public Gee.ArrayList<User> get_users(string userlist, bool is_backup){

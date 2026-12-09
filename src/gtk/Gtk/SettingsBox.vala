@@ -545,7 +545,7 @@ public class SettingsBox : Gtk.Box {
 		
 		bool none_selected = !App.include_repos && !App.include_cache && !App.include_packages
 			&& !App.include_users && !App.include_groups && !App.include_home && !App.include_dconf && !App.include_cron
-			&& !App.include_mounts && !App.include_icons && !App.include_themes && !App.include_fonts;
+			&& !App.include_mounts && !App.include_icons && !App.include_themes && !App.include_fonts && !App.include_scripts;
 		
 		if (none_selected) {
 			string title = _("No Items Selected");
@@ -563,11 +563,15 @@ public class SettingsBox : Gtk.Box {
 			return;
 		}
 
+		bool allow_scripts = App.include_scripts;
+		if (allow_scripts && gtk_messagebox_yes_no(_("Trust backup scripts?"), _("Only execute inspected scripts. They run with administrative privileges. Continue?"), window, true) != Gtk.ResponseType.YES){ return; }
+
 		// restore backup ---------------------
 
 		Timeout.add(100, ()=>{
 
 			string cmd = "pkexec aptcarry --restore-all";
+			if (allow_scripts){ cmd += " --allow-scripts"; }
 
 			string basepath = App.basepath;
 

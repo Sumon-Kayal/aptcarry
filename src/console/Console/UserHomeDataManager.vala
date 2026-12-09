@@ -479,35 +479,11 @@ public class UserHomeDataManager : BackupManager {
 				dst_path_user = user.home_path;
 			}
 			
-			// create script ---------------------------
-
-			string comp_option = tar_file.has_suffix(".xz") ? "J" : "z";
-			
-			var cmd = "";
-
-			cmd += "pv '%s' | ".printf(escape_single_quote(tar_file));
-			
-			cmd += "tar x%sf -".printf(comp_option);
-			
-			cmd += " -C '%s'".printf(escape_single_quote(dst_path_user));
-
-			//cmd += " >/dev/null 2>&1";
-
-			// execute ---------------------------------
-
-			int retval = 0;
-
-			log_msg("%s '%s'...\n".printf(_("Extracting"), dst_path_user));
-			
-			if (dry_run){
-				log_msg("$ %s".printf(cmd));
+			if (!unzip_archive(tar_file, dst_path_user, dry_run)){
+				status = false;
+				continue;
 			}
-			else{
-				log_debug("$ %s".printf(cmd));
-				retval = Posix.system(cmd);
-			}
-			
-			if (retval != 0){ status = false; }
+			if (dry_run){ continue; }
 
 			// update ownership --------------------------
 
@@ -527,10 +503,10 @@ public class UserHomeDataManager : BackupManager {
 			string tar_file_xz = path_combine(backup_path, "data.tar.xz");
 
 			if (file_exists(tar_file_xz)){
-				extract_to_etc_skel(tar_file_xz);
+				if (!extract_to_etc_skel(tar_file_xz)){ status = false; }
 			}
 			else if (file_exists(tar_file_gz)){
-				extract_to_etc_skel(tar_file_gz);
+				if (!extract_to_etc_skel(tar_file_gz)){ status = false; }
 			}
 		}
 		
@@ -538,36 +514,7 @@ public class UserHomeDataManager : BackupManager {
 	}
 
 	public bool extract_to_etc_skel(string tar_file){
-
-		bool status = true;
-
-		string comp_option = tar_file.has_suffix(".xz") ? "J" : "z";
-		
-		var cmd = "";
-
-		cmd += "pv '%s' | ".printf(escape_single_quote(tar_file));
-		
-		cmd += "tar x%sf -".printf(comp_option);
-		
-		cmd += " -C '%s'".printf("/etc/skel");
-
-		// execute ---------------------------------
-
-		int retval = 0;
-
-		log_msg("%s '%s'...\n".printf(_("Extracting"), "/etc/skel"));
-		
-		if (dry_run){
-			log_msg("$ %s".printf(cmd));
-		}
-		else{
-			log_debug("$ %s".printf(cmd));
-			retval = Posix.system(cmd);
-		}
-		
-		if (retval != 0){ status = false; }
-
-		return status;
+		return unzip_archive(tar_file, "/etc/skel", dry_run);
 	}
 
 	public bool fix_home_ownership(string userlist){
@@ -712,14 +659,7 @@ public class UserHomeDataManager : BackupManager {
 		//}
 
 		var gz_file = tar_file.replace(".tar.xz",".tar.gz");
-		if (file_exists(gz_file)){
-			file_delete(gz_file);
-		}
-
 		var xz_file = tar_file.replace(".tar.gz",".tar.xz");
-		if (file_exists(xz_file)){
-			file_delete(xz_file);
-		}
 
 		string compressor = tar_file.has_suffix(".xz") ? "xz" : "gzip";
 		
@@ -743,15 +683,26 @@ public class UserHomeDataManager : BackupManager {
 		log_msg("%s: %s".printf(_("Archiving"), src_path));
 		log_msg("");
 		
-		int status = Posix.system(cmd);
+		int status = Posix.system("/bin/bash -o pipefail -c %s".printf(Shell.quote(cmd)));
+
+		// Never publish a custom archive that the system restore policy rejects.
+		string helper = "/usr/share/aptcarry/aptcarry-archives.py";
+		if (status == 0){
+			status = Posix.system("/usr/bin/python3 %s --check-system-backup %s".printf(Shell.quote(helper), Shell.quote(temp_file)));
+		}
+		if (status == 0){
+			status = Posix.system("/usr/bin/python3 %s --protect %s 600".printf(Shell.quote(helper), Shell.quote(temp_file)));
+		}
+		if (status == 0 && !file_move(temp_file, tar_file, false)){ status = 1; }
 
 		if (status != 0){
 			file_delete(temp_file);
-			log_msg("%s: %s".printf(_("Deleted"), tar_file));
+			log_msg("%s: %s".printf(_("Deleted"), temp_file));
 		}
 		else{
-			file_move(temp_file, tar_file, false);
-			chmod(tar_file, "a+rw");
+			// Keep any previous backup until the replacement is validated and published.
+			if (gz_file != tar_file && file_exists(gz_file)){ file_delete(gz_file); }
+			if (xz_file != tar_file && file_exists(xz_file)){ file_delete(xz_file); }
 			log_msg("%s: %s".printf(_("Created"), tar_file));
 		}
 
@@ -767,60 +718,19 @@ public class UserHomeDataManager : BackupManager {
 		return (status == 0);
 	}
 	
+	// Validate the archive and extract from the same open file, without following backup symlinks.
 	public static bool unzip_archive(string tar_file, string dst_path, bool dry_run) {
-
-		//check file
-		if (!file_exists(tar_file)) {
-			log_error(_("File not found") + ": '%s'".printf(tar_file));
+		string helper = "/usr/share/aptcarry/aptcarry-archives.py";
+		if (!file_exists(helper)){
+			log_error(_("Archive validation helper is missing; refusing extraction."));
 			return false;
 		}
-
-		if (!dir_exists(dst_path)){
-			dir_create(dst_path);
-		}
-
-		string comp_option = tar_file.has_suffix(".xz") ? "J" : "z";
-		
-		string cmd = "";
-
-		//cmd += "tar xzvf '%s' --directory='%s'".printf(tar_file, dst_path);
-
-		cmd += "pv '%s'".printf(escape_single_quote(tar_file));
-			
-		cmd += " | tar x%sf -".printf(comp_option);
-		
-		cmd += " -C '%s'".printf(escape_single_quote(dst_path));
-
-		//cmd += " >/dev/null 2>&1";
-		
-		if (dry_run){
-			log_msg("$ %s".printf(cmd));
-		}
-		else{
-			log_debug("$ %s".printf(cmd));
-		}
-
-		//log_msg(string.nfill(70,'-'));
-		log_msg("%s: %s".printf(_("Extracting"), tar_file));
-		log_msg("");
-		
-		int status = 0;
-		
-		if (!dry_run){
-			
-			status = Posix.system(cmd);
-		}
-
-		if (status == 0){
-			log_msg(Messages.RESTORE_OK);
-		}
-		else{
-			log_error(Messages.RESTORE_ERROR);
-		}
-		
-		log_msg(string.nfill(70,'-'));
-		
-		return (status == 0);
+		string cmd = "/usr/bin/python3 %s %s %s%s".printf(
+			Shell.quote(helper), Shell.quote(tar_file), Shell.quote(dst_path),
+			dry_run ? " --check" : "");
+		int status = Posix.system(cmd);
+		if (status != 0){ log_error(Messages.RESTORE_ERROR); }
+		return status == 0;
 	}
 
 	public static bool list_archive(string tar_file) {
