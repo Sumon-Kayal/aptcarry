@@ -1,0 +1,45 @@
+reaptik (18.8.1) bionic; urgency=medium
+
+  * Combined ReAptik command-line application and GTK frontend into a single package
+
+ -- Tony George <tony.george.kol@gmail.com>  Sun, 21 Jul 2019 05:00:00 +0530
+
+
+reaptik (18.6) xenial; urgency=medium
+
+  * ArchLinux: Show admin prompt for listing crypttab entries
+
+  * ArchLinux: Unselect 'base' and 'base-devel' packages by default
+
+  * Themes: Show theme type 'openbox-3' in list if existing
+
+ -- Tony George <tony.george.kol@gmail.com>  Sat, 30 Jun 2018 10:00:00 +0530
+
+
+reaptik (18.5.2) xenial; urgency=medium
+
+  * Added commands: --exec-scripts, --list-scripts, --list-files
+
+  * Fixed: Do not report error if user's crontab is empty
+
+  * Fixed: Do not report error if user's dconf db has no changes
+
+  * Fixed: Install package xz on Arch Linux instead of xz-utils
+
+  * Fixed: Repos are sometimes listed twice
+
+ -- Tony George <tony.george.kol@gmail.com>  Sat, 12 May 2018 10:00:00 +0530
+
+ 
+reaptik (18.5.1) xenial; urgency=medium
+
+  * Fixed: Empty package list on systems having non-english locale
+
+ -- Tony George <tony.george.kol@gmail.com>  Thu, 03 May 2018 10:00:00 +0530
+
+
+reaptik (18.5) xenial; urgency=medium
+
+  * Initial release
+
+ -- Tony George <tony.george.kol@gmail.com>  Tue, 01 May 2018 10:00:00 +0530

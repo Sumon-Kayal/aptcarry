@@ -1,0 +1,5 @@
+app_fullname="ReAptik"
+app_name="reaptik"
+pkg_name="reaptik"
+pkg_version=$(dpkg-parsechangelog --show-field Version)
+git_origin=""

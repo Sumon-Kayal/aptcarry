@@ -1,0 +1,46 @@
+name: Debug Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build debug artifacts
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            valac \
+            libgtk-3-dev \
+            libgee-0.8-dev \
+            libjson-glib-dev \
+            libvte-2.91-dev \
+            gettext
+
+      - name: Build
+        run: ./build.sh
+
+      - name: Collect binaries
+        run: |
+          set -eux
+          mkdir -p debug-release
+          install -m 0755 src/console/reaptik debug-release/reaptik
+          install -m 0755 src/gtk/reaptik-gtk debug-release/reaptik-gtk
+          cp -a README.md LICENSE.md COPYING debug-release/
+
+      - name: Upload debug artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: reaptik-${{ github.sha }}-debug
+          path: debug-release/
+          if-no-files-found: error
