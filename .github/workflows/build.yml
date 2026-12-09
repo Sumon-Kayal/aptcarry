@@ -41,7 +41,7 @@ jobs:
     if: ${{ inputs.build_type != 'debug' && (inputs.distribution == '' || inputs.distribution == 'all' || inputs.distribution == 'ubuntu-24.04') }}
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Install native build dependencies
@@ -72,7 +72,7 @@ jobs:
           test -s /usr/share/pixmaps/aptcarry-gtk.svg
           desktop-file-validate /usr/share/applications/aptcarry-gtk.desktop
       - name: Upload package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: aptcarry-noble-amd64
           path: |
@@ -83,7 +83,7 @@ jobs:
     if: ${{ inputs.build_type != 'debug' && (inputs.distribution == '' || inputs.distribution == 'all' || inputs.distribution == 'ubuntu-26.04') }}
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Install native build dependencies
@@ -114,7 +114,7 @@ jobs:
           test -s /usr/share/pixmaps/aptcarry-gtk.svg
           desktop-file-validate /usr/share/applications/aptcarry-gtk.desktop
       - name: Upload package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: aptcarry-resolute-amd64
           path: |
@@ -130,7 +130,7 @@ jobs:
         run: |
           apt-get update
           apt-get install -y build-essential dpkg-dev debhelper pkg-config valac libglib2.0-dev libgee-0.8-dev libjson-glib-dev libgtk-3-dev libvte-2.91-dev python3 gettext desktop-file-utils git ca-certificates
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Verify AMD64 environment
@@ -166,7 +166,7 @@ jobs:
           test -s /usr/share/pixmaps/aptcarry-gtk.svg
           desktop-file-validate /usr/share/applications/aptcarry-gtk.desktop
       - name: Upload package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: aptcarry-trixie-amd64
           path: |
@@ -178,7 +178,7 @@ jobs:
     if: ${{ inputs.build_type == 'debug' }}
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Install build dependencies
@@ -193,7 +193,7 @@ jobs:
           install -m 0755 src/console/aptcarry debug-release/aptcarry
           install -m 0755 src/gtk/aptcarry-gtk debug-release/aptcarry-gtk
           cp -a README.md LICENSE LICENSE.md COPYING debug-release/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: aptcarry-${{ github.sha }}-debug
           path: debug-release/
