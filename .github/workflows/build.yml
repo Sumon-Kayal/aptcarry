@@ -1,13 +1,200 @@
 name: Build and test
+
 on:
   push:
     branches:
       - '**'
   pull_request:
+  workflow_dispatch:
+    inputs:
+      distribution:
+        description: Distribution for Debian packages (debug binaries use Ubuntu 24.04)
+        required: true
+        type: choice
+        default: all
+        options:
+          - all
+          - ubuntu-24.04
+          - ubuntu-26.04
+          - debian-13
+      build_type:
+        description: Artifact type
+        required: true
+        type: choice
+        default: packages
+        options:
+          - packages
+          - debug
+  workflow_call:
+    inputs:
+      distribution:
+        type: string
+        default: all
+      build_type:
+        type: string
+        default: packages
+
 permissions:
   contents: read
 jobs:
-  native-build:
-    uses: ./.github/workflows/native-build.yml
-    with:
-      distribution: all
+  noble:
+    if: ${{ inputs.build_type != 'debug' && (inputs.distribution == '' || inputs.distribution == 'all' || inputs.distribution == 'ubuntu-24.04') }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential dpkg-dev debhelper pkg-config valac libglib2.0-dev libgee-0.8-dev libjson-glib-dev libgtk-3-dev libvte-2.91-dev python3 gettext desktop-file-utils
+      - name: Verify AMD64 environment
+        run: test "$(dpkg --print-architecture)" = amd64
+      - name: Repository regression tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Build Debian package
+        run: ./build-packages.sh
+      - name: Verify and install package
+        run: |
+          cd dist
+          sha256sum -c SHA256SUMS
+          for package in ./aptcarry_*.deb; do
+            test "$(dpkg-deb -f "$package" Architecture)" = amd64
+            test "$(dpkg-deb -f "$package" Package)" = aptcarry
+          done
+          sudo apt-get install -y ./aptcarry_*.deb
+          expected=$(dpkg-query -W -f='${Version}' aptcarry)
+          test "$(aptcarry --version)" = "$expected"
+          test -x /usr/bin/aptcarry-gtk
+          test -x /usr/bin/7z
+          test -x /usr/bin/pkexec
+          test -x /usr/share/aptcarry/aptcarry-repositories.py
+          test -s /usr/share/pixmaps/aptcarry-gtk.svg
+          desktop-file-validate /usr/share/applications/aptcarry-gtk.desktop
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: aptcarry-noble-amd64
+          path: |
+            dist/aptcarry_*.deb
+            dist/SHA256SUMS
+          if-no-files-found: error
+  resolute:
+    if: ${{ inputs.build_type != 'debug' && (inputs.distribution == '' || inputs.distribution == 'all' || inputs.distribution == 'ubuntu-26.04') }}
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential dpkg-dev debhelper pkg-config valac libglib2.0-dev libgee-0.8-dev libjson-glib-dev libgtk-3-dev libvte-2.91-dev python3 gettext desktop-file-utils
+      - name: Verify AMD64 environment
+        run: test "$(dpkg --print-architecture)" = amd64
+      - name: Repository regression tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Build Debian package
+        run: ./build-packages.sh
+      - name: Verify and install package
+        run: |
+          cd dist
+          sha256sum -c SHA256SUMS
+          for package in ./aptcarry_*.deb; do
+            test "$(dpkg-deb -f "$package" Architecture)" = amd64
+            test "$(dpkg-deb -f "$package" Package)" = aptcarry
+          done
+          sudo apt-get install -y ./aptcarry_*.deb
+          expected=$(dpkg-query -W -f='${Version}' aptcarry)
+          test "$(aptcarry --version)" = "$expected"
+          test -x /usr/bin/aptcarry-gtk
+          test -x /usr/bin/7z
+          test -x /usr/bin/pkexec
+          test -x /usr/share/aptcarry/aptcarry-repositories.py
+          test -s /usr/share/pixmaps/aptcarry-gtk.svg
+          desktop-file-validate /usr/share/applications/aptcarry-gtk.desktop
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: aptcarry-resolute-amd64
+          path: |
+            dist/aptcarry_*.deb
+            dist/SHA256SUMS
+          if-no-files-found: error
+  trixie:
+    if: ${{ inputs.build_type != 'debug' && (inputs.distribution == '' || inputs.distribution == 'all' || inputs.distribution == 'debian-13') }}
+    runs-on: ubuntu-24.04
+    container: debian:13
+    steps:
+      - name: Install native Debian build dependencies
+        run: |
+          apt-get update
+          apt-get install -y build-essential dpkg-dev debhelper pkg-config valac libglib2.0-dev libgee-0.8-dev libjson-glib-dev libgtk-3-dev libvte-2.91-dev python3 gettext desktop-file-utils git ca-certificates
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify AMD64 environment
+        run: test "$(dpkg --print-architecture)" = amd64
+      - name: Repository regression tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Build as unprivileged user
+        run: |
+          useradd --create-home --shell /bin/bash builder
+          build_root=$(mktemp -d)
+          trap 'rm -rf -- "$build_root"' EXIT
+          mkdir "$build_root/source"
+          cp -a "$GITHUB_WORKSPACE/." "$build_root/source/"
+          chown -R builder:builder "$build_root"
+          runuser -u builder -- "$build_root/source/build-packages.sh"
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          cp "$build_root/source/dist/"aptcarry_*.deb "$build_root/source/dist/SHA256SUMS" "$GITHUB_WORKSPACE/dist/"
+      - name: Verify and install package
+        run: |
+          cd dist
+          sha256sum -c SHA256SUMS
+          for package in ./aptcarry_*.deb; do
+            test "$(dpkg-deb -f "$package" Architecture)" = amd64
+            test "$(dpkg-deb -f "$package" Package)" = aptcarry
+          done
+          apt-get install -y ./aptcarry_*.deb
+          expected=$(dpkg-query -W -f='${Version}' aptcarry)
+          test "$(aptcarry --version)" = "$expected"
+          test -x /usr/bin/aptcarry-gtk
+          test -x /usr/bin/7z
+          test -x /usr/bin/pkexec
+          test -x /usr/share/aptcarry/aptcarry-repositories.py
+          test -s /usr/share/pixmaps/aptcarry-gtk.svg
+          desktop-file-validate /usr/share/applications/aptcarry-gtk.desktop
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: aptcarry-trixie-amd64
+          path: |
+            dist/aptcarry_*.deb
+            dist/SHA256SUMS
+          if-no-files-found: error
+
+  debug:
+    if: ${{ inputs.build_type == 'debug' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential dpkg-dev debhelper pkg-config valac libglib2.0-dev libgee-0.8-dev libjson-glib-dev libgtk-3-dev libvte-2.91-dev python3 gettext desktop-file-utils
+      - name: Build
+        run: ./build.sh
+      - name: Collect binaries
+        run: |
+          mkdir -p debug-release
+          install -m 0755 src/console/aptcarry debug-release/aptcarry
+          install -m 0755 src/gtk/aptcarry-gtk debug-release/aptcarry-gtk
+          cp -a README.md LICENSE LICENSE.md COPYING debug-release/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aptcarry-${{ github.sha }}-debug
+          path: debug-release/
+          if-no-files-found: error

@@ -13,6 +13,7 @@
 - Address CodeRabbit review: scoped inventory, private manifest ownership, complete repository coverage, stale dconf restore cleanup, fork release/support links, and installed-package prerequisites for portable restoration.
 - Expand repository regression tests from 15 to 20 and rebuild the GitHub README and manual.
 - Reject release tags that do not match the Debian changelog version before native builds and publication (CodeAnt review).
+- Consolidate six GitHub Actions workflows into Build and test, Release, and CodeQL; retain automatic CI, manual distribution selection, standalone debug binaries and reusable release builds.
 - Full runtime migration validation remains outstanding.
 
 ## Earlier modernization baseline
