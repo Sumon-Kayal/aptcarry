@@ -1,6 +1,7 @@
 #!/usr/bin/python3
 """Conservative scoped APT repository migration; GPL-3.0-or-later."""
 import hashlib
+from itertools import product
 import json
 import os
 from pathlib import Path
@@ -115,7 +116,7 @@ def ppa_names(entry):
 
 def inventory():
     for path in source_paths():
-        if not path.is_file() or path.suffix != '.sources':
+        if not path.is_file() or path.suffix not in ('.list', '.sources'):
             continue
         for entry in entries(path):
             for name in ppa_names(entry):
@@ -174,9 +175,63 @@ def backup(base, exclude=frozenset()):
             except (ValueError, OSError, subprocess.SubprocessError) as exc:
                 print(f'Skipped {path}: {exc}', file=sys.stderr)
     base.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(mode='w', dir=base, delete=False) as out:
-        json.dump({'release': release(), 'records': records}, out, indent=2)
-    os.replace(out.name, base / 'scoped-repositories.json')
+    # A root-run backup must remain readable by the invoking GUI user, not everyone.
+    owner = base.stat()
+    uid, gid = owner.st_uid, owner.st_gid
+    if os.geteuid() == 0:
+        import pwd
+        caller = os.environ.get('PKEXEC_UID') or os.environ.get('SUDO_UID')
+        if caller is not None:
+            account = pwd.getpwuid(int(caller))
+            uid, gid = account.pw_uid, account.pw_gid
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(mode='w', dir=base, delete=False) as out:
+            temporary = out.name
+            json.dump({'release': release(), 'records': records}, out, indent=2)
+            out.flush()
+            if os.geteuid() == 0:
+                os.fchown(out.fileno(), uid, gid)
+            os.fchmod(out.fileno(), 0o600)
+        os.replace(temporary, base / 'scoped-repositories.json')
+    finally:
+        if temporary is not None and os.path.exists(temporary):
+            os.unlink(temporary)
+
+
+def source_coverage(entry):
+    """Compare source coverage without conflating types, components or architectures."""
+    if entry.get('Enabled', 'yes').lower() != 'yes':
+        return set()
+    # Missing Architectures means APT's default, not an explicit architecture list.
+    architectures = tuple(sorted(set(entry.get('Architectures', '').split())))
+    key = entry.get('Signed-By', '')
+    return {
+        (kind, uri, suite, component, architectures, key)
+        for kind, uri, suite, component in product(
+            entry.get('Types', '').split(), entry.get('URIs', '').split(),
+            entry.get('Suites', '').split(), entry.get('Components', '').split() or [''])
+    }
+
+
+def uncovered_sources(entry, existing):
+    coverage = source_coverage(entry)
+    covered = set().union(*(source_coverage(e) for e in existing))
+    missing = coverage - covered
+    if not missing:
+        return []
+    if missing == coverage:
+        return [entry]
+    # For partial overlap, emit only missing combinations with the same options.
+    result = []
+    for kind, uri, suite, component, _, _ in sorted(missing):
+        piece = dict(entry, Types=kind, URIs=uri, Suites=suite)
+        if component:
+            piece['Components'] = component
+        else:
+            piece.pop('Components', None)
+        result.append(piece)
+    return result
 
 
 def restore(base, exclude=frozenset()):
@@ -203,16 +258,16 @@ def restore(base, exclude=frozenset()):
             raise ValueError('Backup key integrity failure')
         if not key.is_file() or fingerprints(key.read_bytes()) != record['fingerprints']:
             print(f'Skipped: install verified vendor key first: {key}', file=sys.stderr); continue
-        if any(set(e.get('URIs','').split()) & set(entry['URIs'].split()) and set(e.get('Suites','').split()) & set(entry['Suites'].split()) for e in existing):
+        missing = uncovered_sources(entry, existing)
+        if not missing:
             print('Skipped duplicate repository'); continue
-        content = ''.join(f'{k}: {v}\n' for k,v in entry.items())
-        if any('\n' in v or '\r' in v for v in entry.values()):
-            raise ValueError('Invalid source field')
-        dest = Path('/etc/apt/sources.list.d') / ('aptik-' + digest(content.encode())[:24] + '.sources')
-        with dest.open('x') as out:
-            out.write(content)
-        print(f'Installed: {dest}')
-        existing.append(entry)
+        for source in missing:
+            content = ''.join(f'{k}: {v}\n' for k,v in source.items())
+            dest = Path('/etc/apt/sources.list.d') / ('aptik-' + digest(content.encode())[:24] + '.sources')
+            with dest.open('x') as out:
+                out.write(content)
+            print(f'Installed: {dest}')
+            existing.append(source)
 
 
 def main(argv):

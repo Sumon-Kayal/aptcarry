@@ -454,7 +454,7 @@ public class GeneralBox : Gtk.Box {
 		bbox1.set_layout(Gtk.ButtonBoxStyle.CENTER);
 		vbox_main.add(bbox1);
 
-		var btn = new Gtk.Button.with_label("New Version Available");
+		var btn = new Gtk.Button.with_label(_("AptCarry Releases"));
 		bbox1.add(btn);
 		
 		btn.clicked.connect(()=>{
@@ -495,7 +495,7 @@ public class GeneralBox : Gtk.Box {
 		bbox.add(button);
 
 		button.clicked.connect(() => { 
-			xdg_open("https://github.com/teejee2008/aptik/blob/master/MANUAL.md"); 
+			xdg_open("https://github.com/Sumon-Kayal/aptcarry/blob/main/MANUAL.md"); 
 		});
 
 		// about

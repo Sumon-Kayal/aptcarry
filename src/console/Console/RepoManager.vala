@@ -169,7 +169,7 @@ public class RepoManager : BackupManager {
 				repo.is_selected = true;
 				repo.is_installed = true;
 				repo.type = is_ppa ? "lp" : "scoped";
-				if (!is_ppa){ repo.description = "deb822 (Signed-By)"; }
+				if (!is_ppa){ repo.description = "Scoped repository (Signed-By)"; }
 				repos[name] = repo;
 			}
 		}
@@ -759,6 +759,13 @@ public class RepoManager : BackupManager {
 			return false;
 		}
 
+		// Require the installed helper before modifying any repository on a scoped restore.
+		if (file_exists(path_combine(backup_path, "scoped-repositories.json")) &&
+			(!file_exists("/usr/share/aptcarry/aptcarry-repositories.py") || !file_exists("/usr/bin/python3"))){
+			log_error(_("Install AptCarry and its dependencies before restoring scoped repositories."));
+			return false;
+		}
+
 		// 1. Custom .list files are copied as-is (unscoped), so they are restored only in
 		//    legacy mode; otherwise they are reported and left for manual review.
 		if (legacy_repos){
@@ -768,7 +775,7 @@ public class RepoManager : BackupManager {
 		else{
 			int count = count_custom_repo_files_debian(backup_path);
 			if (count > 0){
-				log_msg(_("Not restored: %d custom repository file(s) (unscoped). Review them and add the repositories manually, or use --legacy-repos.").printf(count));
+				log_msg(_("Skipped %d raw custom .list file(s). Eligible sources may still be restored from scoped-repositories.json; review only sources not restored by the manifest.").printf(count));
 				log_msg(string.nfill(70,'-'));
 			}
 		}

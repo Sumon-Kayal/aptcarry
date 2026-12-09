@@ -10,6 +10,8 @@
 - Preserve original license files, attribution, source notices and upstream release history.
 - Ubuntu 24.04 and 26.04 native package builds and installation checks passed; Debian 13 compilation and repository tests passed, with the packaging-permission fix pending CI verification.
 - Fix Debian container packaging by using a private builder-owned staging directory; remove arbitrary checkout-ref inputs and isolate tag publication from source execution.
+- Address CodeRabbit review: scoped inventory, private manifest ownership, complete repository coverage, stale dconf restore cleanup, fork release/support links, and installed-package prerequisites for portable restoration.
+- Expand repository regression tests from 15 to 20 and rebuild the GitHub README and manual.
 - Full runtime migration validation remains outstanding.
 
 ## Earlier modernization baseline

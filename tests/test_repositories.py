@@ -151,4 +151,55 @@ Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
             with self.assertRaisesRegex(ValueError, 'Cross-release'):
                 r.restore(self.base)
 
+    def test_inventory_includes_main_list_and_exclusions(self):
+        p = self.fixture('sources.list', 'deb [signed-by=/etc/apt/keyrings/vendor.gpg] https://example.org/apt noble main\n')
+        out = io.StringIO()
+        with patch.object(r, 'source_paths', return_value=[p]), contextlib.redirect_stdout(out):
+            r.inventory()
+            r.backup(self.base, exclude={'sources'})
+        self.assertEqual(out.getvalue(), 'source:sources\n')
+        self.assertEqual(json.loads((self.base/'scoped-repositories.json').read_text())['records'], [])
+
+    def test_published_manifest_is_private_and_readable_by_owner(self):
+        import os
+        import stat
+        with patch.object(r, 'source_paths', return_value=[]), patch.dict(os.environ, {}, clear=True):
+            r.backup(self.base)
+        manifest = self.base/'scoped-repositories.json'
+        self.assertEqual(stat.S_IMODE(manifest.stat().st_mode), 0o600)
+        self.assertEqual(manifest.stat().st_uid, self.base.stat().st_uid)
+        with contextlib.redirect_stdout(io.StringIO()):
+            r.manifest_names(self.base)
+
+    def test_root_manifest_ownership_uses_invoking_user(self):
+        import os
+        import pwd
+        account = pwd.getpwuid(os.getuid())
+        with patch.object(r, 'source_paths', return_value=[]), \
+             patch.dict(os.environ, {'PKEXEC_UID': str(account.pw_uid)}, clear=True), \
+             patch.object(r.os, 'geteuid', return_value=0), \
+             patch.object(r.os, 'fchown') as chown:
+            r.backup(self.base)
+        chown.assert_called_once()
+        self.assertEqual(chown.call_args.args[1:], (account.pw_uid, account.pw_gid))
+
+    def test_coverage_distinct_components_types_and_architectures(self):
+        p = self.fixture('vendor.sources', VENDOR)
+        e, = r.entries(p)
+        for variant in (dict(e, Components='extras'), dict(e, Types='deb-src'),
+                        dict(e, Architectures='amd64'), dict(e, Architectures='arm64')):
+            with self.subTest(variant=variant):
+                self.assertEqual(r.uncovered_sources(variant, [e]), [variant])
+        self.assertEqual(r.uncovered_sources(dict(e, Enabled='yes'), [e]), [])
+
+    def test_partial_coverage_preserves_only_missing_combinations(self):
+        p = self.fixture('vendor.sources', VENDOR)
+        e, = r.entries(p)
+        target = dict(e, Types='deb deb-src', Components='main extras')
+        missing = r.uncovered_sources(target, [e])
+        self.assertEqual(len(missing), 3)
+        self.assertEqual(set().union(*(r.source_coverage(x) for x in missing)),
+                         r.source_coverage(target) - r.source_coverage(e))
+        self.assertEqual(r.uncovered_sources(target, [e] + missing), [])
+
 if __name__ == '__main__': unittest.main()

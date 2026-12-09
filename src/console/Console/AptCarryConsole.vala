@@ -1260,6 +1260,13 @@ public class AptCarryConsole : GLib.Object {
 
 	public bool restore_all(){
 
+		// Portable backups must use the trusted installed helper, not code from a backup.
+		if (!skip_repos && file_exists(path_combine(basepath, "repos/files/scoped-repositories.json")) &&
+			(!file_exists("/usr/share/aptcarry/aptcarry-repositories.py") || !file_exists("/usr/bin/python3"))){
+			log_error(_("Install AptCarry and its dependencies before restoring this backup."));
+			return false;
+		}
+
 		bool status = true;
 
 		bool ok = true;
@@ -2993,8 +3000,8 @@ public class AptCarryConsole : GLib.Object {
 
 		string s = "#!/bin/bash" + "\n";
 		s += """basepath="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )" """ + "\n";
-		s += "sudo chmod a+x \"$basepath/aptcarry\"" + "\n";
-		s += "sudo \"$basepath/aptcarry\" --restore-all --basepath \"$basepath\"" + (redist ? " --redist" : "") + "\n";
+		s += "if [ ! -x /usr/bin/aptcarry ] || [ ! -f /usr/share/aptcarry/aptcarry-repositories.py ] || [ ! -x /usr/bin/python3 ]; then echo 'Install AptCarry and its dependencies before restoring.' >&2; exit 1; fi\n";
+		s += "sudo /usr/bin/aptcarry --restore-all --basepath \"$basepath\"" + (redist ? " --redist" : "") + "\n";
 
 		string sh_file = path_combine(basepath, "restore-all.sh");
 		file_write(sh_file, s);

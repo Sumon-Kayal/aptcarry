@@ -262,6 +262,8 @@ public class DconfManager : BackupManager {
 		file_copy(backup_file, temp_file, false);
 		chown(temp_file, user.name, user.name);
 
+		// Cancel the older fork’s pending restore before staging this one.
+		new StartupEntry(user.name, "reaptik", "restore-dconf", 5).remove();
 		var startup = new StartupEntry(user.name, "aptcarry", "restore-dconf", 5);
 		
 		string cmd = "#!/bin/bash\n";
