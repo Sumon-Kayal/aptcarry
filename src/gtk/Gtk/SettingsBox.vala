@@ -563,11 +563,14 @@ public class SettingsBox : Gtk.Box {
 			return;
 		}
 
+		if (App.include_scripts && gtk_messagebox_yes_no(_("Trust backup scripts?"), _("Only execute inspected scripts. They run with administrative privileges. Continue?"), window, true) != Gtk.ResponseType.YES){ return; }
+
 		// restore backup ---------------------
 
 		Timeout.add(100, ()=>{
 
 			string cmd = "pkexec aptcarry --restore-all";
+			if (App.include_scripts){ cmd += " --allow-scripts"; }
 
 			string basepath = App.basepath;
 

@@ -576,6 +576,17 @@ namespace TeeJee.FileSystem{
 		return (status == 0);
 	}
 
+	// Backup data belongs to the invoking account, not every local user.
+	public bool secure_backup_path(string path, bool directory, bool executable = false){
+		string helper = "/usr/share/aptcarry/aptcarry-archives.py";
+		string mode = directory || executable ? "700" : "600";
+		if (Posix.system("/usr/bin/python3 %s --protect %s %s".printf(Shell.quote(helper), Shell.quote(path), mode)) != 0){
+			log_error(_("Cannot protect backup path: ") + path);
+			exit(1);
+		}
+		return true;
+	}
+
 	public bool chmod(string file_path, string perms){
 		
 		string cmd = "chmod %s '%s'".printf(perms, escape_single_quote(file_path));

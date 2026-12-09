@@ -2,6 +2,7 @@
 """Conservative tar restoration for trusted AptCarry backups. GPL-3.0-or-later."""
 import argparse
 import os
+import pwd
 from pathlib import Path, PurePosixPath
 import stat
 import tarfile
@@ -36,7 +37,7 @@ def validate(archive, root):
     seen = set()
     for member in members:
         relative = checked_name(member.name)
-        if relative == PurePosixPath('.') and not member.isdir():
+        if relative == PurePosixPath('.') and (root == Path('/') or not member.isdir()):
             raise ValueError('Archive root must be a directory')
         if relative in seen:
             raise ValueError(f'Duplicate archive member: {member.name}')
@@ -81,14 +82,65 @@ def restore(source, destination, check=False):
     print('Archive validated' if check else 'Archive restored')
 
 
+def caller_identity():
+    if os.geteuid() == 0:
+        uid = int(os.environ.get('PKEXEC_UID') or os.environ.get('SUDO_UID') or '0')
+        user = pwd.getpwuid(uid)
+        return user.pw_uid, user.pw_gid
+    return os.getuid(), os.getgid()
+
+
+def protect(path, mode):
+    """Restrict a regular file/directory using its open descriptor, not a symlink."""
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        info = os.fstat(fd)
+        if not (stat.S_ISREG(info.st_mode) or stat.S_ISDIR(info.st_mode)):
+            raise ValueError(f'Unexpected backup file type: {path}')
+        if stat.S_ISREG(info.st_mode) and info.st_nlink != 1:
+            raise ValueError(f'Hard-linked backup file: {path}')
+        os.fchmod(fd, mode)
+        if os.geteuid() == 0:
+            os.fchown(fd, *caller_identity())
+    finally:
+        os.close(fd)
+
+
+def protect_tree(root):
+    protect(root, 0o700)
+    for directory, folders, files in os.walk(root, followlinks=False):
+        for folder in folders[:]:
+            path = Path(directory) / folder
+            if path.is_symlink():
+                folders.remove(folder)
+                continue
+            protect(path, 0o700)
+        for name in files:
+            path = Path(directory) / name
+            if not path.is_symlink():
+                protect(path, 0o600)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('archive')
-    parser.add_argument('destination')
+    parser.add_argument('archive', nargs='?')
+    parser.add_argument('destination', nargs='?')
+    parser.add_argument('--protect', nargs=2, metavar=('PATH', 'MODE'))
+    parser.add_argument('--protect-tree', metavar='PATH')
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
     try:
-        restore(args.archive, args.destination, args.check)
+        if args.protect:
+            path, mode = args.protect
+            if mode not in ('600', '700'):
+                raise ValueError('Invalid private backup mode')
+            protect(path, int(mode, 8))
+        elif args.protect_tree:
+            protect_tree(args.protect_tree)
+        elif args.archive and args.destination:
+            restore(args.archive, args.destination, args.check)
+        else:
+            parser.error('Archive and destination are required')
     except (OSError, ValueError, tarfile.TarError) as exc:
         parser.exit(1, f'Archive restore refused: {exc}\n')
 

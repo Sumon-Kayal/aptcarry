@@ -75,19 +75,15 @@ public class BackupManager : GLib.Object {
 
 	public void init_backup_path(bool keep_files = false){
 		
-		if (!dir_exists(backup_path)){
-			dir_create(backup_path);
-			chmod(backup_path, "a+rwx");
-		}
+		if (!dir_exists(backup_path)){ dir_create(backup_path); }
+		secure_backup_path(backup_path, true);
 
 		if (!keep_files){
 			dir_delete(files_path);
 		}
 		
-		if (!dir_exists(files_path)){
-			dir_create(files_path);
-			chmod(files_path, "a+rwx");
-		}
+		if (!dir_exists(files_path)){ dir_create(files_path); }
+		secure_backup_path(files_path, true);
 	}
 
 	public void read_selections(){
@@ -118,13 +114,10 @@ public class BackupManager : GLib.Object {
 		bool ok = true;
 		bool status = true;
 
-		ok = chmod(backup_path, "a+rwx");
+		ok = secure_backup_path(backup_path, true);
 		if (!ok){ status = false; }
 		
-		ok = chmod_dir_contents(backup_path, "d", "a+rwx");
-		if (!ok){ status = false; }
-		
-		ok = chmod_dir_contents(backup_path, "f", "a+rw");
+		ok = (Posix.system("/usr/bin/python3 /usr/share/aptcarry/aptcarry-archives.py --protect-tree %s".printf(Shell.quote(backup_path))) == 0);
 		if (!ok){ status = false; }
 
 		//ok = chown(backup_path, "root", "root");

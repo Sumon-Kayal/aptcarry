@@ -70,7 +70,7 @@ public class AptCarryGtk : GLib.Object {
 	public bool include_dconf = true;
 	public bool include_cron = true;
 	public bool include_files = true;
-	public bool include_scripts = true;
+	public bool include_scripts = false;
 
 	public bool exclude_pkg_icons = false;
 	public bool exclude_pkg_themes = false;
@@ -90,7 +90,20 @@ public class AptCarryGtk : GLib.Object {
 		
 		set_locale();
 
-		Gtk.init(ref args);
+		// Keep GTK in the logged-in user session on both Wayland and X11.
+		if (Posix.geteuid() == 0){
+			stderr.printf("Run aptcarry-gtk as your desktop user; administrative tasks use PolicyKit.\n");
+			return 1;
+		}
+		Posix.umask(0077);
+		bool smoke_test = false;
+		foreach (string arg in args){
+			if (arg == "--display-smoke-test"){ smoke_test = true; }
+		}
+		if (!Gtk.init_check(ref args)){
+			stderr.printf("AptCarry requires a working Wayland or X11 graphical session.\n");
+			return 1;
+		}
 
 		init_tmp(AppShortName);
 
@@ -106,10 +119,17 @@ public class AptCarryGtk : GLib.Object {
 
 		App.main_window = window;
 
+		if (smoke_test){
+			Timeout.add(1500, () => {
+				stdout.printf("AptCarry display backend: %s\n", Gdk.Display.get_default().get_type().name());
+				window.destroy();
+				return false;
+			});
+		}
 		//start event loop
 		Gtk.main();
 
-		App.save_settings();
+		if (!smoke_test){ App.save_settings(); }
 
 		//App.exit_app();
 
@@ -135,6 +155,8 @@ public class AptCarryGtk : GLib.Object {
 		for (int k = 1; k < args.length; k++) // Oth arg is app path
 		{
 			switch (args[k].down()) {
+			case "--display-smoke-test":
+				break;
 			case "--debug":
 				LOG_DEBUG = true;
 				break;
@@ -176,13 +198,13 @@ public class AptCarryGtk : GLib.Object {
 		
 		string backup_debs = path_combine(basepath, "debs/files");
 		dir_create(backup_debs);
-		chmod(backup_debs, "a+rwx");
+		chmod(backup_debs, "700");
 		
 		string file_name = file_basename(src_file);
 		string dest_file = path_combine(backup_debs, file_name);
 		file_copy(src_file, dest_file);
 		
-		chmod(dest_file, "a+rw");
+		chmod(dest_file, "600");
 	}
 	
 	// settings ---------------------------------
@@ -246,7 +268,7 @@ public class AptCarryGtk : GLib.Object {
 		include_dconf    = load_param_bool(ConfigParam.INC_DCONF,    true);
 		include_cron     = load_param_bool(ConfigParam.INC_CRON,     true);
 		include_files    = load_param_bool(ConfigParam.INC_FILES,    true);
-		include_scripts  = load_param_bool(ConfigParam.INC_SCRIPTS,  true);
+		include_scripts  = load_param_bool(ConfigParam.INC_SCRIPTS, false);
 
 		exclude_pkg_icons   = load_param_bool(ConfigParam.EXC_PKG_ICONS,   false);
 		exclude_pkg_themes  = load_param_bool(ConfigParam.EXC_PKG_THEMES,  false);

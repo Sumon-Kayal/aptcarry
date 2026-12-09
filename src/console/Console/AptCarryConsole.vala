@@ -110,6 +110,9 @@ public class AptCarryConsole : GLib.Object {
 	public static int main (string[] args) {
 		
 		set_locale();
+		Posix.umask(0077);
+		bool preview = false;
+		foreach (string arg in args){ if (arg == "--dry-run"){ preview = true; } }
 
 		//handle_signals();
 
@@ -119,7 +122,7 @@ public class AptCarryConsole : GLib.Object {
 
 		check_dependencies();
 		
-		var console =  new AptCarryConsole();
+		var console = new AptCarryConsole(preview);
 		App = console;
 		
 		bool is_success = console.parse_arguments(args);
@@ -169,7 +172,7 @@ public class AptCarryConsole : GLib.Object {
 		}
 	}
 	
-	public AptCarryConsole(){
+	public AptCarryConsole(bool preview = false){
 
 		//stdout.printf("AptCarryConsole()\n");
 
@@ -183,10 +186,13 @@ public class AptCarryConsole : GLib.Object {
 		current_user = mgr.get_current_user();
 
 		string home_config_aptcarry = path_combine(current_user.home_path, ".config/aptcarry");
-		dir_create(home_config_aptcarry);
-		chown(home_config_aptcarry, current_user.name, current_user.name);
-
-		install_dependencies();
+		if (!preview){
+			// The CLI never installs dependencies during startup; APT owns that task.
+			if (!dir_exists(home_config_aptcarry)){
+				dir_create(home_config_aptcarry);
+				secure_backup_path(home_config_aptcarry, true);
+			}
+		}
 
 		read_distfiles();
 	}
@@ -471,7 +477,7 @@ public class AptCarryConsole : GLib.Object {
 		
 		msg += fmt.printf("--basepath <dir>", _("Backup directory (default: current directory)"));
 		msg += fmt.printf("--scripted", _("Run in non-interactive mode"));
-		msg += fmt.printf("--dry-run", _("Simulate actions for --restore commands"));
+		msg += fmt.printf("--dry-run", _("Validate custom archives or list scripts without executing them"));
 		msg += fmt.printf("--version", _("Show version and exit"));
 		msg += fmt.printf("--help", _("Show all options"));
 		msg += "\n";
@@ -1286,7 +1292,7 @@ public class AptCarryConsole : GLib.Object {
 
 		check_network_connection(); // check once before starting
 		
-		if (!skip_repos){
+		if (!skip_repos && dir_exists(path_combine(basepath, "repos"))){
 			ok = restore_repos();
 			if (!ok) {
 				log_error(_("Repository restore failed; stopping before dependent package restoration."));
@@ -2374,14 +2380,14 @@ public class AptCarryConsole : GLib.Object {
 
 		if (!dir_exists(files_path)){
 			dir_create(files_path);
-			chmod(files_path, "a+rwx");
+			secure_backup_path(files_path, true);
 		}
 
 		var data_path = path_combine(files_path, "data");
 
 		if (!dir_exists(data_path)){
 			dir_create(data_path);
-			chmod(data_path, "a+rwx");
+			secure_backup_path(data_path, true);
 		}
 
 		var src_path = add_path;
@@ -2395,7 +2401,8 @@ public class AptCarryConsole : GLib.Object {
 			log_msg(string.nfill(70,'-'));
 		}
 		else{
-			log_msg("%s: %s".printf(Messages.DIR_MISSING, data_path));
+			log_error("%s: %s".printf(Messages.FILE_MISSING, src_path));
+			status = false;
 			log_msg(string.nfill(70,'-'));
 		}
 		
@@ -3015,17 +3022,8 @@ public class AptCarryConsole : GLib.Object {
 	// common ---------------
 	
 	public void copy_binary(){
-
-		string src = get_cmd_path(AppShortName);
-		string dst = path_combine(basepath, AppShortName);
-
-		string cmd = "cp -f '%s' '%s'".printf(escape_single_quote(src), escape_single_quote(dst));
-			
-		log_debug(cmd);
-		Posix.system(cmd);
-
+		// Restore uses the system-installed application; a backup executable is not needed.
 		copy_restore_script();
-
 		create_files_and_scripts();
 	}
 
@@ -3038,7 +3036,7 @@ public class AptCarryConsole : GLib.Object {
 
 		string sh_file = path_combine(basepath, "restore-all.sh");
 		file_write(sh_file, s);
-		chmod(sh_file, "a+x");
+		secure_backup_path(sh_file, false, true);
 	}
 
 	public void create_files_and_scripts(){
@@ -3046,33 +3044,33 @@ public class AptCarryConsole : GLib.Object {
 		var scripts_path = path_combine(basepath,"scripts");
 		if (!dir_exists(scripts_path)){
 			dir_create(scripts_path);
-			chmod(scripts_path, "a+rwx");
+			secure_backup_path(scripts_path, true);
 		}
 
 		var readme = path_combine(scripts_path,"README");
 		if (!file_exists(readme)){
 			string txt = _("Scripts are disabled by default. Review them and explicitly opt in with --allow-scripts before execution.");
 			file_write(readme, txt);
-			chmod(readme, "a+rw");
+			secure_backup_path(readme, false);
 		}
 
 		var files_path = path_combine(basepath,"files");
 		if (!dir_exists(files_path)){
 			dir_create(files_path);
-			chmod(files_path, "a+rwx");
+			secure_backup_path(files_path, true);
 		}
 
 		readme = path_combine(files_path,"README");
 		if (!file_exists(readme)){
 			string txt = _("TAR files placed in 'data' folder will be extracted to file system root after restore.");
 			file_write(readme, txt);
-			chmod(readme, "a+rw");
+			secure_backup_path(readme, false);
 		}
 
 		var data_path = path_combine(files_path,"data");
 		if (!dir_exists(data_path)){
 			dir_create(data_path);
-			chmod(data_path, "a+rwx");
+			secure_backup_path(data_path, true);
 		}
 	}
 	
