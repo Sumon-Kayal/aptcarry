@@ -10,7 +10,7 @@ jobs:
   build:
     needs: source
     if: ${{ github.ref_type == 'tag' && startsWith(github.ref_name, 'v') }}
-    uses: ./.github/workflows/native-build.yml
+    uses: ./.github/workflows/build.yml
     with:
       distribution: all
   source:

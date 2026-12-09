@@ -285,22 +285,17 @@ AptCarry uses GitHub Actions for automated compilation, package verification, re
 
 | Workflow | Purpose |
 | --- | --- |
-| `build.yml` | Automated compilation and testing |
-| `native-build.yml` | Reusable distribution-specific build workflow |
-| `test-release.yml` | Manually triggered AMD64 test packages |
-| `debug-release.yml` | Development binaries |
+| `build.yml` | Automatic CI, manual AMD64 package/debug builds, and reusable native builds |
 | `release.yml` | Tagged public releases |
 | `codeql.yml` | Automated workflow security analysis |
 
 ### Manual Test Release
 
-Once the workflow is available on the default branch:
-
 1. Open the repository's **Actions** tab.
-2. Select **Test Release (AMD64)**.
+2. Select **Build and test**.
 3. Click **Run workflow**.
 4. Select the desired source branch.
-5. Select a distribution.
+5. Select a distribution and choose `packages` as the artifact type.
 6. Run the workflow.
 
 Available build targets:
@@ -318,7 +313,7 @@ Each distribution is built independently using its native build environment.
 | Ubuntu 26.04 LTS | `ubuntu-26.04` |
 | Debian 13 | `debian:13` container |
 
-Each successful build produces a combined AMD64 Debian package and SHA256 checksums.
+Each successful package build produces a combined AMD64 Debian package and SHA256 checksums. To build standalone development binaries instead, choose `debug` as the artifact type. Debug builds use Ubuntu 24.04 AMD64 regardless of the distribution selector and upload the CLI, GTK binary, README and license files.
 
 ### Build Validation
 
