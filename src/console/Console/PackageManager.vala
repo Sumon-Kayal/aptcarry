@@ -413,7 +413,7 @@ public class PackageManager : BackupManager {
 
 		string file_initial_status_gz = "/var/log/installer/initial-status.gz";
 
-		string file_initial_status_list = path_combine(App.current_user.home_path, ".config/reaptik/initial-status.list");
+		string file_initial_status_list = path_combine(App.current_user.home_path, ".config/aptcarry/initial-status.list");
 		
 		log_debug("check_packages_apt_default()");
 
@@ -491,11 +491,11 @@ public class PackageManager : BackupManager {
 
 	private void save_dist_file_list(){
 
-		string list_file = path_combine(App.current_user.home_path, ".config/reaptik/initial-files.list");
-		string list_file_fonts = path_combine(App.current_user.home_path, ".config/reaptik/initial-files-fonts.list");
-		string list_file_icons = path_combine(App.current_user.home_path, ".config/reaptik/initial-files-icons.list");
-		string list_file_themes = path_combine(App.current_user.home_path, ".config/reaptik/initial-files-themes.list");
-		string list_file_cron = path_combine(App.current_user.home_path, ".config/reaptik/initial-files-cron.list");
+		string list_file = path_combine(App.current_user.home_path, ".config/aptcarry/initial-files.list");
+		string list_file_fonts = path_combine(App.current_user.home_path, ".config/aptcarry/initial-files-fonts.list");
+		string list_file_icons = path_combine(App.current_user.home_path, ".config/aptcarry/initial-files-icons.list");
+		string list_file_themes = path_combine(App.current_user.home_path, ".config/aptcarry/initial-files-themes.list");
+		string list_file_cron = path_combine(App.current_user.home_path, ".config/aptcarry/initial-files-cron.list");
 
 		if (file_exists(list_file)){ return; }
 		

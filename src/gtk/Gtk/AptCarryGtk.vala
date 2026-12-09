@@ -1,5 +1,5 @@
 /*
- * ReAptikGtk.vala
+ * AptCarryGtk.vala
  *
  * Copyright 2012-2017 Tony George <teejeetech@gmail.com>
  *
@@ -34,10 +34,10 @@ using TeeJee.System;
 using TeeJee.Misc;
 using TeeJee.GtkHelper;
 
-public const string AppName = "ReAptik";
-public const string AppShortName = "reaptik-gtk";
-public const string AppVersion = "18.8.1";
-public const string ReAptikVersionRequired = "18.08.0";
+public const string AppName = "AptCarry";
+public const string AppShortName = "aptcarry-gtk";
+public const string AppVersion = "1.0.0~dev2";
+public const string AptCarryVersionRequired = "18.08.0";
 public const string AppAuthor = "Tony George";
 public const string AppAuthorEmail = "teejeetech@gmail.com";
 
@@ -46,9 +46,9 @@ const string LOCALE_DIR = "/usr/share/locale";
 
 extern void exit(int exit_code);
 
-public ReAptikGtk App;
+public AptCarryGtk App;
 
-public class ReAptikGtk : GLib.Object {
+public class AptCarryGtk : GLib.Object {
 
 	public LinuxDistro distro = null;
 	public string basepath = "";
@@ -96,7 +96,7 @@ public class ReAptikGtk : GLib.Object {
 
 		IconManager.init(args, AppShortName);
 
-		App = new ReAptikGtk();
+		App = new AptCarryGtk();
 		App.load_settings();
 		App.parse_arguments(args);
 		
@@ -116,14 +116,14 @@ public class ReAptikGtk : GLib.Object {
 		return 0;
 	}
 
-	public ReAptikGtk(){
+	public AptCarryGtk(){
 		
 		distro = new LinuxDistro();
 	}
 
 	private static void set_locale() {
 		
-		Intl.setlocale(GLib.LocaleCategory.MESSAGES, "reaptik-gtk");
+		Intl.setlocale(GLib.LocaleCategory.MESSAGES, "aptcarry-gtk");
 		Intl.textdomain(GETTEXT_PACKAGE);
 		Intl.bind_textdomain_codeset(GETTEXT_PACKAGE, "utf-8");
 		Intl.bindtextdomain(GETTEXT_PACKAGE, LOCALE_DIR);
@@ -162,7 +162,7 @@ public class ReAptikGtk : GLib.Object {
 		
 		string msg = "\n" + AppName + " v" + AppVersion + " by %s (%s)".printf(AppAuthor, AppAuthorEmail) + "\n";
 		msg += "\n";
-		msg += _("Syntax") + ": reaptik-gtk [options]\n";
+		msg += _("Syntax") + ": aptcarry-gtk [options]\n";
 		msg += "\n";
 		msg += _("Options") + ":\n";
 		msg += "\n";
@@ -223,7 +223,7 @@ public class ReAptikGtk : GLib.Object {
 
 	public void save_param(ConfigParam param, string param_value){
 
-		var app_config_path = path_combine(get_user_home(), ".config/reaptik");
+		var app_config_path = path_combine(get_user_home(), ".config/aptcarry");
 		
 		var param_file = path_combine(app_config_path, param.to_string().replace("CONFIG_PARAM_",""));
 		file_write(param_file, param_value);
@@ -265,7 +265,7 @@ public class ReAptikGtk : GLib.Object {
 
 	public string load_param(ConfigParam param, string default_value){
 
-		var app_config_path = path_combine(get_user_home(), ".config/reaptik");
+		var app_config_path = path_combine(get_user_home(), ".config/aptcarry");
 
 		var param_file = path_combine(app_config_path, param.to_string().replace("CONFIG_PARAM_",""));
 		

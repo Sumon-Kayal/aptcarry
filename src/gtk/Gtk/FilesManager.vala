@@ -176,7 +176,7 @@ public class FilesManager : ManagerBox {
 			
 			foreach(string file in selected_items){
 				
-				cmd += "pkexec reaptik --backup-%s".printf(item_type);
+				cmd += "pkexec aptcarry --backup-%s".printf(item_type);
 
 				string basepath = App.basepath;
 				
@@ -236,7 +236,7 @@ public class FilesManager : ManagerBox {
 			
 			foreach(string file in selected_items){
 				
-				cmd += "pkexec reaptik --backup-%s".printf(item_type);
+				cmd += "pkexec aptcarry --backup-%s".printf(item_type);
 
 				string basepath = App.basepath;
 				

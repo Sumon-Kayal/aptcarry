@@ -1,9 +1,9 @@
-## ReAptik User Manual
+## AptCarry User Manual
 
 ```
-ReAptik v18.5 by Tony George (teejeetech@gmail.com)
+AptCarry v18.5 by Tony George (teejeetech@gmail.com)
 
-Usage: reaptik <command> [options]
+Usage: aptcarry <command> [options]
 
 Software Repositories -----------------------------------
 
@@ -175,25 +175,25 @@ Common Options -----------------------------------
 
 ### Backup & Restore All Items
 
-`sudo reaptik --backup-all` and `sudo reaptik --restore-all` are one-line commands for taking a backup of your system and restoring it on a new system. You can safely use these 2 commands and skip the rest of this document, if you are not interested in knowing the details of each step.
+`sudo aptcarry --backup-all` and `sudo aptcarry --restore-all` are one-line commands for taking a backup of your system and restoring it on a new system. You can safely use these 2 commands and skip the rest of this document, if you are not interested in knowing the details of each step.
 
 #### Backup
 
-Usage: `reaptik --backup-all`
+Usage: `aptcarry --backup-all`
 
 This will backup all items listed in the sections below. Backups are saved in current directory unless `--basepath <path>` is specified.
 
 #### Restore
 
-Usage: `reaptik --restore-all`
+Usage: `aptcarry --restore-all`
 
 This will restore all items listed in the sections below. Backups are restored from current directory unless `--basepath <path>` is specified.
 
 #### Remove
 
-Usage: `reaptik --remove-all`
+Usage: `aptcarry --remove-all`
 
-This will remove all backups in backup folder that were created by ReAptik.
+This will remove all backups in backup folder that were created by AptCarry.
 
 > Backups are saved and restored from current working directory unless `--basepath <path>` is specified.
 
@@ -201,15 +201,15 @@ This will remove all backups in backup folder that were created by ReAptik.
 
 #### Backup
 
-Usage: `reaptik --backup-repos`
+Usage: `aptcarry --backup-repos`
 
 Following actions are executed for backup:
 
 1. Debian-based distros
 
    1. Launchpad PPA names are read from files in `/etc/apt/sources.list.d`. Names are saved to file `<basepath>/repos/launchpad-ppas.list`.  This file can be edited to comment-out or remove lines for unwanted repos.
-   2. Third party PPAs are determined by reading list files in `/etc/apt/sources.list.d`. Source lines are saved to file `<basepath>/repos/<repo-name>.list`.  Files can be deleted from the backup folder for unwanted repos.
-   3. Apt keys are exported to file `<basepath>/repos/apt.keys`
+   2. Raw third-party `.list` files are saved for legacy restore; eligible HTTPS sources with file-based `Signed-By` are also saved in `<basepath>/repos/files/scoped-repositories.json`. Deleting a raw `.list` file alone does not exclude its scoped repository. Deselect the repository in the restore GUI (or add its name to the repository exclusion list), or remove the corresponding record from the manifest after making a copy. Otherwise a same-release restore with a matching installed vendor key can still restore it.
+   3. Legacy APT keys are exported when `apt-key` is available; global key import is opt-in.
 
 2. Fedora-based distros - Not supported
 
@@ -219,15 +219,15 @@ Following actions are executed for backup:
 
 #### Restore
 
-Usage: `reaptik --restore-repos`
+Usage: `aptcarry --restore-repos`
 
 Following actions are executed for restore:
 
 1. Debian-based distros
-   1. Missing Launchpad PPAs are added using command `add-apt-repository`
-   2. Third party PPAs are installed by copying list file from backup folder to `/etc/apt/sources.list.d`. If the repo source lines contain release codename (trusty, xenial, etc), and codename does not match current system, then it will be skipped.
-   3. Apt keys are imported from file `<basepath>/repos/pacman.keys`
-   4. Package information is updated by running `apt update`
+   1. Missing Launchpad PPAs are added using `add-apt-repository` on Ubuntu-based systems only.
+   2. Eligible scoped sources are restored from the manifest only on matching distribution releases with independently installed, matching vendor keys. Raw `.list` copying and global APT key import require explicit `--legacy-repos` opt-in and a system with `apt-key`.
+   3. Package information is updated by running `apt update`.
+   4. Install AptCarry and its dependencies on the target before running a generated `restore-all.sh`. The script invokes the installed program, not the executable bundled in the backup.
 2. Fedora-based distros
    1. Restoring repos is not supported.
    2. Package information is updated by running `dnf check-update`
@@ -240,7 +240,7 @@ Following actions are executed for restore:
 
 #### Backup
 
-Usage: `reaptik --backup-cache`
+Usage: `aptcarry --backup-cache`
 
 Following actions are executed for backup:
 
@@ -252,7 +252,7 @@ Following actions are executed for backup:
 
 #### Restore
 
-Usage: `reaptik --restore-cache`
+Usage: `aptcarry --restore-cache`
 
 Following actions are executed for restore:
 
@@ -262,7 +262,7 @@ Following actions are executed for restore:
 
 #### Backup
 
-Usage: `reaptik --backup-packages`
+Usage: `aptcarry --backup-packages`
 
 Following actions are executed for backup:
 
@@ -287,7 +287,7 @@ Following actions are executed for backup:
 
 #### Restore
 
-Usage: `reaptik --restore-packages`
+Usage: `aptcarry --restore-packages`
 
 Following actions are executed for restore:
       1. List of packages are read from `<basepath>/packages/selected.list`. Packages that are not installed, but available in repositories, will be installed using the package manager.
@@ -303,7 +303,7 @@ Following actions are executed for restore:
 
 #### Backup
 
-Usage: `reaptik --backup-users`
+Usage: `aptcarry --backup-users`
 
 Following actions are executed for backup:
 
@@ -311,7 +311,7 @@ Following actions are executed for backup:
 
 #### Restore
 
-Usage: `reaptik --restore-users`
+Usage: `aptcarry --restore-users`
 
 Following actions are executed for restore:
 
@@ -326,7 +326,7 @@ Following actions are executed for restore:
 
 #### Backup
 
-Usage: `reaptik --backup-groups`
+Usage: `aptcarry --backup-groups`
 
 Following actions are executed for backup:
 
@@ -335,7 +335,7 @@ Following actions are executed for backup:
 
 #### Restore
 
-Usage: `reaptik --restore-groups`
+Usage: `aptcarry --restore-groups`
 
 Following actions are executed for restore:
 
@@ -350,7 +350,7 @@ Following actions are executed for restore:
 
 #### Backup
 
-Usage: `reaptik --backup-home`
+Usage: `aptcarry --backup-home`
 
 Following actions are executed for backup:
 
@@ -380,7 +380,7 @@ Following actions are executed for backup:
    ~/.sudo_as_admin_successful
    ```
 
-4. You can specify a text file with names of additional files and directories to be excluded from backup. For example, `reaptik --backup-home --exclude-from 'exclude.txt'`
+4. You can specify a text file with names of additional files and directories to be excluded from backup. For example, `aptcarry --backup-home --exclude-from 'exclude.txt'`
 
   Sample file:
   ```
@@ -393,7 +393,7 @@ Following actions are executed for backup:
 
 #### Restore
 
-Usage: `reaptik --restore-home`
+Usage: `aptcarry --restore-home`
 
 Following actions are executed for restore:
 
@@ -403,13 +403,13 @@ Following actions are executed for restore:
 
 ### DConf Settings
 
-dconf database stores application settings for users. ReAptik can backup and restore any changes that were made to default settings. The changes are applied over default settings on the new system.
+dconf database stores application settings for users. AptCarry can backup and restore any changes that were made to default settings. The changes are applied over default settings on the new system.
 
 Note: The dconf database is present as a single file `~/.config/dconf/user` in each users' home directory. This file will be excluded when taking backup of user's home directories.
 
 #### Backup
 
-Usage: `reaptik --backup-dconf`
+Usage: `aptcarry --backup-dconf`
 
 Following actions are executed for backup:
 
@@ -417,19 +417,19 @@ Following actions are executed for backup:
 
 #### Restore
 
-Usage: `reaptik --restore-dconf`
+Usage: `aptcarry --restore-dconf`
 
 Dconf settings can be restored only when users are logged-in. The restore operation will copy backup files to each user's home directory and create an autostart entry to restore settings on first user login.
 
 Following actions are executed for restore:
 
-1. Backup file `<basepath>/dconf/<username>.dconf-settings` will be copied to the user's home directory -  `$HOME/.config/reaptik/dconf.settings`
+1. Backup file `<basepath>/dconf/<username>.dconf-settings` will be copied to the user's home directory -  `$HOME/.config/aptcarry/dconf.settings`
 
 2. A script is created which will restore the settings from backup file when executed:
 
-    `$HOME/.config/reaptik/restore-dconf.sh`
+    `$HOME/.config/aptcarry/restore-dconf.sh`
 
-3. An autostart entry is created at path `$HOME/.config/autostart/reaptik_restore-dconf.desktop` which will launch the script after user login.
+3. An autostart entry is created at path `$HOME/.config/autostart/aptcarry_restore-dconf.desktop` which will launch the script after user login.
 
 4. The script will restore the dconf settings and delete the autostart entry when it executes on the first user login.
 
@@ -441,7 +441,7 @@ Note: We are migrating only those settings that were changed by user on previous
 
 #### Backup
 
-Usage: `reaptik --backup-cron`
+Usage: `aptcarry --backup-cron`
 
 Following actions are executed for backup:
 
@@ -450,7 +450,7 @@ Following actions are executed for backup:
 
 #### Restore
 
-Usage: `reaptik --restore-cron`
+Usage: `aptcarry --restore-cron`
 
 Following actions are executed for restore:
 
@@ -463,7 +463,7 @@ Following actions are executed for restore:
 
 #### Backup
 
-Usage: `reaptik --backup-mounts`
+Usage: `aptcarry --backup-mounts`
 
 Following actions are executed for backup:
 
@@ -475,7 +475,7 @@ Following actions are executed for backup:
 
 #### Restore
 
-Usage: `reaptik --restore-mounts`
+Usage: `aptcarry --restore-mounts`
 
 Following actions are executed for restore:
 
@@ -484,7 +484,7 @@ Following actions are executed for restore:
 3. System mount entries for `/, /home, /boot, /boot/efi ` will remain unchanged
 4. All entries are sorted on mount point field before fstab file is written to disk. This ensures that base dircetories are populated before mounting sub-directories.
 5. New entries added to `/etc/crypttab` will have `nofail` appended to `<options>` if not already present. This allows the system to boot successfully even if device is missing at boot time.
-6. It's recommended to **review changes** before rebooting the system. Run `sudo reaptik --list-mounts` to view updated entries after restore completes. Replace the backup files in case of any issues. These backups can be found in `/etc` folder with names - `/etc/fstab.bkup.<timestamp>` and `/etc/crypttab.bkup.<timestamp>`.
+6. It's recommended to **review changes** before rebooting the system. Run `sudo aptcarry --list-mounts` to view updated entries after restore completes. Replace the backup files in case of any issues. These backups can be found in `/etc` folder with names - `/etc/fstab.bkup.<timestamp>` and `/etc/crypttab.bkup.<timestamp>`.
 
 
 ### Files & Directories (Advanced)
@@ -493,7 +493,7 @@ This option is for advanced users. It will simply backup files and directories a
 
 #### Backup
 
-Usage: `reaptik --backup-files --add <path>`
+Usage: `aptcarry --backup-files --add <path>`
 
 Following actions are executed for backup:
 
@@ -501,13 +501,13 @@ Following actions are executed for backup:
 
 2. You can add more files and directories by executing this command multiple times. There should be only one `--add <path>` argument per invocation.
 
-3. This is useful for saving files and directories that are not directly supported by ReAptik. For example, you can use the following command to backup virtual machines created by Virt-Manager:
+3. This is useful for saving files and directories that are not directly supported by AptCarry. For example, you can use the following command to backup virtual machines created by Virt-Manager:
 
-   `reaptik --backup-files --add "/var/lib/libvirt/images/"`
+   `aptcarry --backup-files --add "/var/lib/libvirt/images/"`
 
 #### Restore
 
-Usage: `reaptik --restore-files`
+Usage: `aptcarry --restore-files`
 
 Following actions are executed for restore:
 
@@ -521,9 +521,9 @@ Scripts will be sorted alphanumerically on file name and executed one by one. Sc
 
 Scripts having file name ending with tilde character `~` will be ignored. This can be used to disable individual scripts.
 
-# ReAptik Generator Plugin
+# AptCarry Generator Plugin
 
-The ReAptik Generator plugin creates a stand-alone installer from current system settings. The backup files created for inclusion in installer are similar to what is described above but with some important changes. Bacups are created for only the current user account from which installer is being generated. Backups are skipped for other users. During restore, the same backups are restored for every user account on the target system.
+The AptCarry Generator plugin creates a stand-alone installer from current system settings. The backup files created for inclusion in installer are similar to what is described above but with some important changes. Bacups are created for only the current user account from which installer is being generated. Backups are skipped for other users. During restore, the same backups are restored for every user account on the target system.
 
 Backups are created in `<basepath>/distribution` folder for generating the installer. Existing backups in `<basepath>` are not used.
 

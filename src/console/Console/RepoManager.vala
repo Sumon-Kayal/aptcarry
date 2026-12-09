@@ -34,6 +34,12 @@ public class RepoManager : BackupManager {
 
 	public Gee.HashMap<string,Repo> repos = new Gee.HashMap<string,Repo>();
 
+	// Debian/Ubuntu only. When true, legacy Aptik behaviour that trusts the contents of a
+	// backup is allowed: custom .list files are restored as-is, apt.keys is imported into
+	// the global APT keyring, and missing keys are fetched from a keyserver.
+	// Off by default; enabled with --legacy-repos.
+	public bool legacy_repos = false;
+
 	public RepoManager(LinuxDistro _distro, User _current_user, string _basepath, bool _dry_run, bool _redist, bool _apply_selections){
 
 		base(_distro, _current_user, _basepath, _dry_run, _redist, _apply_selections, "repos");
@@ -126,7 +132,7 @@ public class RepoManager : BackupManager {
 			
 			foreach(string line in txt.split("\n")){
 
-				var match = regex_match("""^deb http://ppa.launchpad.net/([a-z0-9.-]+/[a-z0-9.-]+)""", line);
+				var match = regex_match("""^deb\s+(?:\[[^\]]*\]\s+)?https?://ppa\.launchpad(?:content)?\.net/([a-z0-9.+-]+/[a-z0-9.+-]+)""", line);
 				
 				if (match != null){
 					
@@ -151,6 +157,23 @@ public class RepoManager : BackupManager {
 			}
 		}
 
+		// Use the same deb822 parser as the backup helper, including folded fields.
+		string inventory, errors;
+		if (exec_script_sync("/usr/bin/python3 /usr/share/aptcarry/aptcarry-repositories.py inventory", out inventory, out errors) == 0){
+			foreach(string line in inventory.split("\n")){
+				bool is_ppa = line.has_prefix("ppa:");
+				if (!is_ppa && !line.has_prefix("source:")){ continue; }
+				string name = line.substring(is_ppa ? 4 : 7).strip();
+				if (name.length == 0 || repos.has_key(name)){ continue; }
+				var repo = new Repo.from_name(name);
+				repo.is_selected = true;
+				repo.is_installed = true;
+				repo.type = is_ppa ? "lp" : "scoped";
+				if (!is_ppa){ repo.description = "Scoped repository (Signed-By)"; }
+				repos[name] = repo;
+			}
+		}
+
 		check_packages_in_repo_debian();
 	}
 
@@ -164,11 +187,11 @@ public class RepoManager : BackupManager {
 			while ((info = enumerator.next_file()) != null) {
 				
 				string file_name = info.get_name();
-				if (!file_name.has_suffix("_Packages")){ continue; }
+				if (regex_match("""_Packages(?:\.(?:lz4|gz|xz|zst|bz2))?$""", file_name) == null){ continue; }
 
 				Repo? repo = null;
 				
-				var match = regex_match("""ppa\.launchpad\.net_([^_]*)_([^_]*)""", file_name);
+				var match = regex_match("""ppa\.launchpad(?:content)?\.net_([^_]*)_([^_]*)""", file_name);
 				
 				if (match != null){
 					
@@ -204,7 +227,15 @@ public class RepoManager : BackupManager {
 
 				var list = new Gee.ArrayList<string>();
 				
-				foreach(string line in file_read(file_path).split("\n")){
+				string index_text;
+				if (file_name.has_suffix("_Packages")){
+					index_text = file_read(file_path);
+				}
+				else{
+					string index_error;
+					if (exec_script_sync("/usr/lib/apt/apt-helper cat-file " + Shell.quote(file_path), out index_text, out index_error) != 0){ continue; }
+				}
+				foreach(string line in index_text.split("\n")){
 
 					var match2 = regex_match("""Package: (.*)""", line);
 					
@@ -313,6 +344,8 @@ public class RepoManager : BackupManager {
 		
 		foreach(string file_path in list) {
 
+			// The JSON manifest is not itself a selectable repository.
+			if (file_basename(file_path) == "scoped-repositories.json"){ continue; }
 			string ftext = file_read(file_path);
 			
 			if (ftext.strip().length == 0) { continue; }
@@ -351,8 +384,8 @@ public class RepoManager : BackupManager {
 				name = name.replace(".list","");
 				
 				foreach(var line in ftext.split("\n")){
-					if (line.strip().has_prefix("# reaptik-desc:")){
-						desc = line.split("# reaptik-desc:")[1].strip();
+					if (line.strip().has_prefix("# aptik-desc:")){
+						desc = line.split("# aptik-desc:")[1].strip();
 					}
 				}
 
@@ -369,6 +402,18 @@ public class RepoManager : BackupManager {
 			}
 		}
 		
+		if (file_exists(path_combine(files_path, "scoped-repositories.json"))){
+			string names, errors;
+			string cmd = "/usr/bin/python3 /usr/share/aptcarry/aptcarry-repositories.py manifest-names " + Shell.quote(files_path);
+			if (exec_script_sync(cmd, out names, out errors) == 0){
+				foreach(string line in names.split("\n")){
+					string name = line.strip();
+					if (name.length == 0 || file_exists(path_combine(files_path, name + ".list"))){ continue; }
+					txt += get_dump_line(name, "Signed-By repository", false);
+				}
+			}
+		}
+
 		log_msg(txt);
 	}
 
@@ -509,6 +554,11 @@ public class RepoManager : BackupManager {
 		ok = save_repos_apt_custom(backup_path);
 		if (!ok){ status = false; }
 
+		// scoped manifest (HTTPS sources with file-based Signed-By); honours selections
+		ok = export_scoped_repos_debian(backup_path);
+		if (!ok){ status = false; }
+
+		// legacy apt.keys export; only used by a --legacy-repos restore
 		ok = export_keys_debian(backup_path);
 		if (!ok){ status = false; }
 		
@@ -573,7 +623,7 @@ public class RepoManager : BackupManager {
 				
 				string txt = file_read(backup_file);
 
-				txt += "\n# reaptik-desc: %s\n".printf(repo.description);
+				txt += "\n# aptik-desc: %s\n".printf(repo.description);
 				
 				ok = file_write(backup_file, txt);
 				if (!ok){ status = false; continue; }
@@ -701,37 +751,91 @@ public class RepoManager : BackupManager {
 
 	public bool restore_repos_debian(string backup_path){
 
-		bool status = true;
+		bool status = true, ok;
 
-		if (!check_package_installed_debian("apt-transport-https")){
-			install_package_debian("apt-transport-https");
+		// APT 3 removed apt-key. Refuse legacy mode before copying any sources.
+		if (legacy_repos && !cmd_exists("apt-key")){
+			log_error(_("Legacy repository restore is unavailable without apt-key. Use scoped restore instead."));
+			return false;
 		}
 
-		// add repos -------------------------------------
-		
-		bool ok = restore_repos_apt_launchpad(backup_path);
-		if (!ok){ status = false; }
-		
-		ok = restore_repos_apt_custom(backup_path);
-		if (!ok){ status = false; }
-				
-		import_keys_debian(backup_path);
+		// Require the installed helper before modifying any repository on a scoped restore.
+		if (file_exists(path_combine(backup_path, "scoped-repositories.json")) &&
+			(!file_exists("/usr/share/aptcarry/aptcarry-repositories.py") || !file_exists("/usr/bin/python3"))){
+			log_error(_("Install AptCarry and its dependencies before restoring scoped repositories."));
+			return false;
+		}
 
-		// update repos and import missing keys -----------------
+		// 1. Custom .list files are copied as-is (unscoped), so they are restored only in
+		//    legacy mode; otherwise they are reported and left for manual review.
+		if (legacy_repos){
+			ok = restore_repos_apt_custom(backup_path);
+			if (!ok){ status = false; }
+		}
+		else{
+			int count = count_custom_repo_files_debian(backup_path);
+			if (count > 0){
+				log_msg(_("Skipped %d raw custom .list file(s). Eligible sources may still be restored from scoped-repositories.json; review only sources not restored by the manifest.").printf(count));
+				log_msg(string.nfill(70,'-'));
+			}
+		}
 
-		log_msg(string.nfill(70,'-'));
-		
-		import_missing_keys_debian(false);
-		if (!ok){ status = false; }
-		
+		// 2. Launchpad PPAs; add-apt-repository adds them for the current release.
+		if (file_exists(path_combine(backup_path, "launchpad-ppas.list"))){
+			ok = restore_repos_apt_launchpad(backup_path);
+			if (!ok){ status = false; }
+		}
+
+		// 3. Scoped repositories (HTTPS + file-based Signed-By), verified against installed keys.
+		if (file_exists(path_combine(backup_path, "scoped-repositories.json"))){
+			ok = restore_scoped_repos_debian(backup_path);
+			if (!ok){ status = false; }
+		}
+		else{
+			log_msg(_("No scoped repository manifest in this backup (made by legacy Aptik); skipping scoped restore"));
+			log_msg(string.nfill(70,'-'));
+		}
+
+		// 4. Keys (legacy mode only), then refresh package information.
+		if (legacy_repos){
+			ok = import_keys_debian(backup_path);
+			if (!ok){ status = false; }
+
+			ok = import_missing_keys_debian(false); // runs apt-get update first
+			if (!ok){ status = false; }
+		}
+		else{
+			string temp_file;
+			ok = update_repos_debian(out temp_file);
+			if (!ok){ status = false; }
+		}
+
 		if (status){
 			log_msg(Messages.RESTORE_OK);
 		}
 		else{
 			log_error(Messages.RESTORE_ERROR);
 		}
-		
+
 		return status;
+	}
+
+	private int count_custom_repo_files_debian(string backup_path){
+
+		int count = 0;
+
+		foreach(string backup_file in dir_list_names(backup_path, true)){
+
+			string name = file_basename(backup_file);
+
+			if (!name.has_suffix(".list")){ continue; }
+			if ((name == "sources.list") || (name == "launchpad-ppas.list") || (name == "exclude.list")){ continue; }
+			if (exclude_list.contains(name.replace(".list",""))){ continue; }
+
+			count++;
+		}
+
+		return count;
 	}
 	
 	public bool restore_repos_apt_launchpad(string backup_path) {
@@ -747,18 +851,64 @@ public class RepoManager : BackupManager {
 			return false;
 		}
 
+		// Read and validate names first: the file comes from a backup and its lines end up
+		// in a shell command, so only well-formed Launchpad names are accepted.
+		var names = new Gee.ArrayList<string>();
+
+		foreach(string line in file_read(backup_file).split("\n")){
+
+			if (line.strip().length == 0) { continue; }
+			
+			if (line.strip().has_prefix("#")) { continue; }
+
+			string name = line.split("#",2)[0].strip();
+
+			if (name.length == 0){ continue; }
+
+			if (exclude_list.contains(name)){ continue; }
+			
+			if (repos.has_key(name)){ continue; }
+
+			if (regex_match("""^[a-z0-9][a-z0-9+._-]*/[a-z0-9][a-z0-9+._-]*$""", name) == null){
+				log_error("%s: %s".printf(_("Skipping invalid PPA name"), name));
+				status = false;
+				continue;
+			}
+
+			if (!names.contains(name)){ names.add(name); }
+		}
+
+		if (names.size == 0){ return status; } // nothing to add
+
+		// Launchpad PPAs publish Ubuntu packages, not Debian packages.
+		// Require evidence of an Ubuntu base (including Ubuntu-based Mint).
+		bool ubuntu_base = (distro.dist_id.down() == "ubuntu");
+		foreach (string line in file_read("/etc/os-release").split("\n")){
+			if (line.has_prefix("UBUNTU_CODENAME=")){
+				string value = line.substring("UBUNTU_CODENAME=".length).strip().replace("\"", "");
+				if (value.length > 0){ ubuntu_base = true; }
+			}
+			else if (line.has_prefix("ID_LIKE=")){
+				string value = line.substring("ID_LIKE=".length).strip().replace("\"", "");
+				foreach (string id in value.split(" ")){
+					if (id == "ubuntu"){ ubuntu_base = true; }
+				}
+			}
+		}
+		if (!ubuntu_base){
+			log_msg(_("Skipping Ubuntu PPAs on a non-Ubuntu system. Review Debian-compatible alternatives manually."));
+			return status;
+		}
+
 		if (!check_package_installed_debian("software-properties-common")){
 			install_package_debian("software-properties-common");
 		}
 
-		if (!cmd_exists("add-apt-repository")){
+		if (!cmd_exists("add-apt-repository") && !dry_run){
 			
 			log_error("%s: %s".printf(_("Missing command"), "add-apt-repository"));
 			log_error(_("Install required packages and try again"));
 			return false; // exit method
-
-			// NOTE: Debian does not have this command, but in that case
-			// the installed.list file should be empty. Return error and exit method.
 		}
 
 		bool use_n_switch = false;
@@ -770,23 +920,7 @@ public class RepoManager : BackupManager {
 			use_n_switch = true;
 		}
 
-		var added_list = new Gee.ArrayList<string>();
-		
-		foreach(string line in file_read(backup_file).split("\n")){
-
-			if (line.strip().length == 0) { continue; }
-			
-			if (line.strip().has_prefix("#")) { continue; }
-
-			string name = line.split("#",2)[0].strip();
-
-			if (exclude_list.contains(name)){ continue; }
-			
-			if (name.length == 0){ continue; }
-			
-			if (repos.has_key(name)){ continue; }
-
-			added_list.add(name);
+		foreach(string name in names){
 
 			log_msg("%s: %s\n".printf(_("Repo"), name));
 			
@@ -796,7 +930,7 @@ public class RepoManager : BackupManager {
 				cmd += " -n";
 			}
 			
-			cmd += " ppa:%s".printf(name);
+			cmd += " %s".printf(Shell.quote("ppa:" + name));
 
 			int retval = 0;
 		
@@ -820,7 +954,8 @@ public class RepoManager : BackupManager {
 		bool status = true, ok;
 
 		string codename = "";
-		string codename_file = path_combine(backup_path, "codename");
+		string codename_file = path_combine(file_parent(backup_path), "codename");
+		if (!file_exists(codename_file)){ codename_file = path_combine(backup_path, "codename"); }
 		if (file_exists(codename_file)){
 			codename = file_read(codename_file).strip();
 		}
@@ -1024,12 +1159,46 @@ public class RepoManager : BackupManager {
 		return (retval == 0);
 	}
 
+	public bool export_scoped_repos_debian(string backup_path){
+		return run_scoped_helper("backup", backup_path);
+	}
+
+	public bool restore_scoped_repos_debian(string backup_path){
+		return run_scoped_helper("restore", backup_path);
+	}
+
+	// Runs the scoped repository helper. Selections (exclude list) are passed by name.
+	private bool run_scoped_helper(string action, string backup_path){
+
+		string helper = "/usr/share/aptcarry/aptcarry-repositories.py";
+
+		if (!file_exists(helper)){
+			log_error("%s: %s".printf(Messages.FILE_MISSING, helper));
+			return false;
+		}
+
+		string cmd = "/usr/bin/python3 %s %s %s".printf(Shell.quote(helper), action, Shell.quote(backup_path));
+
+		foreach(string name in exclude_list){
+			cmd += " --exclude %s".printf(Shell.quote(name));
+		}
+
+		if (dry_run){
+			log_msg("$ %s".printf(cmd));
+			return true;
+		}
+
+		log_debug("$ %s".printf(cmd));
+		return (Posix.system(cmd) == 0);
+	}
+
 	public bool export_keys_debian(string backup_path){
 
+		// apt-key no longer ships with current APT releases. The scoped manifest does not
+		// need it, so a missing apt-key only skips this legacy export.
 		if (!cmd_exists("apt-key")){
-			log_error("%s: %s".printf(_("Missing command"), "apt-key"));
-			log_error(_("Install required packages and try again"));
-			return false; // exit method
+			log_msg(_("apt-key not found: skipping legacy key export (apt.keys)"));
+			return true;
 		}
 
 		string backup_file = path_combine(backup_path, "apt.keys");
@@ -1059,6 +1228,11 @@ public class RepoManager : BackupManager {
 	}
 	
 	public bool import_keys_debian(string backup_path){
+
+		if (!legacy_repos){
+			log_error(_("Global APT key import is disabled. Install vendor-provided keyrings manually, or use --legacy-repos for the legacy behaviour (trusts the backup)."));
+			return false;
+		}
 
 		if (!cmd_exists("apt-key")){
 			log_error("%s: %s".printf(_("Missing command"), "apt-key"));
@@ -1113,6 +1287,11 @@ public class RepoManager : BackupManager {
 	}
 
 	public bool import_missing_keys_debian(bool show_message){
+
+		if (!legacy_repos){
+			log_error(_("Automatic key retrieval is disabled. Verify repository signing keys with the vendor, or use --legacy-repos for the legacy behaviour (fetches keys from a keyserver)."));
+			return false;
+		}
 
 		if (!cmd_exists("apt-key")){
 			log_error("%s: %s".printf(_("Missing command"), "apt-key"));
@@ -1273,7 +1452,7 @@ public class RepoManager : BackupManager {
 		log_debug(temp_file);
 
 		string cmd = distro.package_manager;
-		cmd += " update | tee '%s'".printf(escape_single_quote(temp_file));
+		cmd = "bash -o pipefail -c %s".printf(Shell.quote("apt-get update 2>&1 | tee " + Shell.quote(temp_file)));
 		log_debug(cmd);
 		
 		int status = 0;

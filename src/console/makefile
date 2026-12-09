@@ -1,54 +1,31 @@
 SHELL=/bin/bash
 CFLAGS=--std=c99
-
 prefix=/usr
 bindir=$(prefix)/bin
 sharedir=$(prefix)/share
-localedir=$(sharedir)/locale
-launcherdir=$(sharedir)/applications
 polkitdir=$(sharedir)/polkit-1/actions
-mandir=$(sharedir)/man
-man1dir=$(mandir)/man1
+app_name=aptcarry
+app_fullname=AptCarry
 
-app_name=reaptik
-app_fullname=ReAptik
-
-all: reaptik-console
-
-reaptik-console:
-
-	valac -X -D'GETTEXT_PACKAGE="${app_name}"' --Xcc="-lm" --Xcc="-Os" --thread \
+.PHONY: all clean install uninstall
+all:
+	valac -X -D'GETTEXT_PACKAGE="${app_name}"' --Xcc="-lm" --Xcc="-Os" \
 		*.vala Console/*.vala Utility/Console/*.vala \
 		-o ${app_name} \
 		--pkg glib-2.0 \
 		--pkg gio-unix-2.0 \
 		--pkg posix \
-		--pkg gee-0.8 #--pkg json-glib-1.0
+		--pkg gee-0.8
 
 clean:
-		rm -rfv *.c *.o *.mo
-	rm -fv ${app_name}
+	rm -f *.c *.o *.mo ${app_name}
 
 install:
-
-	#dirs
-	mkdir -p "$(DESTDIR)$(bindir)"
-	mkdir -p "$(DESTDIR)$(sharedir)"
-	mkdir -p "$(DESTDIR)$(mandir)"
-	mkdir -p "$(DESTDIR)$(man1dir)"
-	mkdir -p "$(DESTDIR)$(launcherdir)"
-	mkdir -p "$(DESTDIR)$(polkitdir)"
-
-	#binary
-	install -m 0755 reaptik "$(DESTDIR)$(bindir)"
-
-	#polkit policy file
-	install -m 0644 ./share/polkit-1/actions/in.teejeetech.pkexec.reaptik.policy "$(DESTDIR)$(polkitdir)"
+	install -D -m 0755 ${app_name} "$(DESTDIR)$(bindir)/${app_name}"
+	install -D -m 0755 share/aptcarry-repositories.py "$(DESTDIR)$(sharedir)/aptcarry/aptcarry-repositories.py"
+	install -D -m 0644 share/polkit-1/actions/org.aptcarry.pkexec.policy "$(DESTDIR)$(polkitdir)/org.aptcarry.pkexec.policy"
 
 uninstall:
-
-	#binary
-	rm -f "$(DESTDIR)$(bindir)/reaptik"
-
-	#polkit policy file
-	rm -f ./share/polkit-1/actions/in.teejeetech.pkexec.reaptik.policy "$(DESTDIR)$(polkitdir)"
+	rm -f "$(DESTDIR)$(bindir)/${app_name}"
+	rm -f "$(DESTDIR)$(sharedir)/aptcarry/aptcarry-repositories.py"
+	rm -f "$(DESTDIR)$(polkitdir)/org.aptcarry.pkexec.policy"

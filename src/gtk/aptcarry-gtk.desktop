@@ -1,12 +1,11 @@
 [Desktop Entry]
-Name=ReAptik
-MimeType=
-Exec=reaptik-gtk
+Name=AptCarry
+Exec=aptcarry-gtk
 Type=Application
 GenericName=System Migration Utility
 Terminal=false
-Icon=reaptik-gtk
+Icon=aptcarry-gtk
 Comment=System Migration Utility
 X-KDE-StartupNotify=false
 Categories=System;
-Name[en_IN]=ReAptik
+Name[en_IN]=AptCarry

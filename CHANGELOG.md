@@ -1,0 +1,25 @@
+# Changelog
+
+## 1.0.0-dev2 — 2026-12-09
+
+- Synchronize with the merged ReAptik source on main, retaining one combined CLI/GTK Debian package.
+- Adopt the AptCarry name, SVG launcher icon and isolated executable, configuration, resource and PolicyKit identifiers.
+- Port modern Vala/VTE compatibility, deb822 repository support, scoped signing-key migration, Debian archive safeguards and cross-release checks.
+- Add 15 repository regression fixtures, a native AMD64 build workflow and manual test-release target selection for Ubuntu 24.04, Ubuntu 26.04 and Debian 13.
+- Synchronize application and Debian package versions.
+- Preserve original license files, attribution, source notices and upstream release history.
+- Ubuntu 24.04 and 26.04 native package builds and installation checks passed; Debian 13 compilation and repository tests passed, with the packaging-permission fix pending CI verification.
+- Fix Debian container packaging by using a private builder-owned staging directory; remove arbitrary checkout-ref inputs and isolate tag publication from source execution.
+- Address CodeRabbit review: scoped inventory, private manifest ownership, complete repository coverage, stale dconf restore cleanup, fork release/support links, and installed-package prerequisites for portable restoration.
+- Expand repository regression tests from 15 to 20 and rebuild the GitHub README and manual.
+- Reject release tags that do not match the Debian changelog version before native builds and publication (CodeAnt review).
+- Full runtime migration validation remains outstanding.
+
+## Earlier modernization baseline
+
+- Modern4: Debian 13 / APT 3 safeguards.
+- Modern3: Ubuntu 24.04 deb822 and repository selection improvements.
+- Modern2: Modern Vala/VTE fixes, legacy APT repository behavior behind explicit opt-in.
+- Modern1: Initial build and migration safety updates.
+
+The original release history remains in [debian/changelog](debian/changelog).

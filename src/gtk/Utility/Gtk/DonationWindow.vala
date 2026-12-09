@@ -97,10 +97,10 @@ public class DonationWindow : Gtk.Window {
 
 		// donation_features
 		var button = new Gtk.LinkButton.with_label("", _("Donation Features"));
-		button.set_tooltip_text("https://github.com/teejee2008/reaptik/wiki/Donation-Features");
+		button.set_tooltip_text("https://github.com/teejee2008/aptik/wiki/Donation-Features");
 		vbox_main.add(button);
 		button.clicked.connect(() => {
-			xdg_open("https://github.com/teejee2008/reaptik/wiki/Donation-Features", username);
+			xdg_open("https://github.com/teejee2008/aptik/wiki/Donation-Features", username);
 		});
 		
 		// donate paypal
@@ -108,7 +108,7 @@ public class DonationWindow : Gtk.Window {
 		button.set_tooltip_text("Donate to: teejeetech@gmail.com");
 		vbox_main.add(button);
 		button.clicked.connect(() => {
-			xdg_open("https://www.paypal.com/cgi-bin/webscr?business=teejeetech@gmail.com&cmd=_xclick&currency_code=USD&amount=10&item_name=ReAptik%20Donation", username);
+		xdg_open("https://www.paypal.com/cgi-bin/webscr?business=teejeetech@gmail.com&cmd=_xclick&currency_code=USD&amount=10&item_name=Aptik%20Donation", username);
 		});
 
 		// patreon
@@ -121,18 +121,18 @@ public class DonationWindow : Gtk.Window {
 
 		// issue tracker
 		button = new Gtk.LinkButton.with_label("", _("Report Issues, Request Features, Ask Questions"));
-		button.set_tooltip_text("https://github.com/teejee2008/reaptik/issues");
+		button.set_tooltip_text("https://github.com/Sumon-Kayal/aptcarry/issues");
 		vbox_main.add(button);
 		button.clicked.connect(() => {
-			xdg_open("https://github.com/teejee2008/reaptik/issues", username);
+			xdg_open("https://github.com/Sumon-Kayal/aptcarry/issues", username);
 		});
 
 		// user manual
 		button = new Gtk.LinkButton.with_label("", _("User Manual"));
-		button.set_tooltip_text("https://github.com/teejee2008/reaptik/blob/master/MANUAL.md");
+		button.set_tooltip_text("https://github.com/Sumon-Kayal/aptcarry/blob/main/MANUAL.md");
 		vbox_main.add(button);
 		button.clicked.connect(() => {
-			xdg_open("https://github.com/teejee2008/reaptik/blob/master/MANUAL.md", username);
+			xdg_open("https://github.com/Sumon-Kayal/aptcarry/blob/main/MANUAL.md", username);
 		});
 
 		// medium

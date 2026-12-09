@@ -186,7 +186,7 @@ public class InstallerBox : Gtk.Box {
 			
 				string files_path = path_combine(inst_path, "files");
 
-				string cmd = "pkexec reaptik-gen --pack";
+				string cmd = "pkexec aptcarry-gen --pack";
 
 				cmd += " --appname '%s'".printf(escape_single_quote(entry_appname.text));
 

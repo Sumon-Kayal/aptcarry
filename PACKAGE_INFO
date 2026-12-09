@@ -1,4 +1,3 @@
-ReAptik 18.8.1 source package
+AptCarry 1.0.0-dev2 source package
 
-This source tree combines the ReAptik CLI and GTK frontend into one
-Debian package named reaptik.
+This source tree combines the CLI and GTK frontend into one Debian package named aptcarry.

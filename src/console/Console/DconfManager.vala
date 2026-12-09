@@ -253,7 +253,7 @@ public class DconfManager : BackupManager {
 			return false;
 		}
 
-		string temp_dir = user.home_path + "/.config/reaptik";
+		string temp_dir = user.home_path + "/.config/aptcarry";
 		string temp_file = temp_dir + "/dconf.settings";
 
 		dir_create(temp_dir);
@@ -262,7 +262,9 @@ public class DconfManager : BackupManager {
 		file_copy(backup_file, temp_file, false);
 		chown(temp_file, user.name, user.name);
 
-		var startup = new StartupEntry(user.name, "reaptik", "restore-dconf", 5);
+		// Cancel the older fork’s pending restore before staging this one.
+		new StartupEntry(user.name, "reaptik", "restore-dconf", 5).remove();
+		var startup = new StartupEntry(user.name, "aptcarry", "restore-dconf", 5);
 		
 		string cmd = "#!/bin/bash\n";
 		cmd += "cd '%s'\n".printf(escape_single_quote(temp_dir));

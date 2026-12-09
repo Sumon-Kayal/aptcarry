@@ -822,7 +822,7 @@ public class ManagerBox : Gtk.Box {
 		items.clear();
 
 		string std_out, std_err;
-		string cmd = "reaptik --dump-%s".printf(item_type);
+		string cmd = "aptcarry --dump-%s".printf(item_type);
 
 		if ((App.distro.dist_type == "arch") && (item_type == "mounts")){
 			cmd = "pkexec " + cmd;
@@ -887,7 +887,7 @@ public class ManagerBox : Gtk.Box {
 
 		Timeout.add(100, ()=>{
 
-			string cmd = "pkexec reaptik --backup-%s --apply-selections".printf(item_type);
+			string cmd = "pkexec aptcarry --backup-%s --apply-selections".printf(item_type);
 			
 			string basepath = App.basepath;
 
@@ -1189,7 +1189,7 @@ public class ManagerBox : Gtk.Box {
 		items.clear();
 
 		string std_out, std_err;
-		string cmd = "reaptik --dump-%s-backup".printf(item_type);
+		string cmd = "aptcarry --dump-%s-backup".printf(item_type);
 		
 		cmd += " --basepath '%s'".printf(escape_single_quote(App.basepath));
 
@@ -1261,7 +1261,7 @@ public class ManagerBox : Gtk.Box {
 
 		Timeout.add(100, ()=>{
 
-			string cmd = "pkexec reaptik --restore-%s --apply-selections".printf(item_type);
+			string cmd = "pkexec aptcarry --restore-%s --apply-selections".printf(item_type);
 			
 			string basepath = App.basepath;
 

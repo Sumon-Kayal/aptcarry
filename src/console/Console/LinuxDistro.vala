@@ -142,6 +142,9 @@ public class LinuxDistro : GLib.Object{
 
 					string key = line.split("=")[0].strip();
 					string val = line.split("=")[1].strip();
+					if (val.length >= 2 && val.has_prefix("\"") && val.has_suffix("\"")){
+						val = val[1:val.length-1];
+					}
 
 					switch (key){
 						case "ID":
@@ -150,9 +153,9 @@ public class LinuxDistro : GLib.Object{
 						case "VERSION_ID":
 							release = val;
 							break;
-						//case "DISTRIB_CODENAME":
-							//info.codename = val;
-							//break;
+						case "VERSION_CODENAME":
+							codename = val;
+							break;
 						case "PRETTY_NAME":
 							description = val;
 							break;

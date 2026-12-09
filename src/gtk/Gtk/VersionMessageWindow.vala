@@ -54,9 +54,9 @@ public class VersionMessageWindow : Gtk.Window {
 		
 		main_window = _window;
 
-		msg_title = _("New Version Available");
+		msg_title = _("AptCarry Releases");
 
-		msg_body = _("This version of ReAptik is more than a year old and is no longer maintained. There may be issues when restoring to newer distributions.\n\nA paid version of ReAptik is now available with more features.");
+		msg_body = _("Visit the AptCarry releases page to check for updates and release notes. This dialog does not automatically check for new versions.");
 
 		msg_body = "<span size=\"large\" weight=\"bold\">%s</span>\n\n%s".printf(msg_title, msg_body);
 		
@@ -121,13 +121,13 @@ public class VersionMessageWindow : Gtk.Window {
 		//vbox_msg.add(sw_msg);
 
 		//website
-		var link = new LinkButton("https://teejeetech.in/2019/07/14/reaptik-v19-07/");
+		var link = new LinkButton("https://github.com/Sumon-Kayal/aptcarry/releases");
 		link.xalign = 0.0f;
 		link.margin_top = 5;
 		vbox_msg.add(link);
 
 		link.activate_link.connect(()=>{
-			return xdg_open("https://teejeetech.in/2019/07/14/reaptik-v19-07/"); 
+			return xdg_open("https://github.com/Sumon-Kayal/aptcarry/releases"); 
 		});
 
 		// actions
@@ -142,7 +142,7 @@ public class VersionMessageWindow : Gtk.Window {
 		var btn_show = button;
 		
 		btn_show.clicked.connect(()=>{
-			xdg_open("https://teejeetech.in/2019/07/14/reaptik-v19-07/");
+			xdg_open("https://github.com/Sumon-Kayal/aptcarry/releases");
 			this.destroy();
 		});
 		

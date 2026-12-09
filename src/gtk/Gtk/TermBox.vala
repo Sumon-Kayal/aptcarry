@@ -121,7 +121,7 @@ public class TermBox : Gtk.Box {
 		});
 		
 		//lbtn.clicked.connect(() => {
-		//	xdg_open("https://www.paypal.com/cgi-bin/webscr?business=teejeetech@gmail.com&cmd=_xclick&currency_code=USD&amount=5&item_name=ReAptik%20Donation", "");
+		//	xdg_open("https://www.paypal.com/cgi-bin/webscr?business=teejeetech@gmail.com&cmd=_xclick&currency_code=USD&amount=5&item_name=Aptik%20Donation", "");
 		//});
 	}
 
@@ -232,7 +232,7 @@ public class TermBox : Gtk.Box {
 
 	public int get_status(){
 
-		string status_file = "/tmp/reaptik-last-status";
+		string status_file = "/tmp/aptcarry-last-status";
 		
 		feed_command("echo $? > '%s'".printf(status_file));
 
@@ -267,7 +267,7 @@ public class TermBox : Gtk.Box {
 
 		#else
 
-		term.feed_child(cmd.to_utf8()); 
+		term.feed_child(cmd.data);
 		
 		#endif
 

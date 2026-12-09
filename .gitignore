@@ -1,0 +1,10 @@
+/src/console/aptcarry
+/src/gtk/aptcarry-gtk
+/dist/
+/debian/aptcarry/
+/debian/.debhelper/
+/debian/debhelper-build-stamp
+/debian/files
+/debian/*.substvars
+/__pycache__/
+__pycache__/

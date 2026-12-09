@@ -1,5 +1,5 @@
 /*
- * ReAptikConsole.vala
+ * AptCarryConsole.vala
  *
  * Copyright 2012-2017 Tony George <teejeetech@gmail.com>
  *
@@ -30,9 +30,9 @@ using TeeJee.ProcessHelper;
 using TeeJee.System;
 using TeeJee.Misc;
 
-public const string AppName = "ReAptik";
-public const string AppShortName = "reaptik";
-public const string AppVersion = "18.8";
+public const string AppName = "AptCarry";
+public const string AppShortName = "aptcarry";
+public const string AppVersion = "1.0.0~dev2";
 public const string AppVersionCLI = "18.08.0";
 public const string AppAuthor = "Tony George";
 public const string AppAuthorEmail = "teejeetech@gmail.com";
@@ -42,9 +42,9 @@ const string LOCALE_DIR = "/usr/share/locale";
 
 extern void exit(int exit_code);
 
-public ReAptikConsole App = null;
+public AptCarryConsole App = null;
 
-public class ReAptikConsole : GLib.Object {
+public class AptCarryConsole : GLib.Object {
 
 	public string basepath = "";
 	public LinuxDistro distro = null;
@@ -71,7 +71,7 @@ public class ReAptikConsole : GLib.Object {
 
 	// options
 	public string userlist = "";
-	public string password = "reaptik";
+	public string password = "aptik";
 	public bool full_backup = false;
 	public string add_path = "";
 	public bool exclude_hidden = false;
@@ -81,6 +81,9 @@ public class ReAptikConsole : GLib.Object {
 	public bool exclude_fonts = false;
 	public string exclude_from_file = "";
 	
+	// Debian/Ubuntu: allow legacy unscoped repo behaviour (custom .list restore, global apt key import)
+	public bool legacy_repos = false;
+
 	public bool skip_repos = false;
 	public bool skip_cache = false;
 	public bool skip_packages = false;
@@ -116,7 +119,7 @@ public class ReAptikConsole : GLib.Object {
 
 		check_dependencies();
 		
-		var console =  new ReAptikConsole();
+		var console =  new AptCarryConsole();
 		App = console;
 		
 		bool is_success = console.parse_arguments(args);
@@ -124,7 +127,7 @@ public class ReAptikConsole : GLib.Object {
 	}
 
 	private static void set_locale() {
-		Intl.setlocale(GLib.LocaleCategory.MESSAGES, "reaptik");
+		Intl.setlocale(GLib.LocaleCategory.MESSAGES, "aptcarry");
 		Intl.textdomain(GETTEXT_PACKAGE);
 		Intl.bind_textdomain_codeset(GETTEXT_PACKAGE, "utf-8");
 		Intl.bindtextdomain(GETTEXT_PACKAGE, LOCALE_DIR);
@@ -160,15 +163,15 @@ public class ReAptikConsole : GLib.Object {
 	public void check_admin_access(){
 
 		if (!user_is_admin()) {
-			log_msg(_("ReAptik needs admin access to backup and restore packages."));
+			log_msg(_("AptCarry needs admin access to backup and restore packages."));
 			log_msg(_("Run the application as admin (using 'sudo' or 'pkexec')"));
 			exit(0);
 		}
 	}
 	
-	public ReAptikConsole(){
+	public AptCarryConsole(){
 
-		//stdout.printf("ReAptikConsole()\n");
+		//stdout.printf("AptCarryConsole()\n");
 
 		distro = new LinuxDistro();
 
@@ -179,9 +182,9 @@ public class ReAptikConsole : GLib.Object {
 		mgr.query_users(false);
 		current_user = mgr.get_current_user();
 
-		string home_config_reaptik = path_combine(current_user.home_path, ".config/reaptik");
-		dir_create(home_config_reaptik);
-		chown(home_config_reaptik, current_user.name, current_user.name);
+		string home_config_aptcarry = path_combine(current_user.home_path, ".config/aptcarry");
+		dir_create(home_config_aptcarry);
+		chown(home_config_aptcarry, current_user.name, current_user.name);
 
 		install_dependencies();
 
@@ -192,11 +195,11 @@ public class ReAptikConsole : GLib.Object {
 
 		//stdout.printf("read_distfiles()\n");
 		
-		//string list_file = path_combine(current_user.home_path, ".config/reaptik/initial-files.list");
-		string list_file_fonts = path_combine(current_user.home_path, ".config/reaptik/initial-files-fonts.list");
-		string list_file_icons = path_combine(current_user.home_path, ".config/reaptik/initial-files-icons.list");
-		string list_file_themes = path_combine(current_user.home_path, ".config/reaptik/initial-files-themes.list");
-		string list_file_cron = path_combine(current_user.home_path, ".config/reaptik/initial-files-cron.list");
+		//string list_file = path_combine(current_user.home_path, ".config/aptcarry/initial-files.list");
+		string list_file_fonts = path_combine(current_user.home_path, ".config/aptcarry/initial-files-fonts.list");
+		string list_file_icons = path_combine(current_user.home_path, ".config/aptcarry/initial-files-icons.list");
+		string list_file_themes = path_combine(current_user.home_path, ".config/aptcarry/initial-files-themes.list");
+		string list_file_cron = path_combine(current_user.home_path, ".config/aptcarry/initial-files-cron.list");
 
 		dist_files_fonts = load_distfile(list_file_fonts);
 		dist_files_icons = load_distfile(list_file_icons);
@@ -265,7 +268,7 @@ public class ReAptikConsole : GLib.Object {
 		
 		string msg = "\n" + AppName + " v" + AppVersion + " by %s (%s)".printf(AppAuthor, AppAuthorEmail) + "\n\n";
 
-		msg += _("Usage") + ": reaptik <command> [options]\n\n";
+		msg += _("Usage") + ": aptcarry <command> [options]\n\n";
 
 		msg += fmt2.printf(Messages.TASK_REPOS);
 		
@@ -273,7 +276,9 @@ public class ReAptikConsole : GLib.Object {
 		msg += fmt.printf("--list-repos", _("List software repositories"));
 		msg += fmt.printf("--backup-repos", _("Save list of software repositories"));
 		msg += fmt.printf("--restore-repos", _("Add missing software repositories from backup"));
-		msg += fmt.printf("--import-missing-keys", _("Find and import missing keys for apt repos"));
+		msg += fmt.printf("--import-missing-keys", _("Find and import missing keys for apt repos (needs --legacy-repos)"));
+		msg += fmt.printf("--legacy-repos", _("apt: also use legacy unscoped repo restore: custom .list files,"));
+		msg += fmt.printf("", _("global apt key import and keyserver retrieval (trusts the backup)"));
 		msg += "\n";
 
 		msg += "%s: %s, %s,\n%s\n\n".printf(_("Supports"), "apt (Debian & Derivatives)", "pacman (Arch & Derivatives)", "dnf/yum (Fedora & Derivatives)");
@@ -343,7 +348,7 @@ public class ReAptikConsole : GLib.Object {
 		//msg += fmt.printf("", _("default: TAR"));
 		//msg += "\n";
 		//msg += fmt.printf("--password <string>", _("Password for encryption/decryption with duplicity"));
-		//msg += fmt.printf("", _("default: 'reaptik'"));
+		//msg += fmt.printf("", _("default: 'aptik'"));
 		//msg += "\n";
 		//msg += fmt.printf("--full", _("Do full backup with duplicity"));
 		//msg += fmt.printf("", _("default: incremental if backup exists, else full"));
@@ -579,6 +584,10 @@ public class ReAptikConsole : GLib.Object {
 				exclude_fonts = true;
 				break;
 
+			case "--legacy-repos":
+				legacy_repos = true;
+				break;
+
 			case "--skip-repos":
 				skip_repos = true;
 				break;
@@ -776,7 +785,7 @@ public class ReAptikConsole : GLib.Object {
 			default:
 				// unknown option. show help and exit
 				log_error(_("Unknown option") + ": %s".printf(args[k]));
-				log_error(_("Run 'reaptik --help' for available commands and options"));
+				log_error(_("Run 'aptcarry --help' for available commands and options"));
 				return false;
 			}
 		}
@@ -784,7 +793,7 @@ public class ReAptikConsole : GLib.Object {
 		if (command.length == 0){
 			// no command specified
 			log_error(_("No command specified!"));
-			log_error(_("Run 'reaptik --help' for available commands and options"));
+			log_error(_("Run 'aptcarry --help' for available commands and options"));
 			return false;
 		}
 
@@ -1251,6 +1260,13 @@ public class ReAptikConsole : GLib.Object {
 
 	public bool restore_all(){
 
+		// Portable backups must use the trusted installed helper, not code from a backup.
+		if (!skip_repos && file_exists(path_combine(basepath, "repos/files/scoped-repositories.json")) &&
+			(!file_exists("/usr/share/aptcarry/aptcarry-repositories.py") || !file_exists("/usr/bin/python3"))){
+			log_error(_("Install AptCarry and its dependencies before restoring this backup."));
+			return false;
+		}
+
 		bool status = true;
 
 		bool ok = true;
@@ -1523,6 +1539,7 @@ public class ReAptikConsole : GLib.Object {
 		copy_binary();
 		
 		var mgr = new RepoManager(distro, current_user, basepath, dry_run, redist, apply_selections);
+		mgr.legacy_repos = legacy_repos;
 		return mgr.save_repos();
 	}
 
@@ -1534,11 +1551,13 @@ public class ReAptikConsole : GLib.Object {
 		if (!check_backup_dir_exists(BackupType.REPOS)) { return false; }
 
 		var mgr = new RepoManager(distro, current_user, basepath, dry_run, redist, apply_selections);
+		mgr.legacy_repos = legacy_repos;
 		return mgr.restore_repos();
 	}
 
 	public bool import_missing_keys(){
 		var mgr = new RepoManager(distro, current_user, basepath, dry_run, redist, apply_selections);
+		mgr.legacy_repos = legacy_repos;
 		return mgr.import_missing_keys(true);
 	}
 
@@ -2444,8 +2463,8 @@ public class ReAptikConsole : GLib.Object {
 
 			string desc = "";
 			foreach(var line in file_read(f).split("\n")){
-				if (line.strip().has_prefix("# reaptik-desc:")){
-					desc = line.split("# reaptik-desc:")[1].strip();
+				if (line.strip().has_prefix("# aptik-desc:")){
+					desc = line.split("# aptik-desc:")[1].strip();
 				}
 			}
 
@@ -2483,8 +2502,8 @@ public class ReAptikConsole : GLib.Object {
 
 					string desc = "";
 					foreach(var line in file_read(file).split("\n")){
-						if (line.strip().has_prefix("# reaptik-desc:")){
-							desc = line.split("# reaptik-desc:")[1].strip();
+						if (line.strip().has_prefix("# aptik-desc:")){
+							desc = line.split("# aptik-desc:")[1].strip();
 						}
 					}
 
@@ -2981,8 +3000,8 @@ public class ReAptikConsole : GLib.Object {
 
 		string s = "#!/bin/bash" + "\n";
 		s += """basepath="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )" """ + "\n";
-		s += "sudo chmod a+x \"$basepath/reaptik\"" + "\n";
-		s += "sudo \"$basepath/reaptik\" --restore-all --basepath \"$basepath\"" + (redist ? " --redist" : "") + "\n";
+		s += "if [ ! -x /usr/bin/aptcarry ] || [ ! -f /usr/share/aptcarry/aptcarry-repositories.py ] || [ ! -x /usr/bin/python3 ]; then echo 'Install AptCarry and its dependencies before restoring.' >&2; exit 1; fi\n";
+		s += "sudo /usr/bin/aptcarry --restore-all --basepath \"$basepath\"" + (redist ? " --redist" : "") + "\n";
 
 		string sh_file = path_combine(basepath, "restore-all.sh");
 		file_write(sh_file, s);

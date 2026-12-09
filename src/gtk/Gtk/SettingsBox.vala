@@ -290,7 +290,7 @@ public class SettingsBox : Gtk.Box {
 
 		var chk = create_checkbutton(vbox, _("Exclude theme packages"));
 
-		chk.set_tooltip_text(_("Exclude theme packages while re-installing software.\nYou can exclude these if you are restoring themes using ReAptik.\nKeep this unchecked if you want updates."));
+		chk.set_tooltip_text(_("Exclude theme packages while re-installing software.\nYou can exclude these if you are restoring themes using AptCarry.\nKeep this unchecked if you want updates."));
 
 		chk.active = App.exclude_pkg_themes;
 		chk.toggled.connect(()=>{
@@ -302,7 +302,7 @@ public class SettingsBox : Gtk.Box {
 
 		var chk = create_checkbutton(vbox, _("Exclude icon packages"));
 
-		chk.set_tooltip_text(_("Exclude icon packages while re-installing software.\nYou can exclude these if you are restoring icons using ReAptik.\nKeep this unchecked if you want updates."));
+		chk.set_tooltip_text(_("Exclude icon packages while re-installing software.\nYou can exclude these if you are restoring icons using AptCarry.\nKeep this unchecked if you want updates."));
 
 		chk.active = App.exclude_pkg_icons;
 		chk.toggled.connect(()=>{
@@ -314,7 +314,7 @@ public class SettingsBox : Gtk.Box {
 
 		var chk = create_checkbutton(vbox, _("Exclude font packages"));
 
-		chk.set_tooltip_text(_("Exclude font packages while re-installing software.\nYou can exclude these if you are restoring fonts using ReAptik.\nKeep this unchecked if you want updates."));
+		chk.set_tooltip_text(_("Exclude font packages while re-installing software.\nYou can exclude these if you are restoring fonts using AptCarry.\nKeep this unchecked if you want updates."));
 		
 		chk.active = App.exclude_pkg_fonts;
 		chk.toggled.connect(()=>{
@@ -469,7 +469,7 @@ public class SettingsBox : Gtk.Box {
 
 		Timeout.add(100, ()=>{
 
-			string cmd = "pkexec reaptik --backup-all";
+			string cmd = "pkexec aptcarry --backup-all";
 
 			string basepath = App.basepath;
 
@@ -567,7 +567,7 @@ public class SettingsBox : Gtk.Box {
 
 		Timeout.add(100, ()=>{
 
-			string cmd = "pkexec reaptik --restore-all";
+			string cmd = "pkexec aptcarry --restore-all";
 
 			string basepath = App.basepath;
 

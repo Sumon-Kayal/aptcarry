@@ -93,7 +93,7 @@ public class MainWindow : Window {
 		vbox_main.set_size_request(window_width, window_height);
 		this.add(vbox_main);
 
-		check_reaptik_version();
+		check_aptcarry_version();
 
 		init_ui();
 
@@ -122,13 +122,7 @@ public class MainWindow : Window {
 
 			return false;
 		});
-
-		Timeout.add(20000, ()=>{
-			
-			show_paid_version_message();
-			
-			return false;
-		});
+		// The upstream paid-version promotion is not applicable to this fork.
 	}
 
 	private void on_term_shell_exited(){
@@ -164,14 +158,14 @@ public class MainWindow : Window {
         Gtk.drag_finish (drag_context, true, false, time);
     }
 
-	private void check_reaptik_version(){
+	private void check_aptcarry_version(){
 
-		if (!cmd_exists("reaptik")){
+		if (!cmd_exists("aptcarry")){
 
-			string txt = _("ReAptik Not Installed");
+			string txt = _("AptCarry Not Installed");
 			
 			string msg = "%s\n".printf(
-				_("Could not find console application. Please install the 'reaptik' package.")
+				_("Could not find console application. Please install the 'aptcarry' package.")
 			);
 
 			gtk_messagebox(txt, msg, this, true);
@@ -179,18 +173,18 @@ public class MainWindow : Window {
 		}
 		
 		string std_out, std_err;
-		exec_sync("reaptik --version-cli", out std_out, out std_err);
-		string reaptik_cli_version = std_out.strip();
+		exec_sync("aptcarry --version-cli", out std_out, out std_err);
+		string aptcarry_cli_version = std_out.strip();
 
-		int version_required = int.parse(ReAptikVersionRequired.replace(".",""));
+		int version_required = int.parse(AptCarryVersionRequired.replace(".",""));
 
 		int version_found = 0;
 
-		if (reaptik_cli_version.length > 0){
-			version_found = int.parse(reaptik_cli_version.replace(".",""));
+		if (aptcarry_cli_version.length > 0){
+			version_found = int.parse(aptcarry_cli_version.replace(".",""));
 		}
 		else{
-			reaptik_cli_version = "Unknown";
+			aptcarry_cli_version = "Unknown";
 		}
 
 		if (version_required != version_found){
@@ -198,9 +192,9 @@ public class MainWindow : Window {
 			string txt = _("Version Mismatch");
 			
 			string msg = "%s\n\n%s: %s\n\n%s: %s\n".printf(
-				_("Please install the latest version of 'reaptik'."),
-				_("Required"), ReAptikVersionRequired,
-				_("Found"), reaptik_cli_version
+				_("Please install the latest version of 'aptcarry'."),
+				_("Required"), AptCarryVersionRequired,
+				_("Found"), aptcarry_cli_version
 			);
 
 			gtk_messagebox(txt, msg, this, true);
@@ -717,8 +711,8 @@ public class MainWindow : Window {
 		dialog.logo = get_app_icon(128); 
 
 		dialog.license = "This program is free for personal and commercial use and comes with absolutely no warranty. You use this program entirely at your own risk. The author will not be liable for any damages arising from the use of this program.";
-		dialog.website = "https://github.com/teejee2008/reaptik";
-		dialog.website_label = "https://github.com/teejee2008/reaptik";
+		dialog.website = "https://github.com/teejee2008/aptik";
+		dialog.website_label = "Original Aptik project";
 
 		dialog.initialize();
 		dialog.show_all();
