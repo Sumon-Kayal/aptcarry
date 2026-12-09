@@ -1,0 +1,97 @@
+#!/usr/bin/python3
+"""Conservative tar restoration for trusted AptCarry backups. GPL-3.0-or-later."""
+import argparse
+import os
+from pathlib import Path, PurePosixPath
+import stat
+import tarfile
+
+
+def checked_name(name):
+    p = PurePosixPath(name)
+    if p.is_absolute() or '..' in p.parts or '\x00' in name:
+        raise ValueError(f'Unsafe archive path: {name!r}')
+    return p
+
+
+def inspect_target(root, relative):
+    current = root
+    for part in relative.parts:
+        current = current / part
+        try:
+            info = current.lstat()
+        except FileNotFoundError:
+            continue
+        if stat.S_ISLNK(info.st_mode):
+            raise ValueError(f'Existing symlink in restore path: {current}')
+        if not (stat.S_ISDIR(info.st_mode) or stat.S_ISREG(info.st_mode)):
+            raise ValueError(f'Existing special file in restore path: {current}')
+        if stat.S_ISREG(info.st_mode) and info.st_nlink > 1:
+            raise ValueError(f'Existing hard-linked file: {current}')
+
+
+def validate(archive, root):
+    members = archive.getmembers()
+    links = set()
+    seen = set()
+    for member in members:
+        relative = checked_name(member.name)
+        if relative == PurePosixPath('.') and not member.isdir():
+            raise ValueError('Archive root must be a directory')
+        if relative in seen:
+            raise ValueError(f'Duplicate archive member: {member.name}')
+        seen.add(relative)
+        if member.mode & 0o7000:
+            raise ValueError(f'Special permission bits are not supported: {member.name}')
+        if member.issym() or member.islnk():
+            # System restores intentionally target /; do not allow links in them.
+            if root == Path('/'):
+                raise ValueError(f'Link in system archive: {member.name}')
+            if member.islnk():
+                raise ValueError(f'Hard link is not supported: {member.name}')
+            checked_name(member.linkname)
+            links.add(relative)
+        elif not (member.isfile() or member.isdir()):
+            raise ValueError(f'Unsupported archive member: {member.name}')
+        inspect_target(root, relative)
+        tarfile.tar_filter(member, str(root))
+    for relative in seen:
+        if any(parent in links for parent in relative.parents):
+            raise ValueError(f'Archive writes through symlink: {relative}')
+    return members
+
+
+def restore(source, destination, check=False):
+    root = Path(destination)
+    if not root.is_absolute():
+        raise ValueError('Destination must be absolute')
+    if root.resolve(strict=True) != root or not root.is_dir():
+        raise ValueError('Destination must be an existing, non-symlink directory')
+    fd = os.open(source, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, 'rb') as stream:
+        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+            raise ValueError('Archive must be a regular file')
+        with tarfile.open(fileobj=stream, mode='r:*') as archive:
+            members = validate(archive, root)
+            if not check:
+                def guarded(member, path):
+                    inspect_target(root, checked_name(member.name))
+                    return tarfile.tar_filter(member, path)
+                archive.extractall(root, members=members, filter=guarded)
+    print('Archive validated' if check else 'Archive restored')
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('archive')
+    parser.add_argument('destination')
+    parser.add_argument('--check', action='store_true')
+    args = parser.parse_args()
+    try:
+        restore(args.archive, args.destination, args.check)
+    except (OSError, ValueError, tarfile.TarError) as exc:
+        parser.exit(1, f'Archive restore refused: {exc}\n')
+
+
+if __name__ == '__main__':
+    main()

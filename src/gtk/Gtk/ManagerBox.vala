@@ -1255,6 +1255,8 @@ public class ManagerBox : Gtk.Box {
 
 		if (!window.check_backup_folder()){ return; }
 		
+		if (item_type == "scripts" && gtk_messagebox_yes_no(_("Trust backup scripts?"), _("Only execute scripts you have inspected. They run with administrative privileges. Continue?"), window, true) != Gtk.ResponseType.YES){ return; }
+
 		save_selections();
 		
 		// restore backup ---------------------
@@ -1262,6 +1264,7 @@ public class ManagerBox : Gtk.Box {
 		Timeout.add(100, ()=>{
 
 			string cmd = "pkexec aptcarry --restore-%s --apply-selections".printf(item_type);
+			if (item_type == "scripts"){ cmd += " --allow-scripts"; }
 			
 			string basepath = App.basepath;
 

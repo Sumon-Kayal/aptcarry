@@ -97,7 +97,7 @@ public class AptCarryConsole : GLib.Object {
 	public bool skip_dconf = false;
 	public bool skip_cron = false;
 	public bool skip_files = false;
-	public bool skip_scripts = false;
+	public bool skip_scripts = true;
 
 	public uint64 config_size_limit = 0;
 
@@ -165,7 +165,7 @@ public class AptCarryConsole : GLib.Object {
 		if (!user_is_admin()) {
 			log_msg(_("AptCarry needs admin access to backup and restore packages."));
 			log_msg(_("Run the application as admin (using 'sudo' or 'pkexec')"));
-			exit(0);
+			exit(1);
 		}
 	}
 	
@@ -460,7 +460,8 @@ public class AptCarryConsole : GLib.Object {
 		msg += fmt.printf("--skip-dconf", _("Skip item: dconf"));
 		msg += fmt.printf("--skip-cron", _("Skip item: cron"));
 		msg += fmt.printf("--skip-files", _("Skip copying files in $basepath/files"));
-		msg += fmt.printf("--skip-scripts", _("Skip execution of post-restore scripts in $basepath/scripts"));
+		msg += fmt.printf("--skip-scripts", _("Skip post-restore scripts (default)"));
+		msg += fmt.printf("--allow-scripts", _("Explicitly trust and execute backup scripts during restore-all"));
 		msg += "\n";
 
 		msg += "%s\n".printf(_("Note: Options for individual items listed in previous sections can also be used"));
@@ -644,6 +645,10 @@ public class AptCarryConsole : GLib.Object {
 				skip_scripts = true;
 				break;
 
+			case "--allow-scripts":
+				skip_scripts = false;
+				break;
+
 			case "--debug":
 				LOG_DEBUG = true;
 				break;
@@ -812,6 +817,12 @@ public class AptCarryConsole : GLib.Object {
 		else if (command == "--restore-all"){
 
 			no_prompt = true;
+		}
+
+		// Fail closed for dry runs that have not yet been audited for side effects.
+		if (dry_run && command != "--restore-files" && command != "--restore-scripts" && command != "--exec-scripts"){
+			log_error(_("Dry-run is not yet supported for this command; no restore was started."));
+			return false;
 		}
 
 		// process command ----------------------------------
@@ -1277,7 +1288,10 @@ public class AptCarryConsole : GLib.Object {
 		
 		if (!skip_repos){
 			ok = restore_repos();
-			if (!ok) { status = false; }
+			if (!ok) {
+				log_error(_("Repository restore failed; stopping before dependent package restoration."));
+				return false;
+			}
 		}
 
 		if (!skip_cache){
@@ -1340,9 +1354,12 @@ public class AptCarryConsole : GLib.Object {
 			if (!ok) { status = false; }
 		}
 		
-		if (!skip_scripts){
+		if (!skip_scripts && status){
 			ok = execute_scripts();
 			if (!ok) { status = false; }
+		}
+		else if (!skip_scripts){
+			log_error(_("Post-restore scripts skipped because an earlier restore step failed."));
 		}
 
 		return status;
@@ -2050,7 +2067,6 @@ public class AptCarryConsole : GLib.Object {
 		check_admin_access();
 		
 		dir_create(basepath);
-		chmod(basepath, "a+rwx");
 		
 		copy_binary();
 
@@ -2374,7 +2390,7 @@ public class AptCarryConsole : GLib.Object {
 		
 			string tar_file_name = src_path.replace("/","_") + ".tar." + (use_xz ? "xz" : "gz");
 
-			UserHomeDataManager.zip_archive(src_path, data_path, tar_file_name);
+			status = UserHomeDataManager.zip_archive(src_path, data_path, tar_file_name);
 			
 			log_msg(string.nfill(70,'-'));
 		}
@@ -2387,6 +2403,9 @@ public class AptCarryConsole : GLib.Object {
 	}
 	
 	public bool restore_files(){
+
+		if (!dry_run){ check_admin_access(); }
+		bool status = true;
 
 		log_msg(string.nfill(70,'-'));
 		log_msg("%s: %s".printf(_("Restore"), Messages.TASK_FILES));
@@ -2403,7 +2422,7 @@ public class AptCarryConsole : GLib.Object {
 			if (files.size > 0){
 
 				foreach(var file in files){
-					UserHomeDataManager.unzip_archive(file, "/", dry_run);
+					if (!UserHomeDataManager.unzip_archive(file, "/", dry_run)){ status = false; }
 				}
 			}
 			else{
@@ -2416,7 +2435,7 @@ public class AptCarryConsole : GLib.Object {
 			//log_msg(string.nfill(70,'-'));
 		}
 
-		return true;
+		return status;
 	}
 
 	public bool copy_files_for_dist(){
@@ -2533,6 +2552,13 @@ public class AptCarryConsole : GLib.Object {
 	
 	public bool execute_scripts(){
 
+		if (!dry_run){ check_admin_access(); }
+		if (skip_scripts && !dry_run){
+			log_error(_("Scripts can run arbitrary code. Review them first and use --allow-scripts to confirm."));
+			return false;
+		}
+		bool status = true;
+
 		var scripts_path = path_combine(basepath, "scripts");
 
 		var files_path = path_combine(scripts_path, "files");
@@ -2558,9 +2584,16 @@ public class AptCarryConsole : GLib.Object {
 
 					scripts_found = true;
 					
-					chmod(file, "a+x");
-					log_msg("%s: %s\n".printf(_("Execute"), file_basename(file)));
-					Posix.system("sh '%s'".printf(escape_single_quote(file)));
+					if (File.new_for_path(file).query_file_type(FileQueryInfoFlags.NOFOLLOW_SYMLINKS) != FileType.REGULAR){
+						log_error(_("Refusing non-regular script file: ") + file);
+						status = false;
+						continue;
+					}
+					log_msg("%s: %s\n".printf(dry_run ? _("Would execute") : _("Execute"), file_basename(file)));
+					if (!dry_run && Posix.system("/bin/sh %s".printf(Shell.quote(file))) != 0){
+						log_error(_("Script failed: ") + file);
+						return false;
+					}
 					log_msg(string.nfill(70,'-'));
 				}
 
@@ -2578,7 +2611,7 @@ public class AptCarryConsole : GLib.Object {
 			//log_msg(string.nfill(70,'-'));
 		}
 
-		return true;
+		return status;
 	}
 
 	public bool copy_scripts_for_dist2(){
@@ -3018,7 +3051,7 @@ public class AptCarryConsole : GLib.Object {
 
 		var readme = path_combine(scripts_path,"README");
 		if (!file_exists(readme)){
-			string txt = _("Scripts placed in this folder will be executed on restore. Name scripts in the order in which they should be executed.");
+			string txt = _("Scripts are disabled by default. Review them and explicitly opt in with --allow-scripts before execution.");
 			file_write(readme, txt);
 			chmod(readme, "a+rw");
 		}

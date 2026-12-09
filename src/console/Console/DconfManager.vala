@@ -253,23 +253,35 @@ public class DconfManager : BackupManager {
 			return false;
 		}
 
+		if (dry_run){ return true; }
+
 		string temp_dir = user.home_path + "/.config/aptcarry";
 		string temp_file = temp_dir + "/dconf.settings";
 
 		dir_create(temp_dir);
 		chown(temp_dir, user.name, user.name);
 		
-		file_copy(backup_file, temp_file, false);
-		chown(temp_file, user.name, user.name);
+		if (File.new_for_path(backup_file).query_file_type(FileQueryInfoFlags.NOFOLLOW_SYMLINKS) != FileType.REGULAR ||
+			!file_copy(backup_file, temp_file, false) || !chown(temp_file, user.name, user.name)){
+			log_error(_("Failed to stage dconf backup."));
+			return false;
+		}
 
 		// Cancel the older fork’s pending restore before staging this one.
 		new StartupEntry(user.name, "reaptik", "restore-dconf", 5).remove();
 		var startup = new StartupEntry(user.name, "aptcarry", "restore-dconf", 5);
 		
 		string cmd = "#!/bin/bash\n";
-		cmd += "cd '%s'\n".printf(escape_single_quote(temp_dir));
-		cmd += "dconf reset -f /\n";
-		cmd += "dconf load / < dconf.settings\n";
+		cmd += "set -eu\n";
+		cmd += "cd %s\n".printf(Shell.quote(temp_dir));
+		cmd += "umask 077\n";
+		cmd += "test -f dconf.settings && test ! -L dconf.settings\n";
+		cmd += "previous=$(mktemp ./dconf.rollback.XXXXXX)\n";
+		cmd += "dconf dump / > \"$previous\"\n";
+		cmd += "if ! dconf reset -f / || ! dconf load / < dconf.settings; then\n";
+		cmd += "  dconf reset -f / && dconf load / < \"$previous\" || true\n";
+		cmd += "  echo 'dconf restore failed; rollback snapshot retained' >&2\n  exit 1\nfi\n";
+		cmd += "rm -f -- \"$previous\"\n";
 		cmd += "rm -vf '%s'\n".printf(escape_single_quote(startup.STARTUP_DESKTOP_FILE));
 		
 		startup.create(cmd, true);
