@@ -4,6 +4,9 @@ aptcarry (1.0.0~dev2) unstable; urgency=medium
   * Port scoped APT repository migration, deb822 support and APT 3 safeguards.
   * Update Vala, VTE and Debian package build definitions.
   * Add native Ubuntu 24.04, Ubuntu 26.04 and Debian 13 AMD64 build targets.
+  * Resolve automated review findings and expand repository tests to 20.
+  * Consolidate CI workflows and upgrade external actions to Node.js 24.
+  * Consolidate licensing metadata and synchronize the graphical license display.
 
  -- Sumon Kayal <57747396+Sumon-Kayal@users.noreply.github.com>  Wed, 09 Dec 2026 08:15:00 +0000
 

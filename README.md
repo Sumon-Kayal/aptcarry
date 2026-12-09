@@ -103,7 +103,7 @@ The project combines a powerful command-line interface and a GTK3 graphical fron
 | LMDE | 7 | AMD64 | Targeted |
 | Ubuntu Cinnamon | 24.04 / 26.04 | AMD64 | Targeted |
 
-Ubuntu and Debian builds are independently compiled and installation-tested through GitHub Actions. Passing status refers to the verified [development CI run](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48262493578); see current workflow runs for subsequent revisions.
+Ubuntu and Debian builds are independently compiled and installation-tested through GitHub Actions. Passing status refers to the verified [main-branch CI run](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48274035527); see current workflow runs for subsequent revisions.
 
 Derivative distributions are intended compatibility targets but have not yet been independently runtime-tested.
 
@@ -281,7 +281,7 @@ The repository includes regression tests for modern APT repository configuration
 
 ## GitHub Actions
 
-AptCarry uses GitHub Actions for automated compilation, package verification, regression testing, and security analysis.
+AptCarry uses three GitHub Actions workflows for automated compilation, package verification, regression testing, and security analysis. External actions are pinned to exact release commits and use Node.js 24.
 
 | Workflow | Purpose |
 | --- | --- |
@@ -400,10 +400,11 @@ AptCarry is currently under active development.
 | Ubuntu 24.04 package | Build and installation passed |
 | Ubuntu 26.04 package | Build and installation passed |
 | Debian 13 package | Build and installation passed |
-| Repository regression tests | 15/15 passed in verified CI; expanded tests awaiting verification |
+| Repository regression tests | 20/20 passed on all three native build targets |
 | SVG application icon | Implemented |
 | Independent application identity | Implemented |
-| Automated build workflows | Implemented |
+| Automated build workflows | Three workflows; Node.js 24 actions |
+| CodeQL workflow | Passed |
 | Full migration testing | Pending |
 
 Successful compilation and installation do not guarantee that every backup and restoration operation is fully compatible with every target distribution.

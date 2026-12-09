@@ -710,7 +710,7 @@ public class MainWindow : Window {
 		dialog.version = AppVersion;
 		dialog.logo = get_app_icon(128); 
 
-		dialog.license = "This program is free for personal and commercial use and comes with absolutely no warranty. You use this program entirely at your own risk. The author will not be liable for any damages arising from the use of this program.";
+		dialog.license = _("AptCarry is distributed under the GNU General Public License, version 3 or later. Inherited source notices and component-specific terms remain unchanged. This program comes with absolutely no warranty.");
 		dialog.website = "https://github.com/teejee2008/aptik";
 		dialog.website_label = "Original Aptik project";
 

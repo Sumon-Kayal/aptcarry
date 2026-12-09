@@ -8,13 +8,15 @@
 - Add 15 repository regression fixtures, a native AMD64 build workflow and manual test-release target selection for Ubuntu 24.04, Ubuntu 26.04 and Debian 13.
 - Synchronize application and Debian package versions.
 - Preserve original license files, attribution, source notices and upstream release history.
-- Ubuntu 24.04 and 26.04 native package builds and installation checks passed; Debian 13 compilation and repository tests passed, with the packaging-permission fix pending CI verification.
+- Ubuntu 24.04, Ubuntu 26.04 and Debian 13 native package builds, installation checks and all 20 regression tests passed on main.
 - Fix Debian container packaging by using a private builder-owned staging directory; remove arbitrary checkout-ref inputs and isolate tag publication from source execution.
 - Address CodeRabbit review: scoped inventory, private manifest ownership, complete repository coverage, stale dconf restore cleanup, fork release/support links, and installed-package prerequisites for portable restoration.
 - Expand repository regression tests from 15 to 20 and rebuild the GitHub README and manual.
 - Reject release tags that do not match the Debian changelog version before native builds and publication (CodeAnt review).
 - Consolidate six GitHub Actions workflows into Build and test, Release, and CodeQL; retain automatic CI, manual distribution selection, standalone debug binaries and reusable release builds.
 - Consolidate root licensing files under one primary GPL-3.0-or-later license, preserve the inherited LGPL text as supplemental material, and align Debian metadata and debug artifacts without changing upstream source notices.
+- Upgrade all external GitHub Actions to pinned Node.js 24 releases; the verified main-branch package builds completed without Node.js deprecation warnings.
+- Synchronize README, Debian release notes and the graphical About dialog with the primary GPL-3.0-or-later application license and verified CI status.
 - Full runtime migration validation remains outstanding.
 
 ## Earlier modernization baseline
