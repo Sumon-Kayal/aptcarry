@@ -643,6 +643,16 @@ public class SettingsBox : Gtk.Box {
 		if (App.include_files && restoring){ selected.add(_("Custom files")); }
 		if (App.include_scripts && restoring){ selected.add(_("Scripts")); }
 		if (selected.size == 0){ return false; }
+		if (!restoring){
+			try{
+				var info = File.new_for_path(App.basepath).query_filesystem_info("filesystem::readonly,filesystem::size,filesystem::free", null);
+				if (info.get_attribute_boolean("filesystem::readonly") ||
+					(info.get_attribute_uint64("filesystem::size") > 0 && info.get_attribute_uint64("filesystem::free") == 0)){
+					gtk_messagebox(_("Backup location unavailable"), _("The destination is read-only or has no reported free space."), window, true);
+					return false;
+				}
+			} catch (Error e){ /* Storage summary explicitly reports unknown capacity. */ }
+		}
 		string summary = restoring ? _("Review restore") : _("Review backup");
 		string detail = _("Location") + ": " + App.basepath + "\n" + _("Destination host") + ": " + App.distro.dist_full_name + "\n";
 		detail += window.storage_summary() + "\n\n" + _("Selected categories") + ": " + string.joinv(", ", selected.to_array()) + "\n";

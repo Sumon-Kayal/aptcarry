@@ -273,7 +273,7 @@ public class MainWindow : Window {
 		vbox_main.pack_start(toolbar, false, false, 0);
 		pane = new Gtk.Paned(Gtk.Orientation.HORIZONTAL);
 		//pane.margin = 6;
-		vbox_main.add(pane);
+		vbox_main.pack_start(pane, true, true, 0);
 
 		sidebar = new Gtk.Box(Orientation.VERTICAL, 6);
 		sidebar.set_size_request(185,-1);
@@ -923,6 +923,13 @@ public class MainWindow : Window {
 		return ok;
 	}
 
+	public bool smoke_start_command(bool failure){
+		if (!term.shell_running){ term.start_shell(); }
+		if (!term.shell_running){ return false; }
+		term.feed_command(failure ? "false" : "true", true, true);
+		return true;
+	}
+
 	private void add_page(string page_name){
 		if (!App.category_available(page_name)){ return; }
 		
@@ -1082,6 +1089,10 @@ public class MainWindow : Window {
 			return;
 		}
 		term.init_bash();
+		if (operation_active || term.has_running_process){
+			gtk_messagebox(_("Terminal Busy"), _("An operation is already running."), this, true);
+			return;
+		}
 
 		current_child = stack.visible_child_name;
 
@@ -1096,15 +1107,6 @@ public class MainWindow : Window {
 			stack.visible_child_name = "console";
 		}
 		
-		if (operation_active || term.has_running_process){
-			
-			string txt = _("Terminal Busy");
-			string msg = _("A process is running in terminal. Please wait for it to complete.");
-			gtk_messagebox(txt, msg, this, true);
-			stack.visible_child_name = "console";
-			return;
-		}
-
 		sidebar.sensitive = false;
 
 		start_operation_display();

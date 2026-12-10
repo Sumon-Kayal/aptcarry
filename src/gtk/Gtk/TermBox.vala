@@ -272,7 +272,8 @@ public class TermBox : Gtk.Box {
 				if (value.length > 0 && int.try_parse(value, out code)){
 					last_status = code;
 				} else {
-					idle = has_running_process ? 0 : idle + 1;
+					// If ps is unavailable, wait for the marker or terminal exit rather than guessing that a running command stopped.
+					idle = !cmd_exists("ps") || has_running_process ? 0 : idle + 1;
 					if (is_running && idle < 12){ return true; }
 					last_status = -1;
 				}

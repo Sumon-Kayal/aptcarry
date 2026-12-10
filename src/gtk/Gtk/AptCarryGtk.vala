@@ -127,8 +127,28 @@ public class AptCarryGtk : GLib.Object {
 			Timeout.add(1500, () => {
 				stdout.printf("AptCarry display backend: %s\n", Gdk.Display.get_default().get_type().name());
 				stdout.printf("AptCarry host family: %s\n", App.distro.dist_type);
-				smoke_status = window.smoke_test_capabilities() ? 0 : 1;
-				window.destroy();
+				bool capabilities = window.smoke_test_capabilities();
+				if (!capabilities || !window.smoke_start_command(true)){
+					window.destroy();
+					return false;
+				}
+				bool tested_failure = false;
+				int attempts = 0;
+				Timeout.add(200, ()=>{
+					int code = window.get_status();
+					if (code == -1 && attempts++ < 40){ return true; }
+					if (!tested_failure && code == 1){
+						tested_failure = true;
+						attempts = 0;
+						if (window.smoke_start_command(false)){ return true; }
+					}
+					else if (tested_failure && code == 0){
+						smoke_status = 0;
+					}
+					stdout.printf("GUI command status smoke: %s\n", smoke_status == 0 ? "OK" : "FAILED");
+					window.destroy();
+					return false;
+				});
 				return false;
 			});
 		}
