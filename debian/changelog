@@ -14,6 +14,7 @@ aptcarry (1.0.0~dev4) unstable; urgency=medium
   * Add a donation-free source regression check.
   * Add installed CLI/GTK regression checks and manual multi-target build/release-candidate workflows.
   * Synchronize host-dependent CLI help and documentation; native Debian dependencies remain unchanged.
+  * Add full test/public release bundles with three DEBs, Fedora 45 and Arch source archives, universal AMD64 installer and complete source archive.
   * Add guided GTK profiles, review, searchable navigation, storage, history and progress.
   * Fix empty history startup and preserve restore custom file selection.
   * Native build/test and experimental Arch/Fedora GUI smoke workflows passed at 5220796; privileged migration remains unverified.
