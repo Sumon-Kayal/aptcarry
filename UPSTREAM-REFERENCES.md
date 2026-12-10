@@ -34,7 +34,9 @@ Names are based on the supplied snapshots' AUTHORS, copyright, Cargo workspace m
 
 ## License review
 
-The supplied Aptik and Timeshift Vala files carry Tony George's GPL-2.0-or-later notices. MintBackup Debian copyright identifies GPL-2.0-or-later. Restic's supplied LICENSE is BSD-2-Clause; Debark's is Apache-2.0; the supplied Pika Backup and APT Offline root LICENSE files contain GPL version 3. Preserve component-specific notices and review exact source terms before future direct ports. No third-party source files or assets are vendored by this change.
+See the [Third-party licenses and notices subsection of Acknowledgements](README.md#third-party-licenses-and-notices) for the consolidated license inventory, upstream copyright credits, Debark engine and GUI NOTICE links, and the retained Aptik LGPL text.
+
+The seven supplied archives were checked for project-level LICENSE, COPYING, NOTICE, Debian copyright and workspace license metadata. No Restic or Debark implementation is bundled by the dev3 adaptations. Component-specific and dependency licenses must be verified separately before any future direct imports. No third-party source files or assets are vendored by this change.
 
 ## Deferred
 
