@@ -11,19 +11,19 @@ makedepends=('vala' 'pkgconf' 'make' 'gcc')
 source=()
 sha256sums=()
 
-# CI stages an exact source checkout next to this PKGBUILD, then runs makepkg
+# CI stages an exact source checkout in checkout/ next to this PKGBUILD, then runs makepkg
 # as an ordinary user. No network source or root build is required.
 build() {
-    make -C "$startdir"
+    make -C "$startdir/checkout"
 }
 check() {
-    cd "$startdir"
+    cd "$startdir/checkout"
     python3 -m unittest discover -s tests -v
 }
 package() {
-    make -C "$startdir" DESTDIR="$pkgdir" install
-    install -Dm644 "$startdir/LICENSE" "$pkgdir/usr/share/licenses/aptcarry/LICENSE"
-    install -Dm644 "$startdir/AUTHORS" "$pkgdir/usr/share/doc/aptcarry/AUTHORS"
-    install -Dm644 "$startdir/debian/copyright" "$pkgdir/usr/share/doc/aptcarry/copyright"
-    cp -a "$startdir/docs" "$pkgdir/usr/share/doc/aptcarry/"
+    make -C "$startdir/checkout" DESTDIR="$pkgdir" install
+    install -Dm644 "$startdir/checkout/LICENSE" "$pkgdir/usr/share/licenses/aptcarry/LICENSE"
+    install -Dm644 "$startdir/checkout/AUTHORS" "$pkgdir/usr/share/doc/aptcarry/AUTHORS"
+    install -Dm644 "$startdir/checkout/debian/copyright" "$pkgdir/usr/share/doc/aptcarry/copyright"
+    cp -a "$startdir/checkout/docs" "$pkgdir/usr/share/doc/aptcarry/"
 }
