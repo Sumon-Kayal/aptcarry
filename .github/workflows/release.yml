@@ -20,7 +20,7 @@ permissions:
   contents: read
 jobs:
   validate:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     outputs:
       publish: ${{ steps.plan.outputs.publish }}
       tag: ${{ steps.plan.outputs.tag }}
@@ -92,7 +92,7 @@ jobs:
   publish:
     needs: [validate, assets]
     if: needs.validate.outputs.publish == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     environment: release-signing
     permissions:
       contents: write
