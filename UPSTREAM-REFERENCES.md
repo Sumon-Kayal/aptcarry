@@ -1,0 +1,27 @@
+# Upstream reference review
+
+AptCarry remains a Vala/GTK3 application. This review uses the seven source ZIP snapshots supplied by the maintainer; their precise upstream commit IDs have not been established. The existing Aptik-derived source notices remain intact. The new code adapts design patterns rather than copying entire external implementations.
+
+| Reference | Source inspected | Decision |
+| --- | --- | --- |
+| [Aptik](https://github.com/teejee2008/aptik) | `src/Utility/Console/TeeJee.Logging.vala`, `AppLock.vala` | Extend the inherited logger and preserve its public interface. Do not reuse the PID-file lock without race-condition review. |
+| [Timeshift](https://github.com/linuxmint/timeshift) | `src/Utility/TeeJee.Logging.vala`, `src/Gtk/RsyncLogBox.vala`, `RsyncLogWindow.vala`, `RsyncSpaceCheckTask.vala` | Persistent diagnostics and GTK log viewing/export. Space estimation and safe operation locking remain future work. |
+| [MintBackup](https://github.com/linuxmint/mintbackup) | `usr/lib/linuxmint/mintbackup/mintbackup.py` | Adopt partial-archive naming and publication only after successful verification. Do not copy its legacy extraction logic. |
+| [Restic](https://github.com/restic/restic) | `cmd/restic/cmd_backup.go`, `cmd/restic/cmd_check.go` | Model failed backups as failures, retain old data, and plan independent verification. No Go backend incorporated. |
+| [Pika Backup](https://github.com/pika-backup/pika-backup) | `pika-backup-common/src/config/history.rs`, `src/borg/log_json.rs` under that crate | Bounded diagnostic history and separate status/progress concepts. Per-file output cap implemented; searchable history and retention remain pending. |
+| [Debark](https://github.com/inferops/debark) | `core/install/evidencelog.go`, `api/schema/manifest.v1.schema.json` | Local operation evidence and future versioned manifests. No Go code or manifest schema copied. |
+| [APT Offline](https://github.com/rickysarraf/apt-offline) | `tests/test_download_checksum.py` | Require integrity verification before accepting downloads in a future offline-package implementation. No package resolver ported yet. |
+
+## Implemented in dev3
+
+- Private root-owned operation logs under `/var/log/aptcarry/` for privileged backup/restore/remove/script operations, with UTC timestamps and INFO/WARNING/ERROR records. Each operation file is capped at approximately 2 MiB; debug command text is not written by default. Normal command exit records success/failure. Abrupt exit may leave no final status. External subprocess output and GTK-only events are not comprehensively captured.
+- GTK Logs page exports its displayed terminal scrollback through an explicit Save Logs action. Root operation files are separate and can be inspected by an administrator. No automatic upload; logs can still contain sensitive data and should be reviewed before sharing.
+- Home backup initialization preserves existing files; unique partial archive names and non-clobbering shell output reduce accidental overwrite. Successful publication still depends on compression verification and filesystem operations. This is not a fully transactional backup engine; independent backups remain necessary.
+
+## License review
+
+The supplied Aptik and Timeshift Vala files carry Tony George's GPL-2.0-or-later notices. MintBackup Debian copyright identifies GPL-2.0-or-later. Restic's supplied LICENSE is BSD-2-Clause; Debark's is Apache-2.0; the supplied Pika Backup and APT Offline root LICENSE files contain GPL version 3. Preserve component-specific notices and review exact source terms before future direct ports. No third-party source files or assets are vendored by this change.
+
+## Deferred
+
+Full JSON/JSONL logging, log rotation and historical GTK browsing; transactional whole-backup commits and rollback; disk-space checks and concurrency locks; checksum manifests; dependency-aware offline bundles and Flatpak support. Implement and test independently before promoting beyond development status.
