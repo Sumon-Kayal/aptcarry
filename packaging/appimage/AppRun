@@ -1,0 +1,25 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+set -eu
+APPDIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+if [ "$(id -u)" = 0 ]; then
+    echo 'Run AptCarry AppImage as your desktop user, never as root.' >&2
+    exit 1
+fi
+expected="$(cat "$APPDIR/usr/share/aptcarry-appimage/version")"
+if [ ! -x /usr/bin/aptcarry ] || [ ! -x /usr/bin/pkexec ] ||
+   [ ! -f /usr/share/polkit-1/actions/org.aptcarry.pkexec.policy ] ||
+   [ ! -f /usr/share/aptcarry/aptcarry-archives.py ] ||
+   [ ! -f /usr/share/aptcarry/aptcarry-repositories.py ]; then
+    echo 'Install the matching AptCarry host package or trusted source installation and PolicyKit first.' >&2
+    exit 1
+fi
+if [ "$(/usr/bin/aptcarry --version)" != "$expected" ]; then
+    echo "AptCarry backend version mismatch; install version $expected first." >&2
+    exit 1
+fi
+# Keep host command lookup independent from the AppImage payload. Never
+# export bundled library paths to the shell or privileged host tools.
+PATH=/usr/bin:/bin
+export PATH
+exec "$APPDIR/usr/bin/aptcarry-gtk" "$@"
