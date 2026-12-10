@@ -216,3 +216,41 @@ class DonationFreeTests(unittest.TestCase):
                 source = path.read_text(encoding="utf-8").casefold()
                 for marker in ("donationwindow", "paypal.com", "patreon.com", "buy %s a coffee", "donation features", "_donations", "donate with paypal"):
                     self.assertNotIn(marker, source)
+
+
+class ReviewRegressionTests(unittest.TestCase):
+    def test_account_selection_reaches_backup_add_and_update(self):
+        cli = (ROOT / "src/console/Console/AptCarryConsole.vala").read_text()
+        manager = (ROOT / "src/console/Console/UserManager.vala").read_text()
+        self.assertIn("us_mgr.backup_users(userlist)", cli)
+        self.assertIn("usr_mgr.restore_users(userlist)", cli)
+        self.assertIn("selected_names[u] = selected_names[u].strip()", cli)
+        self.assertIn("!user_selected(user.name, userlist)", manager.split("public bool backup_users(", 1)[1].split("public bool restore_users(", 1)[0])
+        self.assertIn("!user_selected(user.name, userlist)", manager.split("private bool add_missing_users_from_backup(", 1)[1].split("private bool update_users_from_backup(", 1)[0])
+        self.assertIn("!user_selected(old_user.name, userlist)", manager.split("private bool update_users_from_backup(", 1)[1])
+
+    def test_partial_font_copy_still_normalizes_and_refreshes(self):
+        source = (ROOT / "src/console/Console/FontManager.vala").read_text()
+        self.assertIn("bool ok = (status == 0);", source)
+        self.assertIn("if (!update_permissions_for_restored_files(system_path)){ ok = false; }", source)
+        self.assertIn("if (!update_font_cache()){ ok = false; }", source)
+
+    def test_theme_failure_cleanup_and_cache_retry(self):
+        source = (ROOT / "src/console/Console/ThemeManager.vala").read_text()
+        restore = source.split("public bool restore_themes(){", 1)[1].split("//Theme.fix_nested_folders", 1)[0]
+        self.assertNotIn("if (theme.is_installed){ continue; }", restore)
+        self.assertIn("if (!theme.is_installed){", restore)
+        unzip = source.split("public bool unzip(bool dry_run)", 1)[1].split("//enums and helpers", 1)[0]
+        self.assertIn("status != 0 && !existed_before && !dir_delete(theme_path)", unzip)
+        self.assertIn("if (!dry_run && !dir_create(theme_path))", unzip)
+
+    def test_terminal_status_with_noclobber(self):
+        source = (ROOT / "src/gtk/Gtk/TermBox.vala").read_text()
+        self.assertIn(' >| " + Shell.quote(status_path)', source)
+        with tempfile.TemporaryDirectory() as directory:
+            marker = Path(directory) / "status"
+            marker.touch()
+            for command, expected in (("true", "0"), ("false", "1")):
+                subprocess.run(["bash", "-c", 'set -C; { '+command+'; }; printf "%s\\n" "$?" >| "$1"', "bash", str(marker)], check=True)
+                self.assertEqual(marker.read_text().strip(), expected)
+
