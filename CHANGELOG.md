@@ -9,7 +9,7 @@
 - Add six source-level regression checks for non-package migration, bringing the suite to 35 test methods. Native dev4 CI passed on all three targets; full privileged and cross-distribution runtime validation remains pending.
 - Document experimental Arch and Fedora source builds, required tools, manual installation/removal and feature portability without expanding the native release matrix.
 - Detect host Linux families from os-release, expose available GTK categories and preserve selections across interface modes. Disable unsupported Fedora repository/cache paths and avoid package cache operations when excluded.
-- Recognize modern Arch zstd cache archives, add four GUI compatibility regression checks and separate experimental Arch/Fedora source-build and X11 startup smoke tests.
+- Recognize modern Arch zstd cache archives, add five GUI compatibility regression checks and separate experimental Arch/Fedora source-build and X11 startup smoke tests. Start the terminal as the desktop user, request authorization per privileged command, and use a private temporary status file.
 
 ## 1.0.0-dev3 — development (2026-12-10)
 

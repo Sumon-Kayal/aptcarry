@@ -40,7 +40,6 @@ public class TermBox : Gtk.Box {
 	private bool cancelled = false;
 	private bool is_running = false;
 
-	private bool as_admin = false;
 	private bool bash_initialized = false;
 	
 	private Gtk.Window window;
@@ -79,6 +78,13 @@ public class TermBox : Gtk.Box {
 
 		//terminal
 		term = new Vte.Terminal();
+		term.child_exited.connect((status)=>{
+			is_running = false;
+			bash_initialized = false;
+			child_pid = 0;
+			child_exited();
+			shell_exited();
+		});
 		term.expand = true;
 		term.set_size_request(2000,-1);
 		scrolled.add(term);
@@ -144,75 +150,39 @@ public class TermBox : Gtk.Box {
 		return ((string) stream.get_data()).make_valid();
 	}
 
-	public void start_shell(bool _as_admin){
+	// Keep the terminal in the desktop user's session. Individual system
+	// operations already invoke pkexec explicitly.
+	public bool shell_running { get { return is_running; } }
 
-		log_debug("TermBox: start_shell()");
-
-		as_admin = _as_admin;
-		
-		string[] argv;
-
+	public void start_shell(){
+		if (is_running){ return; }
 		string shell_path = cmd_exists("bash") ? get_cmd_path("bash") : get_cmd_path("sh");
-
-		if (as_admin){
-			argv = new string[2];
-			argv[0] = get_cmd_path("pkexec");
-			argv[1] = shell_path;
-		}
-		else{
-			argv = new string[1];
-			argv[0] = shell_path;
-		}
-		
-		string[] env = Environ.get();
-		
+		string[] argv = {shell_path};
 		try{
-
-			is_running = true;
-			
 			term.spawn_sync(
-				Vte.PtyFlags.DEFAULT, //pty_flags
-				"/root", //working_directory
-				argv, //argv
-				env, //env
-				GLib.SpawnFlags.SEARCH_PATH, //spawn_flags
-				null, //child_setup
+				Vte.PtyFlags.DEFAULT,
+				Environment.get_home_dir(),
+				argv,
+				Environ.get(),
+				GLib.SpawnFlags.SEARCH_PATH,
+				null,
 				out child_pid,
 				null
 			);
-
+			is_running = true;
 			bash_initialized = false;
-
 			init_bash();
-
-			term.child_exited.connect((status)=>{
-				
-				log_debug("TermBox: shell_exited(): pid=%d, status=%d".printf(child_pid, status));
-				
-				child_exited();
-				
-				shell_exited();
-				
-				//if (!cancelled){
-				//	start_shell(as_admin);
-				//}
-			});
-
 			reset();
-
-			//string cmd = "setterm -linewrap off";
-			//feed_command(cmd);
-
-			log_debug("TermBox: start_shell(): started");
 		}
-		catch (Error e) {
-			log_error (e.message);
+		catch (Error e){
+			is_running = false;
+			log_error(e.message);
 		}
 	}
 
 	public void init_bash(){
 
-		if (bash_initialized){ return; }
+		if (bash_initialized || !is_running){ return; }
 
 		//string cmd = """PS1='\[\033[01;93m\]\$ \[\033[00m\]'""";
 
@@ -233,8 +203,8 @@ public class TermBox : Gtk.Box {
 	}
 
 	public void restart_shell(){
-		exit_shell();
-		start_shell(as_admin);
+		if (is_running){ exit_shell(); }
+		else { start_shell(); }
 	}
 
 	public void terminate_child(){
@@ -244,26 +214,29 @@ public class TermBox : Gtk.Box {
 
 	public bool has_running_process {
 		get{
+			if (!is_running || child_pid <= 0){ return false; }
 			var children = get_process_children(child_pid);
 			return (children.length > 0);
 		}
 	}
 
 	public int get_status(){
-
-		string status_file = "/tmp/aptcarry-last-status";
-		
-		feed_command("echo $? > '%s'".printf(status_file));
-
-		sleep(100);
-		
-		if (file_exists(status_file)){
-			int status = int.parse(file_read(status_file));
+		if (!is_running){ return -1; }
+		try{
+			string status_file;
+			int fd = FileUtils.open_tmp("aptcarry-status-XXXXXX", out status_file);
+			Posix.close(fd);
+			feed_command("echo $? > " + Shell.quote(status_file));
+			int status = -1;
+			for (int attempt = 0; attempt < 20; attempt++){
+				string result = file_read(status_file).strip();
+				if (result.length > 0){ status = int.parse(result); break; }
+				Thread.usleep(100000);
+			}
+			FileUtils.unlink(status_file);
 			return status;
 		}
-		else{
-			return -1;
-		}
+		catch (Error e){ log_error(e.message); return -1; }
 	}
 
 	public int get_child_pid() {
@@ -272,6 +245,7 @@ public class TermBox : Gtk.Box {
 
 	public void feed_command(string command, bool newline = true, bool signal_child_exit = false){
 		
+		if (!is_running){ return; }
 		string cmd = command;
 
 		if (newline){
@@ -294,6 +268,7 @@ public class TermBox : Gtk.Box {
 
 			Timeout.add(1000, ()=>{
 
+				if (!is_running){ return false; }
 				if (!has_running_process){
 					
 					child_exited();
@@ -310,7 +285,7 @@ public class TermBox : Gtk.Box {
 		log_debug("TermBox: refresh()");
 		
 		if (this.visible && !is_running){
-			start_shell(as_admin);
+			start_shell();
 		}
 	}
 

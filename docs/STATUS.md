@@ -7,7 +7,7 @@ AptCarry is currently at the development stage (`1.0.0~dev4`). Partial backup fu
 | Area | Evidence / status |
 | --- | --- |
 | Native builds and installation | [Host-aware dev4 native CI passed on all three targets](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48528594726); [initial dev4 CodeQL passed](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48524856781) |
-| Repository and artwork regression checks | 39 test methods, including four Linux GUI compatibility checks; all three native jobs passed at 6e012ce; subsequent smoke-test code requires validation |
+| Repository and artwork regression checks | 40 test methods, including five Linux GUI compatibility checks; all three native jobs passed at 6e012ce; subsequent smoke-test code requires validation |
 | Home generation publication and log cap | Atomic publication and bounded logging fixes covered by helper and logger tests; full privileged runtime testing remains necessary |
 | Fonts and dconf restore | Corrected category checks; full restore not yet verified |
 | GTK Logs and export | Implemented; interactive verification pending |
@@ -18,7 +18,7 @@ AptCarry is currently at the development stage (`1.0.0~dev4`). Partial backup fu
 | Installer-generation integration | Retained; external `aptcarry-gen` required, not bundled or validated |
 | Legacy VTE fallback | Retained; older VTE versions are not independently tested |
 | Data-only migration | CLI and GTK selection implemented; offline restore guard and category reporting revised; runtime validation pending |
-| Non-Debian GUI | Host-aware sidebar and category selection implemented; separate Arch/Fedora source-build and X11 smoke workflow added; latest results pending |
+| Non-Debian GUI | Host-aware sidebar and category selection implemented; Arch and Fedora both compiled and passed 39 tests in run 48529024712; initial GUI startup failed because of the inherited administrative terminal. User-terminal fix added; rerun pending |
 | Other Linux | Non-package GUI capability fallback; no native package backend or validated runtime support |
 | Full migration | Not verified |
 

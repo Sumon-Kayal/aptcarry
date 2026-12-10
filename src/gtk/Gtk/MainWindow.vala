@@ -118,7 +118,7 @@ public class MainWindow : Window {
 
 			term.shell_exited.connect(on_term_shell_exited);
 			
-			term.start_shell(true);
+			term.start_shell();
 
 			guimode_changed();
 
@@ -128,8 +128,8 @@ public class MainWindow : Window {
 	}
 
 	private void on_term_shell_exited(){
-		
-		exit(1);
+		// Closing the terminal or declining authorization must not close GTK.
+		sidebar.sensitive = true;
 	}
 
 	private void attach_drag_drop_handlers(){
@@ -705,6 +705,11 @@ public class MainWindow : Window {
 	
 	public void execute(string cmd, bool _switch_to_terminal, bool _show_action_result_on_exit, bool _refresh_on_exit){
 
+		if (!term.shell_running){ term.start_shell(); }
+		if (!term.shell_running){
+			gtk_messagebox(_("Terminal unavailable"), _("Could not start a user terminal. Check the session log."), this, false);
+			return;
+		}
 		term.init_bash();
 
 		current_child = stack.visible_child_name;

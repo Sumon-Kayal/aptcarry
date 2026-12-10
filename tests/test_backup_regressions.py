@@ -193,3 +193,13 @@ class LinuxGuiCompatibilityTests(unittest.TestCase):
         cache = (ROOT / "src/console/Console/PackageCacheManager.vala").read_text()
         self.assertEqual(cache.count('has_suffix(".pkg.tar.zst")'), 2)
         self.assertEqual(cache.count('*.pkg.tar.zst'), 2)
+
+    def test_gui_terminal_stays_unprivileged(self):
+        terminal = (ROOT / "src/gtk/Gtk/TermBox.vala").read_text()
+        window = (ROOT / "src/gtk/Gtk/MainWindow.vala").read_text()
+        body = terminal.split("public void start_shell(){", 1)[1].split("public void init_bash", 1)[0]
+        self.assertNotIn('"pkexec"', body)
+        self.assertIn("Environment.get_home_dir()", body)
+        self.assertNotIn('"/root"', body)
+        self.assertNotIn('"/tmp/aptcarry-last-status"', terminal)
+        self.assertNotIn("exit(1)", window.split("private void on_term_shell_exited(){", 1)[1].split("private void ", 1)[0])
