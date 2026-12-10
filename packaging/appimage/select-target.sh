@@ -8,7 +8,7 @@ family=" ${ID:-} ${ID_LIKE:-} "
 case "$family" in
     *" arch "*) target=arch; manager=pacman; suffix=.pkg.tar.zst ;;
     *" fedora "*)
-        [ "${VERSION_ID:-}" = 44 ] || fail "This release contains a Fedora 44 package only."
+        [ "${VERSION_ID:-}" = 45 ] || fail "This release contains a Fedora 45 package only."
         target=fedora; manager=dnf; suffix=.x86_64.rpm ;;
     *" ubuntu "*|*" debian "*|*" linuxmint "*)
         codename="${UBUNTU_CODENAME:-${DEBIAN_CODENAME:-${VERSION_CODENAME:-}}}"
@@ -24,6 +24,6 @@ case "$family" in
                 esac ;;
         esac
         manager=apt-get; suffix=.deb ;;
-    *) fail "No matching installer package for this Linux family. This release supports Ubuntu 24.04/26.04, Debian 13, Arch and Fedora 44." ;;
+    *) fail "No matching installer package for this Linux family. This release supports Ubuntu 24.04/26.04, Debian 13, Arch and Fedora 45." ;;
 esac
 printf '%s\n' "$target"
