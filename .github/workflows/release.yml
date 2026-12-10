@@ -6,11 +6,16 @@ on:
   workflow_dispatch:
     inputs:
       release_mode:
-        description: Build full test bundle or publish existing version tag
+        description: Build full test bundle or publish an existing version tag
         required: true
         type: choice
         default: test-artifacts
         options: [test-artifacts, publish]
+      release_tag:
+        description: Existing version tag (e.g. v1.0.0-dev4); blank uses selected ref
+        required: false
+        type: string
+        default: ''
 permissions:
   contents: read
 jobs:
@@ -18,24 +23,58 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       publish: ${{ steps.plan.outputs.publish }}
+      tag: ${{ steps.plan.outputs.tag }}
+      source_sha: ${{ steps.plan.outputs.source_sha }}
+      version: ${{ steps.plan.outputs.version }}
     steps:
+      - name: Select source ref
+        id: select
+        env:
+          REQUESTED_TAG: ${{ inputs.release_tag }}
+          RELEASE_MODE: ${{ inputs.release_mode || 'publish' }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          EVENT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          tag="$REQUESTED_TAG"
+          if [[ -z "$tag" && "$REF_TYPE" == tag ]]; then
+            tag="$REF_NAME"
+          fi
+          case "$RELEASE_MODE" in
+            test-artifacts|publish) ;;
+            *) exit 1 ;;
+          esac
+          if [[ -n "$tag" ]]; then
+            [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(dev|alpha|beta|rc)[0-9]+)?$ ]] || { echo '::error::Invalid version tag.'; exit 1; }
+            printf 'ref=refs/tags/%s\n' "$tag" >> "$GITHUB_OUTPUT"
+          elif [[ "$RELEASE_MODE" == publish ]]; then
+            echo '::error::Provide an existing version tag to publish.'
+            exit 1
+          else
+            printf 'ref=%s\n' "$EVENT_SHA" >> "$GITHUB_OUTPUT"
+          fi
+          printf 'tag=%s\n' "$tag" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          ref: ${{ steps.select.outputs.ref }}
       - name: Validate release version and publication request
         id: plan
         env:
           RELEASE_MODE: ${{ inputs.release_mode || 'publish' }}
-          REF_TYPE: ${{ github.ref_type }}
-          REF_NAME: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ steps.select.outputs.tag }}
         run: |
           set -euo pipefail
           VERSION=$(dpkg-parsechangelog --show-field Version)
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(~(dev|alpha|beta|rc)[0-9]+)?$ ]]
+          if [[ -n "$RELEASE_TAG" && "$RELEASE_TAG" != "v${VERSION//\~/-}" ]]; then
+            echo '::error::Selected tag does not match the package version.'
+            exit 1
+          fi
           case "$RELEASE_MODE" in
             test-artifacts) echo 'publish=false' >> "$GITHUB_OUTPUT" ;;
             publish)
-              [[ "$REF_TYPE" == tag && "$REF_NAME" == "v${VERSION//\~/-}" ]] || { echo "::error::Select an existing matching version tag."; exit 1; }
               if [[ "$VERSION" != *~* ]] && ! grep -Fxq "Approved stable version: $VERSION" RELEASES.md; then
                 echo '::error::Stable release requires version-specific maintainer approval and validation evidence.'
                 exit 1
@@ -44,13 +83,17 @@ jobs:
               ;;
             *) exit 1 ;;
           esac
+          printf 'tag=%s\nsource_sha=%s\nversion=%s\n' "$RELEASE_TAG" "$(git rev-parse HEAD)" "$VERSION" >> "$GITHUB_OUTPUT"
   assets:
     needs: validate
     uses: ./.github/workflows/release-assets.yml
+    with:
+      source_sha: ${{ needs.validate.outputs.source_sha }}
   publish:
     needs: [validate, assets]
     if: needs.validate.outputs.publish == 'true'
     runs-on: ubuntu-24.04
+    environment: release-signing
     permissions:
       contents: write
     steps:
@@ -58,15 +101,82 @@ jobs:
         with:
           name: AptCarry-release-bundle-amd64
           path: release-artifacts
-      - name: Verify bundle and publish tagged release
+      - name: Validate exact seven release assets
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: |
+          set -euo pipefail
+          cd release-artifacts
+          version="${VERSION//~/-}"
+          expected=(
+            "AptCarry-$version-ubuntu-24.04-amd64.deb"
+            "AptCarry-$version-ubuntu-26.04-amd64.deb"
+            "AptCarry-$version-debian-13-amd64.deb"
+            "AptCarry-$version-fedora-45-source.tar.gz"
+            "AptCarry-$version-arch-rolling-source.tar.gz"
+            "AptCarry-Universal-AMD64.AppImage"
+            "AptCarry-$version-source.tar.gz"
+          )
+          # Regenerate the canonical manifest without executing any artifact.
+          shopt -s nullglob dotglob
+          files=(*)
+          [[ "${#files[@]}" == 8 && -f SHA256SUMS && ! -L SHA256SUMS ]]
+          for file in "${expected[@]}"; do
+            [[ -f "$file" && ! -L "$file" ]]
+          done
+          LC_ALL=C printf '%s\n' "${expected[@]}" | LC_ALL=C sort | while IFS= read -r file; do
+            sha256sum -- "$file"
+          done > "$RUNNER_TEMP/expected-SHA256SUMS"
+          # The assembly job and publication must agree on every byte.
+          LC_ALL=C sort SHA256SUMS > "$RUNNER_TEMP/bundle-SHA256SUMS"
+          LC_ALL=C sort "$RUNNER_TEMP/expected-SHA256SUMS" > "$RUNNER_TEMP/canonical-SHA256SUMS"
+          cmp "$RUNNER_TEMP/bundle-SHA256SUMS" "$RUNNER_TEMP/canonical-SHA256SUMS"
+          sha256sum --check --strict SHA256SUMS
+      - name: Sign and verify release checksum manifest
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.RELEASE_GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.RELEASE_GPG_PASSPHRASE }}
+          GPG_FINGERPRINT: ${{ secrets.RELEASE_GPG_FINGERPRINT }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$GPG_PRIVATE_KEY" || ! "$GPG_FINGERPRINT" =~ ^([0-9A-Fa-f]{40}|[0-9A-Fa-f]{64})$ ]]; then
+            echo '::error::Configure RELEASE_GPG_PRIVATE_KEY and RELEASE_GPG_FINGERPRINT in GitHub Actions secrets.'
+            exit 1
+          fi
+          export GNUPGHOME
+          GNUPGHOME=$(mktemp -d "$RUNNER_TEMP/aptcarry-gpg.XXXXXXXX")
+          chmod 700 "$GNUPGHOME"
+          trap 'gpgconf --kill all >/dev/null 2>&1 || true; rm -rf -- "$GNUPGHOME"' EXIT
+          printf '%s\n' "$GPG_PRIVATE_KEY" | gpg --batch --import
+          unset GPG_PRIVATE_KEY
+          fingerprint="${GPG_FINGERPRINT^^}"
+          gpg --batch --with-colons --list-secret-keys "$fingerprint" | awk -F: '$1=="fpr"{print $10}' | grep -Fx "$fingerprint" >/dev/null
+          cd release-artifacts
+          printf '%s\n' "$GPG_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --local-user "$fingerprint" --armor --detach-sign --output SHA256SUMS.asc SHA256SUMS
+          unset GPG_PASSPHRASE
+          gpg --batch --status-fd 1 --verify SHA256SUMS.asc SHA256SUMS | awk -v expected="$fingerprint" '$1=="[GNUPG:]" && $2=="VALIDSIG" && ($3==expected || $NF==expected){valid=1} END{exit !valid}'
+      - name: Verify tag still resolves to built commit and publish signed release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ needs.validate.outputs.tag }}
+          SOURCE_SHA: ${{ needs.validate.outputs.source_sha }}
         run: |
           set -euo pipefail
-          [[ "$RELEASE_TAG" =~ ^v[0-9][0-9A-Za-z._+-]*$ ]]
-          (cd release-artifacts && sha256sum -c SHA256SUMS)
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(dev|alpha|beta|rc)[0-9]+)?$ ]]
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          object=$(gh api "repos/$GH_REPO/git/ref/tags/$RELEASE_TAG" --jq '.object')
+          # Resolve lightweight and annotated tags without running tag contents.
+          for ((depth=0; depth<10; depth++)); do
+            type=$(jq -er '.type' <<< "$object")
+            sha=$(jq -er '.sha' <<< "$object")
+            [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+            if [[ "$type" == commit ]]; then break; fi
+            [[ "$type" == tag ]]
+            object=$(gh api "repos/$GH_REPO/git/tags/$sha" --jq '.object')
+          done
+          [[ "$type" == commit && "$sha" == "$SOURCE_SHA" ]] || { echo '::error::Release tag changed during the build.'; exit 1; }
+          test -s release-artifacts/SHA256SUMS.asc
           release_flags=()
           if [[ "$RELEASE_TAG" =~ -(dev|alpha|beta|rc)[0-9]+$ ]]; then
             release_flags+=(--prerelease --latest=false)
