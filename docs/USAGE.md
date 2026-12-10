@@ -33,3 +33,18 @@ aptcarry --version
 Administrative privileges may be required for backup and restoration operations.
 
 For additional information, see the [User Manual](../MANUAL.md).
+
+### Non-package migration
+
+In GTK, use **Exclude package migration** in the combined backup/restore options. This deselects repositories, package cache and packages without changing other category selections. Review all selected categories before starting, and leave scripts disabled unless explicitly required and inspected.
+
+For the CLI, choose an existing backup directory on a suitable filesystem:
+
+```bash
+sudo aptcarry --backup-all --data-only --basepath /path/to/backup
+sudo aptcarry --restore-all --data-only --basepath /path/to/backup
+```
+
+The data-only option skips repositories, caches, packages and post-restore scripts. Additional `--skip-*` options can exclude categories that are not needed or supported on the destination. A home-only backup can instead use `--backup-home --users username`; a matching restore uses `--restore-home --users username`. Custom paths can be added separately using `--backup-files --add /path/to/file`. The generated restore scripts retain the operation scope, selected users and skip options; always inspect them before execution.
+
+The combined non-package restore does not require network access. All required tools must already be installed, including dconf or cron when those categories are selected and eCryptfs utilities for encrypted home restoration. Backup content is not guaranteed compatible across desktop environments, application versions, account layouts or hardware. Arch Linux and Fedora remain outside the native build and validated runtime matrix. ACLs, extended attributes and SELinux labels are not guaranteed to be preserved. Test on disposable systems before relying on migration.

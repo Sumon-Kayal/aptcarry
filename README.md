@@ -8,9 +8,9 @@
 
 *New installation. Same environment.*
 
-[![Build and Test](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/build.yml/badge.svg?branch=fix%2Fdonation-and-logs)](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/build.yml)
-[![CodeQL](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/codeql.yml/badge.svg?branch=fix%2Fdonation-and-logs)](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/codeql.yml)
-[![Version](https://img.shields.io/badge/version-1.0.0--dev3-blue)](CHANGELOG.md)
+[![Build and Test](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/build.yml/badge.svg?branch=updatea)](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/build.yml)
+[![CodeQL](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/codeql.yml/badge.svg?branch=updatea)](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/codeql.yml)
+[![Version](https://img.shields.io/badge/version-1.0.0--dev4-blue)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-GPL--3.0--or--later-green)](LICENSE)
 [![Architecture](https://img.shields.io/badge/architecture-amd64-orange)](#system-requirements)
 [![GTK](https://img.shields.io/badge/GTK-3-blue)](https://www.gtk.org/)
@@ -29,7 +29,7 @@ AptCarry is a free and open-source continuation of Tony George's Aptik and Aptik
 The project combines a native Vala command-line interface and GTK3 frontend in a single Debian package, with modern APT repository handling and safer backup workflows.
 
 > [!IMPORTANT]
-> AptCarry is currently at `1.0.0~dev3`. Native package builds have passed, but complete backup and restoration testing remains outstanding. Keep independent backups and test restoration in a disposable environment.
+> AptCarry is currently at `1.0.0~dev4`. Native package builds have passed, but complete backup and restoration testing remains outstanding. Keep independent backups and test restoration in a disposable environment.
 
 ## Table of Contents
 
@@ -138,6 +138,8 @@ aptcarry --version
 
 See [Usage](docs/USAGE.md) and the [User Manual](MANUAL.md) for backup and restore options.
 
+For non-package migration, exclude repositories, package caches and packages in GTK or use `--data-only` with `--backup-all` or `--restore-all`. See [Usage](docs/USAGE.md#non-package-migration). Cross-distribution restoration requires separate validation.
+
 ## Building from Source
 
 ```bash
@@ -191,7 +193,7 @@ Ordinary home backups use atomic directory exchange where the filesystem support
 
 ## Project Status
 
-AptCarry is currently under active development at `1.0.0~dev3`. The [successful native build after the original icon and documentation update](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48518736800) passed on Noble, Resolute and Trixie. Compilation and automated tests do not guarantee complete migration compatibility.
+AptCarry is currently under active development at `1.0.0~dev4`. The [successful initial dev4 native build](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48524856781) passed on Noble, Resolute and Trixie. Later changes on the development branch require their own CI and runtime validation. Compilation and automated tests do not guarantee complete migration compatibility.
 
 See [Project Status](docs/STATUS.md), [Regression Review](REGRESSION-REVIEW.md) and [Release Policy](RELEASES.md) for evidence and remaining work.
 

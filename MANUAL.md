@@ -15,7 +15,7 @@ The **Buy Tony George a coffee** link and associated donation window support the
 ### Command Reference
 
 ```
-AptCarry v1.0.0~dev3 by Tony George (teejeetech@gmail.com)
+AptCarry v1.0.0~dev4 by Tony George (teejeetech@gmail.com)
 
 Usage: aptcarry <command> [options]
 
@@ -164,6 +164,7 @@ Options:
                                  (default: all users)
   --skip-repos                   Skip item: repos
   --skip-cache                   Skip item: cache
+  --data-only                    Skip repositories, package caches, packages and post-restore scripts
   --skip-packages                Skip item: packages
   --skip-fonts                   Skip item: fonts
   --skip-themes                  Skip item: themes
@@ -196,6 +197,8 @@ Common Options -----------------------------------
 #### Backup
 
 Usage: `aptcarry --backup-all`
+
+For non-package migration, add `--data-only` to combined backup and restore commands. This skips package repositories, caches, packages and post-restore scripts. Explicit category exclusions still apply. Combined non-package restoration does not require network connectivity. Dependencies for selected operations must be installed beforehand. See [non-package migration](docs/USAGE.md#non-package-migration) for examples.
 
 This will backup all items listed in the sections below. Backups are saved in current directory unless `--basepath <path>` is specified.
 
@@ -243,7 +246,7 @@ Following actions are executed for restore:
    1. Missing Launchpad PPAs are added using `add-apt-repository` on Ubuntu-based systems only.
    2. Eligible scoped sources are restored from the manifest only on matching distribution releases with independently installed, matching vendor keys. Raw `.list` copying and global APT key import require explicit `--legacy-repos` opt-in and a system with `apt-key`.
    3. Package information is updated by running `apt update`.
-   4. Install AptCarry and its dependencies on the target before running a generated `restore-all.sh`. The script invokes the installed program, not the executable bundled in the backup.
+   4. Install AptCarry and its dependencies on the target before running a generated `restore-all.sh` (or a category-specific `restore-*.sh`). Review the script and the backup contents before running it. The script invokes the installed program, not the executable bundled in the backup.
 2. Fedora-based distros
    1. Restoring repos is not supported.
    2. Package information is updated by running `dnf check-update`

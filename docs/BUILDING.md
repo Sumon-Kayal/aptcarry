@@ -60,7 +60,7 @@ The resulting package and checksum file will be available in the `dist/` directo
 
 ```text
 dist/
-├── aptcarry_1.0.0~dev3_amd64.deb
+├── aptcarry_1.0.0~dev4_amd64.deb
 └── SHA256SUMS
 ```
 
@@ -78,7 +78,7 @@ sudo apt install ./aptcarry_*.deb
 python3 -m unittest discover -s tests -v
 ```
 
-The regression suite includes 29 test methods: 20 repository tests, three artwork tests and six backup/log tests. The bounded-log test requires the Vala compiler. It covers repository migration, artwork, atomic home generation publication, restore category checks and bounded operation logs. The suite does not replace end-to-end system migration testing.
+The regression suite includes 35 test methods: 20 repository tests, three artwork tests, six backup/log tests and six data-only source-level checks. The bounded-log test requires the Vala compiler. It covers repository migration, artwork, atomic home generation publication, restore category checks and bounded operation logs. The suite does not replace end-to-end system migration testing.
 
 ## GitHub Actions
 
@@ -133,7 +133,7 @@ The automated build process verifies:
 
 ### Public Releases
 
-Public releases are generated using version tags matching `debian/changelog`. Prefix the Debian version with `v` and replace any `~` with `-` because Git does not permit `~` in tag names. For example, `1.0.0~dev3` requires `v1.0.0-dev3`, and `1.0.0` requires `v1.0.0`. Mismatched tags fail before native package builds or release publication.
+Public releases are generated using version tags matching `debian/changelog`. Prefix the Debian version with `v` and replace any `~` with `-` because Git does not permit `~` in tag names. For example, `1.0.0~dev4` requires `v1.0.0-dev4`, and `1.0.0` requires `v1.0.0`. Mismatched tags fail before native package builds or release publication.
 
 The release workflow independently builds packages for supported distributions and publishes the packages, source archive, and checksums. All prerelease tags are marked as GitHub prereleases. Stable tags require version-specific maintainer approval in [RELEASES.md](../RELEASES.md) after the documented runtime and security gates are met. Manual release dispatch must target an existing version tag; branch dispatches do not publish releases.
 

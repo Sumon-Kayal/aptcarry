@@ -4,7 +4,7 @@ AptCarry follows a fixed, Debian-native release cycle. Dates are targets, not pe
 
 ## Current status
 
-Development version: **1.0.0~dev3**. Initial backup operations have been observed to work partially on Linux Mint. Private CLI operation logging, GTK export, atomic ordinary home-generation publication and corrected font/dconf restore checks are implemented. Native builds and automated regression tests have passed; full privileged runtime validation, log rotation, whole-system transaction recovery and final licensing clearance remain outstanding. Development builds are for testing only.
+Development version: **1.0.0~dev4**. The data-only migration option and scoped offline restore are implemented; follow-up restore fixes require branch validation. Initial backup operations have been observed to work partially on Linux Mint. Private CLI operation logging, GTK export, atomic ordinary home-generation publication and corrected font/dconf restore checks are implemented. Native builds and automated regression tests have passed; full privileged runtime validation, log rotation, whole-system transaction recovery and final licensing clearance remain outstanding. Development builds are for testing only.
 
 Approved stable version: none
 
@@ -27,7 +27,8 @@ The authoritative package version is in `debian/changelog`; Debian source format
 
 | Debian version | Git tag | Channel |
 | --- | --- | --- |
-| `1.0.0~dev3` | `v1.0.0-dev3` | Development |
+| `1.0.0~dev3` | `v1.0.0-dev3` | Previous development |
+| `1.0.0~dev4` | `v1.0.0-dev4` | Development |
 | `1.0.0~alpha1` | `v1.0.0-alpha1` | Alpha |
 | `1.0.0~beta1` | `v1.0.0-beta1` | Beta |
 | `1.0.0~rc1` | `v1.0.0-rc1` | Release candidate |
@@ -40,11 +41,12 @@ All prereleases are published as GitHub prereleases. Do not promote a developmen
 
 Each public tag must build and pass regression, package installation and version checks independently on Ubuntu 24.04 (Noble), Ubuntu 26.04 (Resolute), and Debian 13 (Trixie), AMD64. Publish one combined CLI/GTK Debian package per distribution, a source archive and SHA-256 checksums only after every required build succeeds. Mint and other derivatives need independent runtime testing before claiming validated support.
 
-## Milestones (planned, not implemented)
+## Milestones and planned exit criteria
 
 | Version | Exit criteria |
 | --- | --- |
 | 1.0.0~dev3 | Diagnose partial backups; implement persistent logging and close remaining reliability defects |
+| 1.0.0~dev4 | Validate data-only backup and offline restoration, including category failure reporting and portability limitations |
 | 1.0.0~alpha1 | Validate ordinary home-generation transactions and extend transactional backup creation, safe retention and failure recovery across other categories |
 | 1.0.0~alpha2 | Integrity verification and versioned manifests |
 | 1.0.0~beta1 | Native APT/dpkg application migration and offline dependency handling |

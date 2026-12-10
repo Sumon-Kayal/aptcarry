@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0-dev4 — development (2026-12-10)
+
+- Add `--data-only` and a GTK shortcut to exclude package migration; retain current native OS targets and inherited backends.
+- Scope combined restore internet checks and backup/restore command dependency checks; preserve restore script options and user selection.
+- Require preinstalled eCryptfs utilities rather than automatically installing packages during encrypted home restoration.
+- Recognize both gzip and xz theme archives; propagate theme, icon and font operation failures and check home restoration results.
+- Add six source-level regression checks for non-package migration, bringing the suite to 35 test methods. Full privileged and cross-distribution runtime validation remains pending.
+
 ## 1.0.0-dev3 — development (2026-12-10)
 
 - Remove nine obsolete packaging, metadata and helper files; retain the native Debian builder, APT-managed uninstallation and the GTK JSON helper.
