@@ -4,7 +4,10 @@
 
 - Adopt the fixed Debian-native release policy and synchronize public CLI, GTK and Debian package versions.
 - Mark development, alpha, beta and release-candidate tags as GitHub prereleases; require version-specific approval for stable publication.
-- Partial backup functionality observed on Linux Mint; persistent logs, safe backup retention and full migration verification remain pending.
+- Partial backup functionality observed on Linux Mint; full migration verification remains pending.
+- Adapt inherited logging for private, bounded per-operation administrative log files and add explicit GTK log export.
+- Preserve previous home archives during initialization and use unique partial archive names with non-clobbering output.
+- Review all seven supplied reference projects and document adaptation scope and licensing in `UPSTREAM-REFERENCES.md`.
 
 - Attribute the donation link and donation dialog explicitly to Tony George; retain original donation destinations.
 - Add a read-only Logs sidebar page in all GTK modes with Refresh and Copy Logs for current-session terminal output.
@@ -12,7 +15,7 @@
 - Report actual theme and icon archive success or failure.
 - Read compressed or uncompressed installer package history directly; warn when unavailable and skip distribution-specific filtering and empty package file-list generation.
 - Detect failed home archive pipelines, verify compression integrity before publication and remove unsuccessful temporary archives.
-- Known limitation: the shared backup initializer can remove previous home archives before a replacement is attempted. Keep independent backups in separate directories.
+- Home archive retention has been improved, but transaction-wide rollback, log rotation and failure-injection validation remain pending. Keep independent backups.
 - Synchronize the README, user manual, package changelog and issue templates with the branch. Runtime migration validation remains outstanding.
 
 ## 1.0.0-dev2 — 2026-12-09
