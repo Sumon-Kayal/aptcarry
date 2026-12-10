@@ -6,8 +6,8 @@ AptCarry is currently at the development stage (`1.0.0~dev4`). Partial backup fu
 
 | Area | Evidence / status |
 | --- | --- |
-| Native builds and installation | [Dev4 native CI passed on all three targets](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48526230626); [initial dev4 CodeQL passed](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48524856781) |
-| Repository and artwork regression checks | 39 test methods, including four Linux GUI compatibility checks; earlier dev4 native CI passed, latest changes require validation |
+| Native builds and installation | [Host-aware dev4 native CI passed on all three targets](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48528594726); [initial dev4 CodeQL passed](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48524856781) |
+| Repository and artwork regression checks | 39 test methods, including four Linux GUI compatibility checks; all three native jobs passed at 6e012ce; subsequent smoke-test code requires validation |
 | Home generation publication and log cap | Atomic publication and bounded logging fixes covered by helper and logger tests; full privileged runtime testing remains necessary |
 | Fonts and dconf restore | Corrected category checks; full restore not yet verified |
 | GTK Logs and export | Implemented; interactive verification pending |

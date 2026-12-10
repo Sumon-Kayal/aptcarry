@@ -194,7 +194,7 @@ Ordinary home backups use atomic directory exchange where the filesystem support
 
 ## Project Status
 
-AptCarry is currently under active development at `1.0.0~dev4`. The [dev4 native build](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48526230626) passed on Noble, Resolute and Trixie; [initial dev4 CodeQL](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48524856781) also passed. Non-Debian builds and privileged runtime migration remain unverified. Compilation and automated tests do not guarantee complete migration compatibility.
+AptCarry is currently under active development at `1.0.0~dev4`. The [host-aware dev4 native build](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48528594726) passed on Noble, Resolute and Trixie; [initial dev4 CodeQL](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48524856781) also passed. Experimental Arch/Fedora GUI smoke tests are separate from native release builds; privileged runtime migration remains unverified. Compilation and automated tests do not guarantee complete migration compatibility.
 
 See [Project Status](docs/STATUS.md), [Regression Review](REGRESSION-REVIEW.md) and [Release Policy](RELEASES.md) for evidence and remaining work.
 

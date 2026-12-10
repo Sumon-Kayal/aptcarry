@@ -48,7 +48,7 @@ jobs:
           make
           python3 -m unittest discover -s tests -v
           make install
-          test "$(aptcarry --version)" = '1.0.0~dev4' || test "$(aptcarry --version)" = "$(sed -n '1s/.*(\([^)]*\)).*/\1/p' debian/changelog)"
+          test "$(aptcarry --version)" = "$(sed -n '1s/.*(\([^)]*\)).*/\1/p' debian/changelog)"
           useradd -m -s /bin/bash aptcarry-smoke
           cd /home/aptcarry-smoke
           runuser -u aptcarry-smoke -- env HOME=/home/aptcarry-smoke GDK_BACKEND=x11 dbus-run-session -- xvfb-run -a timeout 30s /usr/bin/aptcarry-gtk --display-smoke-test | tee /tmp/aptcarry-gui.log
