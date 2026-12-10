@@ -7,7 +7,7 @@ AptCarry is currently at the development stage (`1.0.0~dev4`). Partial backup fu
 | Area | Evidence / status |
 | --- | --- |
 | Native builds and installation | [native CI 48534240046](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48534240046) passed at 5220796; [initial dev4 CodeQL passed](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48524856781) |
-| Repository and artwork regression checks | 41 test methods, including five Linux GUI compatibility checks and one donation-removal check; prior native workflow passed at 5220796 (40 methods); latest changes need validation |
+| Repository and artwork regression checks | 43 test methods, including five Linux GUI compatibility checks one donation-removal check and two installer selection checks; prior native workflow passed at 5220796 (40 methods); latest changes need validation |
 | Home generation publication and log cap | Atomic publication and bounded logging fixes covered by helper and logger tests; full privileged runtime testing remains necessary |
 | Fonts and dconf restore | Corrected category checks; full restore not yet verified |
 | GTK Logs and export | Implemented; interactive verification pending |
@@ -22,6 +22,7 @@ AptCarry is currently at the development stage (`1.0.0~dev4`). Partial backup fu
 | Guided GTK workspace | Overview, profile/category review, storage and source summary, history and progress implemented; experimental GUI capability smoke passed; no full interactive or privileged round-trip validation |
 | Other Linux | Non-package GUI capability fallback; no native package backend or validated runtime support |
 | Donation-free application | Inherited donation UI, payment links and unused icon removed; source regression check added; contributor attribution preserved |
+| Release assets | Shared seven-deliverable test/public release assembly implemented; new internal Arch/Fedora packages and universal installer await CI validation |
 | Regression bot | Installed CLI feature contract and GTK navigation/search smoke checks added across native and experimental Linux targets; aggregate build gate and release gate implemented; new CI results pending; debug-only builds compile and run source/helper tests |
 | Full migration | Not verified |
 
