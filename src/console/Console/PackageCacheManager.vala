@@ -67,7 +67,7 @@ public class PackageCacheManager : BackupManager {
 		
 		foreach(var name in list){
 			
-			if ((distro.dist_type == "arch") && !name.has_suffix(".tar.xz") && !name.has_suffix(".txz")){
+			if ((distro.dist_type == "arch") && !name.has_suffix(".tar.xz") && !name.has_suffix(".txz") && !name.has_suffix(".pkg.tar.zst")){
 				continue;
 			}
 
@@ -106,7 +106,7 @@ public class PackageCacheManager : BackupManager {
 		
 		foreach(var name in list){
 			
-			if ((distro.dist_type == "arch") && !name.has_suffix(".tar.xz") && !name.has_suffix(".txz")){
+			if ((distro.dist_type == "arch") && !name.has_suffix(".tar.xz") && !name.has_suffix(".txz") && !name.has_suffix(".pkg.tar.zst")){
 				continue;
 			}
 
@@ -159,7 +159,7 @@ public class PackageCacheManager : BackupManager {
 
 		case "arch":
 			system_cache = "/var/cache/pacman/pkg";
-			filter = " --include=\"*.tar.xz\" --include=\"*.txz\" --exclude=\"*\"";
+			filter = " --include=\"*.tar.xz\" --include=\"*.txz\" --include=\"*.pkg.tar.zst\" --exclude=\"*\"";
 			break;
 
 		case "debian":
@@ -233,7 +233,7 @@ public class PackageCacheManager : BackupManager {
 			
 		case "arch":
 			system_cache = "/var/cache/pacman/pkg";
-			filter = " --include=\"*.tar.xz\" --include=\"*.txz\" --exclude=\"*\"";
+			filter = " --include=\"*.tar.xz\" --include=\"*.txz\" --include=\"*.pkg.tar.zst\" --exclude=\"*\"";
 			break;
 
 		case "debian":

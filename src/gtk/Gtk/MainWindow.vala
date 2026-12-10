@@ -162,12 +162,12 @@ public class MainWindow : Window {
 
 	private void check_aptcarry_version(){
 
-		if (!cmd_exists("aptcarry")){
+		if (!cmd_exists("aptcarry") || !cmd_exists("pkexec")){
 
 			string txt = _("AptCarry Not Installed");
 			
 			string msg = "%s\n".printf(
-				_("Could not find console application. Please install the 'aptcarry' package.")
+				_("The console application or pkexec is missing. Install both AptCarry components and PolicyKit using the native package or source installation guide.")
 			);
 
 			gtk_messagebox(txt, msg, this, true);
@@ -490,7 +490,7 @@ public class MainWindow : Window {
 				if (page_name.strip().length > 0){ remove_page(page_name); }
 			}
 
-			string active_pages = "general installer repos cache packages users groups home mounts dconf cron icons themes fonts console logs";
+			string active_pages = "general all installer repos cache packages users groups home mounts dconf cron icons themes fonts console logs";
 
 			if (!App.redist){
 				active_pages = active_pages.replace("installer","");
@@ -515,7 +515,7 @@ public class MainWindow : Window {
 				if (page_name.strip().length > 0){ remove_page(page_name); }
 			}
 
-			string active_pages = "general installer repos cache packages users groups home mounts dconf cron icons themes fonts files scripts console logs";
+			string active_pages = "general all installer repos cache packages users groups home mounts dconf cron icons themes fonts files scripts console logs";
 
 			if (!App.redist){
 				active_pages = active_pages.replace("installer","");
@@ -536,6 +536,7 @@ public class MainWindow : Window {
 	}
 
 	private void add_page(string page_name){
+		if (!App.category_available(page_name)){ return; }
 		
 		switch(page_name){
 		case "general":

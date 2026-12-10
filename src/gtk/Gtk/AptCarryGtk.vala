@@ -111,6 +111,7 @@ public class AptCarryGtk : GLib.Object {
 
 		App = new AptCarryGtk();
 		App.load_settings();
+		App.apply_host_capabilities();
 		App.parse_arguments(args);
 		
 		var window = new MainWindow();
@@ -139,6 +140,57 @@ public class AptCarryGtk : GLib.Object {
 	public AptCarryGtk(){
 		
 		distro = new LinuxDistro();
+	}
+
+	// Return the reason a category is unavailable, or an empty string.
+	public string unavailable_reason(string category){
+		if (category == "repos" || category == "packages"){
+			if (!distro.has_package_backend()){ return _("No supported package backend on this Linux host"); }
+		}
+		if (category == "cache" && !distro.has_cache_backend()){ return _("Package cache migration is unavailable on this host"); }
+		if (category == "installer" && (!distro.has_package_backend() || !cmd_exists("aptcarry-gen"))){ return _("Optional installer generator is unavailable"); }
+		string[] tools = {};
+		switch (category){
+		case "cron": tools = {"crontab", "rsync"}; break;
+		case "dconf": tools = {"dconf", "su"}; break;
+		case "mounts": tools = {"mount", "umount", "lsblk"}; break;
+		case "fonts": tools = {"rsync", "fc-cache"}; break;
+		case "home": case "files": tools = {"tar", "gzip", "pv", "du"}; break;
+		case "themes": case "icons": tools = {"tar", "gzip"}; break;
+		case "users": tools = {"useradd", "usermod"}; break;
+		case "groups": tools = {"groupadd", "groupmod"}; break;
+		case "cache": tools = {"rsync"}; break;
+		}
+		foreach (string tool in tools){
+			if (!cmd_exists(tool)){ return _("Missing command") + ": " + tool; }
+		}
+		if (category == "home" || category == "files"){
+			if (!file_exists("/usr/bin/python3") || !file_exists("/usr/share/aptcarry/aptcarry-archives.py")){
+				return _("Installed archive helper or Python 3 is missing");
+			}
+		}
+		return "";
+	}
+
+	public bool category_available(string category){
+		return unavailable_reason(category).length == 0;
+	}
+
+	public void apply_host_capabilities(){
+		if (!category_available("repos")){ include_repos = false; }
+		if (!category_available("packages")){ include_packages = false; }
+		if (!category_available("cache")){ include_cache = false; }
+		if (!category_available("cron")){ include_cron = false; }
+		if (!category_available("dconf")){ include_dconf = false; }
+		if (!category_available("mounts")){ include_mounts = false; }
+		if (!category_available("fonts")){ include_fonts = false; }
+		if (!category_available("home")){ include_home = false; }
+		if (!category_available("files")){ include_files = false; }
+		if (!category_available("themes")){ include_themes = false; }
+		if (!category_available("icons")){ include_icons = false; }
+		if (!category_available("users")){ include_users = false; }
+		if (!category_available("groups")){ include_groups = false; }
+		if (!category_available("installer")){ redist = false; }
 	}
 
 	private static void set_locale() {
@@ -255,9 +307,11 @@ public class AptCarryGtk : GLib.Object {
 
 		basepath = load_param(ConfigParam.BASEPATH, "");
 
-		include_repos    = load_param_bool(ConfigParam.INC_REPOS,    true);
-		include_cache    = load_param_bool(ConfigParam.INC_CACHE,    true);
-		include_packages = load_param_bool(ConfigParam.INC_PACKAGES, true);
+		// Non-Debian package migration is opt-in; inherited backends are experimental.
+		bool default_packages = distro.dist_type == "debian";
+		include_repos    = load_param_bool(ConfigParam.INC_REPOS,    default_packages);
+		include_cache    = load_param_bool(ConfigParam.INC_CACHE,    default_packages);
+		include_packages = load_param_bool(ConfigParam.INC_PACKAGES, default_packages);
 		include_users    = load_param_bool(ConfigParam.INC_USERS,    true);
 		include_groups   = load_param_bool(ConfigParam.INC_GROUPS,   true);
 		include_home     = load_param_bool(ConfigParam.INC_HOME,     true);

@@ -65,6 +65,18 @@ public class GeneralBox : Gtk.Box {
 
 		sg_buttons = new Gtk.SizeGroup(SizeGroupMode.BOTH);
 
+		var host = new Gtk.Label(_("Host Linux") + ": " + App.distro.dist_full_name + " — " + App.distro.dist_type_name);
+		host.halign = Align.START;
+		host.set_line_wrap(true);
+		vbox_main.pack_start(host, false, false, 0);
+		string info = App.distro.has_package_backend() ?
+			(App.distro.dist_type == "debian" ? _("Native package backend") : _("Experimental package backend; select package migration only after review")) :
+			_("Non-package migration only: no supported native package backend");
+		var scope = new Gtk.Label(info);
+		scope.halign = Align.START;
+		scope.set_line_wrap(true);
+		vbox_main.pack_start(scope, false, false, 0);
+
 		init_ui_location();
 
 		init_ui_mode();
@@ -238,7 +250,7 @@ public class GeneralBox : Gtk.Box {
 
 		window.guimode_changed.connect(()=>{
 
-			if (cmd_exists("aptcarry-gen")){
+			if (App.category_available("installer")){
 				opt_installer.visible = true;
 				//gtk_show(opt_installer);
 			}
@@ -427,7 +439,7 @@ public class GeneralBox : Gtk.Box {
 
 	public void opt_installer_clicked(){
 
-		if (!opt_installer.active){ return; }
+		if (!opt_installer.active || !App.category_available("installer")){ return; }
 		
 		log_debug("GeneralBox: opt_installer_clicked()");
 		

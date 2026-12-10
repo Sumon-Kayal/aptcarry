@@ -864,6 +864,17 @@ public class AptCarryConsole : GLib.Object {
 			skip_packages = true;
 			skip_scripts = true;
 		}
+		bool combined = command == "--backup-all" || command == "--restore-all";
+		bool package_action = command.contains("-packages") || command.contains("-repos") || command == "--import-missing-keys" || command == "--download-deb" || command.has_prefix("--list-installed") || command == "--list-available";
+		bool cache_action = command.contains("-cache");
+		if (!distro.has_package_backend() && (package_action || (combined && (!skip_repos || !skip_packages)))){
+			log_error(_("No supported package backend for this host. Use --data-only for combined migration."));
+			return false;
+		}
+		if (!distro.has_cache_backend() && (cache_action || (combined && !skip_cache))){
+			log_error(_("Package cache migration is unavailable on this host. Use --skip-cache."));
+			return false;
+		}
 		operation_command = command;
 
 		// Fail closed for dry runs that have not yet been audited for side effects.

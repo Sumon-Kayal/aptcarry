@@ -108,7 +108,7 @@ public class SettingsBox : Gtk.Box {
 		//vbox4.margin = 12;
 		//vbox3.add(vbox4);
 
-		add_options_packages(vbox3);
+		if (App.distro.has_package_backend()){ add_options_packages(vbox3); }
 
 		add_options_home(vbox3);
 	}
@@ -121,7 +121,9 @@ public class SettingsBox : Gtk.Box {
 
 		var chk_repo = create_checkbutton(vbox, fmt.printf(_("Repos"), Messages.TASK_REPOS));
 
-		chk_repo.active = App.include_repos;
+		chk_repo.active = App.include_repos && App.category_available("repos");
+		chk_repo.sensitive = App.category_available("repos");
+		if (!chk_repo.sensitive){ chk_repo.set_tooltip_text(App.unavailable_reason("repos")); }
 		chk_repo.clicked.connect(()=>{
 			App.include_repos = chk_repo.active;
 		});
@@ -130,7 +132,9 @@ public class SettingsBox : Gtk.Box {
 		
 		var chk_cache = create_checkbutton(vbox, fmt.printf(_("Cache"), Messages.TASK_CACHE));
 
-		chk_cache.active = App.include_cache;
+		chk_cache.active = App.include_cache && App.category_available("cache");
+		chk_cache.sensitive = App.category_available("cache");
+		if (!chk_cache.sensitive){ chk_cache.set_tooltip_text(App.unavailable_reason("cache")); }
 		chk_cache.clicked.connect(()=>{
 			App.include_cache = chk_cache.active;
 		});
@@ -139,7 +143,9 @@ public class SettingsBox : Gtk.Box {
 		
 		var chk_packages = create_checkbutton(vbox, fmt.printf(_("Packages"), Messages.TASK_PACKAGES));
 
-		chk_packages.active = App.include_packages;
+		chk_packages.active = App.include_packages && App.category_available("packages");
+		chk_packages.sensitive = App.category_available("packages");
+		if (!chk_packages.sensitive){ chk_packages.set_tooltip_text(App.unavailable_reason("packages")); }
 		chk_packages.clicked.connect(()=>{
 			App.include_packages = chk_packages.active;
 		});
@@ -153,13 +159,16 @@ public class SettingsBox : Gtk.Box {
 			App.include_repos = false;
 			App.include_cache = false;
 			App.include_packages = false;
+			App.include_scripts = false;
 		});
 
 		// ----------------------------
 		
 		var chk_users = create_checkbutton(vbox, fmt.printf(_("Users"), Messages.TASK_USERS));
 	
-		chk_users.active = App.include_users;
+		chk_users.active = App.include_users && App.category_available("users");
+		chk_users.sensitive = App.category_available("users");
+		if (!chk_users.sensitive){ chk_users.set_tooltip_text(App.unavailable_reason("users")); }
 		chk_users.clicked.connect(()=>{
 			App.include_users = chk_users.active;
 		});
@@ -168,7 +177,9 @@ public class SettingsBox : Gtk.Box {
 
 		var chk_groups = create_checkbutton(vbox, fmt.printf(_("Groups"), Messages.TASK_GROUPS));
 
-		chk_groups.active = App.include_groups;
+		chk_groups.active = App.include_groups && App.category_available("groups");
+		chk_groups.sensitive = App.category_available("groups");
+		if (!chk_groups.sensitive){ chk_groups.set_tooltip_text(App.unavailable_reason("groups")); }
 		chk_groups.clicked.connect(()=>{
 			App.include_groups = chk_groups.active;
 		});
@@ -177,7 +188,9 @@ public class SettingsBox : Gtk.Box {
 
 		var chk_home = create_checkbutton(vbox, fmt.printf(_("Home"), Messages.TASK_HOME));
 
-		chk_home.active = App.include_home;
+		chk_home.active = App.include_home && App.category_available("home");
+		chk_home.sensitive = App.category_available("home");
+		if (!chk_home.sensitive){ chk_home.set_tooltip_text(App.unavailable_reason("home")); }
 		chk_home.clicked.connect(()=>{
 			App.include_home = chk_home.active;
 		});
@@ -186,7 +199,9 @@ public class SettingsBox : Gtk.Box {
 
 		var chk_mounts = create_checkbutton(vbox, fmt.printf(_("Mounts"), Messages.TASK_MOUNTS));
 
-		chk_mounts.active = App.include_mounts;
+		chk_mounts.active = App.include_mounts && App.category_available("mounts");
+		chk_mounts.sensitive = App.category_available("mounts");
+		if (!chk_mounts.sensitive){ chk_mounts.set_tooltip_text(App.unavailable_reason("mounts")); }
 		chk_mounts.clicked.connect(()=>{
 			App.include_mounts = chk_mounts.active;
 		});
@@ -195,7 +210,9 @@ public class SettingsBox : Gtk.Box {
 
 		var chk_dconf = create_checkbutton(vbox, fmt.printf(_("Dconf"), Messages.TASK_DCONF));
 
-		chk_dconf.active = App.include_dconf;
+		chk_dconf.active = App.include_dconf && App.category_available("dconf");
+		chk_dconf.sensitive = App.category_available("dconf");
+		if (!chk_dconf.sensitive){ chk_dconf.set_tooltip_text(App.unavailable_reason("dconf")); }
 		chk_dconf.clicked.connect(()=>{
 			App.include_dconf = chk_dconf.active;
 		});
@@ -204,7 +221,9 @@ public class SettingsBox : Gtk.Box {
 
 		var chk_cron = create_checkbutton(vbox, fmt.printf(_("Cron"), Messages.TASK_CRON));
 
-		chk_cron.active = App.include_cron;
+		chk_cron.active = App.include_cron && App.category_available("cron");
+		chk_cron.sensitive = App.category_available("cron");
+		if (!chk_cron.sensitive){ chk_cron.set_tooltip_text(App.unavailable_reason("cron")); }
 		chk_cron.clicked.connect(()=>{
 			App.include_cron = chk_cron.active;
 		});
@@ -213,7 +232,9 @@ public class SettingsBox : Gtk.Box {
 
 		var chk_icons = create_checkbutton(vbox, fmt.printf(_("Icons"), Messages.TASK_ICONS));
 
-		chk_icons.active = App.include_icons;
+		chk_icons.active = App.include_icons && App.category_available("icons");
+		chk_icons.sensitive = App.category_available("icons");
+		if (!chk_icons.sensitive){ chk_icons.set_tooltip_text(App.unavailable_reason("icons")); }
 		chk_icons.clicked.connect(()=>{
 			App.include_icons = chk_icons.active;
 		});
@@ -222,7 +243,9 @@ public class SettingsBox : Gtk.Box {
 
 		var chk_themes = create_checkbutton(vbox, fmt.printf(_("Themes"), Messages.TASK_THEMES));
 
-		chk_themes.active = App.include_themes;
+		chk_themes.active = App.include_themes && App.category_available("themes");
+		chk_themes.sensitive = App.category_available("themes");
+		if (!chk_themes.sensitive){ chk_themes.set_tooltip_text(App.unavailable_reason("themes")); }
 		chk_themes.clicked.connect(()=>{
 			App.include_themes = chk_themes.active;
 		});
@@ -231,7 +254,9 @@ public class SettingsBox : Gtk.Box {
 
 		var chk_fonts = create_checkbutton(vbox, fmt.printf(_("Fonts"), Messages.TASK_FONTS));
 
-		chk_fonts.active = App.include_fonts;
+		chk_fonts.active = App.include_fonts && App.category_available("fonts");
+		chk_fonts.sensitive = App.category_available("fonts");
+		if (!chk_fonts.sensitive){ chk_fonts.set_tooltip_text(App.unavailable_reason("fonts")); }
 		chk_fonts.clicked.connect(()=>{
 			App.include_fonts = chk_fonts.active;
 		});
@@ -240,7 +265,9 @@ public class SettingsBox : Gtk.Box {
 
 		var chk_files = create_checkbutton(vbox, fmt.printf(_("Files"), Messages.TASK_FILES));
 
-		chk_files.active = App.include_files;
+		chk_files.active = App.include_files && App.category_available("files");
+		chk_files.sensitive = App.category_available("files");
+		if (!chk_files.sensitive){ chk_files.set_tooltip_text(App.unavailable_reason("files")); }
 		chk_files.clicked.connect(()=>{
 			App.include_files = chk_files.active;
 		});
@@ -253,27 +280,24 @@ public class SettingsBox : Gtk.Box {
 		chk_scripts.clicked.connect(()=>{
 			App.include_scripts = chk_scripts.active;
 		});
+		btn_data_only.clicked.connect(()=>{ chk_scripts.active = false; });
 
 		// ----------------------------
 
 		window.guimode_changed.connect(()=>{
-
-			chk_cache.sensitive = !App.redist;
-			chk_cache.active = App.redist ? false : true;
-
-			chk_users.sensitive = !App.redist;
-			chk_users.active = App.redist ? false : true;
-
-			chk_groups.sensitive = !App.redist;
-			chk_groups.active = App.redist ? false : true;
-
-			chk_files.sensitive = (App.mode == Mode.RESTORE);
-			chk_files.active = (App.mode == Mode.RESTORE);
-
-			chk_scripts.sensitive = (App.mode == Mode.RESTORE);
-			chk_scripts.active = (App.mode == Mode.RESTORE);
-		});
-	}
+			App.apply_host_capabilities();
+			chk_cache.sensitive = !App.redist && App.category_available("cache");
+			chk_users.sensitive = !App.redist && App.category_available("users");
+			chk_groups.sensitive = !App.redist && App.category_available("groups");
+			chk_files.sensitive = App.mode == Mode.RESTORE && App.category_available("files");
+			chk_scripts.sensitive = App.mode == Mode.RESTORE;
+			// Keep selections when switching modes; never enable scripts automatically.
+			chk_cache.active = chk_cache.sensitive && App.include_cache;
+			chk_users.active = chk_users.sensitive && App.include_users;
+			chk_groups.active = chk_groups.sensitive && App.include_groups;
+			chk_files.active = chk_files.sensitive && App.include_files;
+			chk_scripts.active = chk_scripts.sensitive && App.include_scripts;
+		});	}
 
 
 	private void add_options_packages(Gtk.Box vbox){
@@ -501,6 +525,7 @@ public class SettingsBox : Gtk.Box {
 
 	private string get_cmd_options(){
 
+		App.apply_host_capabilities();
 		string cmd = "";
 
 		if (!App.include_repos){ cmd += " --skip-repos"; }
@@ -527,7 +552,7 @@ public class SettingsBox : Gtk.Box {
 		if (!App.include_icons){ cmd += " --skip-icons"; }
 
 		if (!App.include_themes){ cmd += " --skip-themes"; }
-		if (!App.include_files){ cmd += " --skip-files"; }
+		if (!App.include_files || !App.category_available("files")){ cmd += " --skip-files"; }
 
 		if (App.include_packages){
 			
