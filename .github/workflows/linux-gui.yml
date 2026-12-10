@@ -58,8 +58,7 @@ jobs:
               cp /build/checkout/packaging/arch/PKGBUILD /build/PKGBUILD
               sed -i "s/^pkgver=.*/pkgver=${version//~/.}/" /build/PKGBUILD
               chown -R builder:builder /build
-              sed -i 's/\bdebug\b/!debug/g' /etc/makepkg.conf
-              runuser -u builder -- bash -c 'cd /build && makepkg --clean --noconfirm --config /etc/makepkg.conf'
+              runuser -u builder -- bash -c 'cd /build && makepkg --clean --noconfirm'
               pacman -U --noconfirm /build/aptcarry-*.pkg.tar.zst
               cp /build/aptcarry-*.pkg.tar.zst /output/
               ;;
@@ -70,7 +69,6 @@ jobs:
               runuser -u builder -- rpmbuild -ba --define '_topdir /build/rpm' --define "aptcarry_version $version" /build/checkout/packaging/fedora/aptcarry.spec
               dnf install -y /build/rpm/RPMS/x86_64/aptcarry-"$version"-*.x86_64.rpm
               cp /build/rpm/RPMS/x86_64/aptcarry-"$version"-*.x86_64.rpm /output/
-              
               ;;
           esac
           test "$(aptcarry --version)" = "$version"
