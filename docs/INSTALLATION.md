@@ -48,15 +48,25 @@ Both Intel and AMD processors supporting the x86-64 architecture are compatible 
 ### Install native Debian packages from GitHub Releases
 
 1. Visit the [Releases](https://github.com/Sumon-Kayal/aptcarry/releases) page.
-2. When a tagged release is available, download the Debian package corresponding to your distribution.
-3. Open a terminal in the download directory.
-4. Verify the release checksum and install the downloaded package using APT.
+2. Download the DEB matching your distribution, `SHA256SUMS` and `SHA256SUMS.asc` from the same tagged release.
+3. Obtain the release public key and fingerprint from an independently trusted source; see [release signing](../RELEASES.md#manual-tag-selection-and-release-signing). Import the key, check its full fingerprint against that trusted value, and verify the signed manifest before checking the package.
+4. In the download directory, replace the example filename with the exact downloaded asset name and run the following commands. Stop on any verification failure. Only the selected package needs to be present.
 
 ```bash
-sudo apt install ./aptcarry_*.deb
+gpg --import AptCarry-public-key.asc
+gpg --fingerprint
+gpg --verify SHA256SUMS.asc SHA256SUMS
 ```
 
-For tagged release assets with a distribution prefix, use the corresponding filename instead.
+Confirm the valid signature belongs to the independently trusted fingerprint, then run:
+
+```bash
+package='AptCarry-1.0.0-dev4-ubuntu-24.04-amd64.deb'
+set -o pipefail
+awk -v name="$package" '$2 == name {print; found++} END {exit found != 1}' SHA256SUMS | sha256sum --check --strict - && sudo apt install "./$package"
+```
+
+The exact filename varies by release and distribution. Unsigned development artifacts follow the separate procedure below.
 
 ### Install a native development package
 
