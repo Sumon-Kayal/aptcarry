@@ -12,6 +12,20 @@ AptCarry remains a Vala/GTK3 application. This review uses the seven source ZIP 
 | [Debark](https://github.com/inferops/debark) | `core/install/evidencelog.go`, `api/schema/manifest.v1.schema.json` | Local operation evidence and future versioned manifests. No Go code or manifest schema copied. |
 | [APT Offline](https://github.com/rickysarraf/apt-offline) | `tests/test_download_checksum.py` | Require integrity verification before accepting downloads in a future offline-package implementation. No package resolver ported yet. |
 
+## Credits and attribution
+
+| Project | Authors and community | Contribution to AptCarry's development |
+| --- | --- | --- |
+| [Aptik](https://github.com/teejee2008/aptik) | Tony George and Aptik contributors | Original inherited migration engine, GTK frontend and logging infrastructure |
+| [Timeshift](https://github.com/linuxmint/timeshift) | Tony George, Linux Mint team and contributors | Reference for persistent diagnostics and graphical log viewing |
+| [MintBackup](https://github.com/linuxmint/mintbackup) | Clement Lefebvre, Linux Mint team and contributors | Reference for personal-data backup and safe archive publication |
+| [Restic](https://github.com/restic/restic) | Alexander Neumann and Restic contributors | Reference for failure handling, backup integrity and verification |
+| [Pika Backup](https://gitlab.gnome.org/World/pika-backup) | Sophie Herold, Fina Wilke and Pika Backup contributors | Reference for bounded diagnostics and backup history |
+| [Debark](https://github.com/inferops/debark) | InferOps and Debark contributors | Reference for operation evidence, manifests and planned offline bundles |
+| [APT Offline](https://github.com/rickysarraf/apt-offline) | Ritesh Raj Sarraf and APT Offline contributors | Reference for planned offline APT migration and download verification |
+
+Names are based on the supplied snapshots' AUTHORS, copyright, Cargo workspace metadata, README and project identifiers. These acknowledgments distinguish inherited code from design references; they do not assert direct contributions or endorsement. Preserve original notices and applicable license texts for any future direct code imports.
+
 ## Implemented in dev3
 
 - Private root-owned operation logs under `/var/log/aptcarry/` for privileged backup/restore/remove/script operations, with UTC timestamps and INFO/WARNING/ERROR records. Each operation file is capped at approximately 2 MiB; debug command text is not written by default. Normal command exit records success/failure. Abrupt exit may leave no final status. External subprocess output and GTK-only events are not comprehensively captured.
