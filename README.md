@@ -24,7 +24,7 @@
 
 ## About
 
-AptCarry is a free and open-source continuation of Tony George's Aptik and Aptik GTK, through ReAptik. It simplifies the migration of applications, configurations and personal data to a fresh Debian-based Linux installation.
+AptCarry is a free and open-source continuation of Tony George's Aptik and Aptik GTK, through ReAptik. It simplifies the migration of applications, configurations and personal data, with native Debian-family packaging and experimental source-build support for other Linux families.
 
 The project combines a native Vala command-line interface and GTK3 frontend in a single Debian package, with modern APT repository handling and safer backup workflows.
 
@@ -69,6 +69,7 @@ The project combines a native Vala command-line interface and GTK3 frontend in a
 
 - Native GTK3 frontend and Vala CLI in one Debian package.
 - PolicyKit authentication and independent application resources.
+- Guided GTK backup and restore profiles, category review, searchable navigation, storage overview, operation history and progress.
 - GTK Logs page with refresh, copy and save actions; private CLI operation logs.
 
 ### Modernization
@@ -88,7 +89,7 @@ The project combines a native Vala command-line interface and GTK3 frontend in a
 | LMDE | 7 | AMD64 | Targeted |
 | Ubuntu Cinnamon | 24.04 / 26.04 | AMD64 | Targeted |
 
-Ubuntu and Debian packages are built independently in their native environments. Complete migration testing on these and derivative distributions is still required. The inherited Pacman and DNF/YUM backends remain in the source tree, but Arch and Fedora are not native build or validated runtime targets. See the [installation and compatibility guide](docs/INSTALLATION.md) and [experimental non-Debian build and feature guide](docs/NON-DEBIAN.md).
+Ubuntu and Debian packages are built independently in their native environments. Complete migration testing on these and derivative distributions is still required. The inherited Pacman and DNF/YUM backends remain in the source tree, and experimental Arch/Fedora source-build and X11 GUI smoke tests have passed; they are not native release or validated migration targets. See the [installation and compatibility guide](docs/INSTALLATION.md) and [experimental non-Debian build and feature guide](docs/NON-DEBIAN.md).
 
 ## System Requirements
 
@@ -127,7 +128,7 @@ For artifact names, tagged release filenames and removal instructions, see [Inst
 aptcarry-gtk
 ```
 
-Select **Logs** in the sidebar to review, copy or save terminal output.
+Start at **Overview**, select a backup location, then choose **Create backup** or **Restore backup**. Choose a profile, adjust categories and review the operation before confirming. Use **Progress**, **History**, **Terminal** and **Logs** to monitor and troubleshoot. See [guided usage](docs/USAGE.md#guided-backup-and-restore).
 
 ### Command-Line Interface
 
@@ -138,7 +139,7 @@ aptcarry --version
 
 See [Usage](docs/USAGE.md) and the [User Manual](MANUAL.md) for backup and restore options.
 
-For non-package migration, exclude repositories, package caches and packages in GTK or use `--data-only` with `--backup-all` or `--restore-all`. See [Usage](docs/USAGE.md#non-package-migration). Cross-distribution restoration requires separate validation.
+For non-package migration, use **Exclude package migration** in GTK (repositories, package caches, packages and scripts) or use `--data-only` with `--backup-all` or `--restore-all`. See [Usage](docs/USAGE.md#non-package-migration). Cross-distribution restoration requires separate validation.
 
 ## Building from Source
 
@@ -194,7 +195,7 @@ Ordinary home backups use atomic directory exchange where the filesystem support
 
 ## Project Status
 
-AptCarry is currently under active development at `1.0.0~dev4`. The [host-aware dev4 native build](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48528594726) passed on Noble, Resolute and Trixie; [initial dev4 CodeQL](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48524856781) also passed. Experimental Arch/Fedora GUI smoke tests are separate from native release builds; privileged runtime migration remains unverified. Compilation and automated tests do not guarantee complete migration compatibility.
+AptCarry is currently under active development at `1.0.0~dev4`. At [5220796](https://github.com/Sumon-Kayal/aptcarry/commit/52207962b04898258789df8e60b944daa94fc8bc), [native CI 48534240046](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48534240046) and [Arch/Fedora GUI CI 48534240042](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48534240042) completed successfully. These results cover native build/test and experimental source-build/X11 capability smoke checks, not end-to-end privileged migration. [Initial dev4 CodeQL](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48524856781) also passed on its earlier commit. Compilation and automated tests do not guarantee complete migration compatibility.
 
 See [Project Status](docs/STATUS.md), [Regression Review](REGRESSION-REVIEW.md) and [Release Policy](RELEASES.md) for evidence and remaining work.
 
