@@ -20,10 +20,12 @@ A clear and concise description of what you expected to happen.
 If applicable, add screenshots to help explain your problem.
 
 **System:**
- - Linux Distribution Name and Version: [e.g. Ubuntu 16.04]
- - Desktop [e.g. MATE, XFCE]
- - Application Version [e.g. v18.8]
+ - Linux distribution and version (e.g. Linux Mint 22.x)
+ - Desktop environment (e.g. Cinnamon, MATE, Xfce)
+ - AptCarry version (`aptcarry --version`)
+ - Build or branch/commit, if known
 
-***This is a free application created in my spare time. Consider making a donation if you need support for an issue.***
+**Logs**
+Open the GTK **Logs** sidebar page, click **Refresh** and **Copy Logs**, then paste relevant output in a code block. For CLI issues, include the command and relevant output. Remove private paths, credentials and other sensitive data before posting.
 
-[![](https://www.paypalobjects.com/en_US/i/btn/btn_donate_LG.gif)](https://www.paypal.com/cgi-bin/webscr?business=teejeetech@gmail.com&cmd=_xclick&currency_code=USD&item_name=ReAptik%20Donation)
+AptCarry is independently maintained. Donations to Tony George support the original Aptik developer and are not required for issue reporting or feature requests.
