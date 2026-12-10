@@ -33,10 +33,6 @@ on:
           - both
   workflow_call:
     inputs:
-      source_sha:
-        description: Exact source commit for reusable release builds
-        type: string
-        default: ''
       distribution:
         type: string
         default: all
@@ -46,6 +42,8 @@ on:
 
 permissions:
   contents: read
+# No shared Actions cache access in build or signing jobs.
+cache-mode: none
 defaults:
   run:
     shell: bash
@@ -62,7 +60,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ inputs.source_sha || '' }}
       - name: Verify AMD64 environment
         run: test "$(dpkg --print-architecture)" = amd64
       - name: Repository regression tests
@@ -134,7 +131,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ inputs.source_sha || '' }}
       - name: Verify AMD64 environment
         run: test "$(dpkg --print-architecture)" = amd64
       - name: Repository regression tests
@@ -206,7 +202,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ inputs.source_sha || '' }}
       - name: Verify AMD64 environment
         run: test "$(dpkg --print-architecture)" = amd64
       - name: Repository regression tests
@@ -278,7 +273,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ inputs.source_sha || '' }}
       - name: Verify AMD64 environment
         run: test "$(dpkg --print-architecture)" = amd64
       - name: Repository regression tests
@@ -351,7 +345,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ inputs.source_sha || '' }}
       - name: Repository regression tests
         run: python3 -m unittest discover -s tests -v
       - name: Build
