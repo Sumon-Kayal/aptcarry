@@ -19,6 +19,8 @@
 
 - Remove inherited donation button, payment dialog, PayPal/Patreon destinations, About donation section and donation artwork. Preserve original contributor credits and license notices. Add donation-free source regression coverage (41 test methods; 27 replacement UI SVGs plus the original application icon remain).
 
+- Add installed CLI feature contracts, GTK workspace/navigation smoke coverage in Easy, Advanced and Expert modes, critical-error detection, diagnostic logs and a fail-closed CI regression gate. Manual build dispatch supports individual native targets, pairs or all, with packages/debug/both; release dispatch supports test artifacts and gated full-matrix publication.
+
 ## 1.0.0-dev3 — development (2026-12-10)
 
 - Remove nine obsolete packaging, metadata and helper files; retain the native Debian builder, APT-managed uninstallation and the GTK JSON helper.
