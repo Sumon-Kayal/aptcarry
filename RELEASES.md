@@ -4,7 +4,7 @@ AptCarry follows a fixed, Debian-native release cycle. Dates are targets, not pe
 
 ## Current status
 
-Development version: **1.0.0~dev4**. The data-only migration option and scoped offline restore are implemented; follow-up restore fixes require branch validation. Initial backup operations have been observed to work partially on Linux Mint. Private CLI operation logging, GTK export, atomic ordinary home-generation publication and corrected font/dconf restore checks are implemented. Native builds and automated regression tests have passed; full privileged runtime validation, log rotation, whole-system transaction recovery and final licensing clearance remain outstanding. Development builds are for testing only.
+Development version: **1.0.0~dev4**. The data-only migration option and scoped offline restore are implemented; follow-up restore fixes passed [native CI](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48526230626), but privileged runtime and non-Debian builds remain unverified. Initial backup operations have been observed to work partially on Linux Mint. Private CLI operation logging, GTK export, atomic ordinary home-generation publication and corrected font/dconf restore checks are implemented. Native builds and automated regression tests have passed; full privileged runtime validation, log rotation, whole-system transaction recovery and final licensing clearance remain outstanding. Development builds are for testing only.
 
 Approved stable version: none
 

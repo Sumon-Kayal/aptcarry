@@ -1,4 +1,4 @@
-# Feature regression review — dev3
+# Feature regression review — dev3 and dev4
 
 Reviewed branch `fix/donation-and-logs`, code baseline [92f6eec](https://github.com/Sumon-Kayal/aptcarry/commit/92f6eec330ef5db47fed97efffc8cb87705abea8), compared with `main` (1bfa350c364ec84e72c84872691e8f444f242204). The audited package artifacts were built from 7f82aa553c3cd37b714277cf4f8e4871e00d97c8; the subsequent seven Vala changes were comment-only license notices. This is a feature regression assessment, not an end-to-end migration certification.
 
@@ -51,6 +51,15 @@ The original findings above describe the earlier reviewed snapshot. Subsequent c
 | Interrupted publication | Cleanup checks generation identity; uncertain outcomes retain both directories |
 | Original application icon | Restored from main; exact blob identity tested separately |
 
-[Native build 48517815556](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48517815556) passed after backup fixes. [Native build 48518736800](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48518736800) passed after the original icon and documentation changes. All three target jobs passed compilation, installation and regression checks. The current suite contains 20 repository, 3 artwork and 6 backup/log test methods. The additional archive-helper checks above were performed on the earlier Trixie artifact, not repeated on every later build.
+[Native build 48517815556](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48517815556) passed after backup fixes. [Native build 48518736800](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48518736800) passed after the original icon and documentation changes. All three target jobs passed compilation, installation and regression checks. The dev3 suite contained 20 repository, 3 artwork and 6 backup/log test methods. The additional archive-helper checks above were performed on the earlier Trixie artifact, not repeated on every later build.
 
-Release remains dev3. Full privileged backup/restore, GTK interactions, concurrency, interruption and low-space testing remain necessary. Atomic directory exchange requires filesystem support and retained generations consume space. Log rotation and complete subprocess capture remain outstanding.
+At the time of this follow-up, the release remained dev3. Full privileged backup/restore, GTK interactions, concurrency, interruption and low-space testing remain necessary. Atomic directory exchange requires filesystem support and retained generations consume space. Log rotation and complete subprocess capture remain outstanding.
+
+## Follow-up validation — dev4
+
+PR #7's final dev3 commit [f090cc2](https://github.com/Sumon-Kayal/aptcarry/commit/f090cc2f924ba8ff843744382f526c50fedc81d1) was merged as [1ec872a](https://github.com/Sumon-Kayal/aptcarry/commit/1ec872a898a14c71090dc57221c42fe5f989c806). Initial dev4 entered main as [831a67c](https://github.com/Sumon-Kayal/aptcarry/commit/831a67c47cd39d4b10513f9ded9bd98b531af966); `updatea` adds [b489351](https://github.com/Sumon-Kayal/aptcarry/commit/b489351f5e28e214a92662054f279fd3739afc2d) and the documentation synchronization.
+
+- [Initial dev4 native CI 48524856775](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48524856775) and [CodeQL 48524856781](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48524856781) completed successfully.
+- [Follow-up native CI 48526230626](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48526230626) completed all three native jobs successfully at `ccfc50c`.
+- Six additional source-level checks cover the network guard, data-only skip flags, generated script scope, eCryptfs package installation removal, gzip/xz theme discovery and font backup status propagation. The suite has 35 test methods. These checks are not actual offline restore tests.
+- The GTK non-package shortcut, home restore reporting, font and theme restore reporting require interactive and privileged round-trip testing. Theme archive safety, full home ownership handling, ACL/xattr/SELinux metadata, account layout differences, cron semantics and cross-family restores require independent verification. No native Arch or Fedora build is claimed.

@@ -15,13 +15,15 @@ AptCarry provides one combined CLI and GTK package per native distribution. Choo
 | LMDE | 7 | AMD64 | Targeted |
 | Ubuntu Cinnamon | 24.04 / 26.04 | AMD64 | Targeted |
 
-Ubuntu and Debian builds are independently compiled and installation-tested through GitHub Actions. The [dev3 build and test run after the original icon restoration](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48518736800) passed on all three targets; see current workflow runs for later revisions.
+Ubuntu and Debian builds are independently compiled and installation-tested through GitHub Actions. The [dev4 build and test run](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48526230626) passed on all three targets; see current workflow runs for later revisions.
 
 Partial backup functionality has been observed on Linux Mint. Complete backup and restore validation on Linux Mint and the other derivative distributions remains outstanding.
 
 ### Inherited compatibility
 
 The Pacman and DNF/YUM backends are retained for compatibility with the original codebase. Arch Linux and Fedora are outside the current native Debian-package build and validation matrix; no packages or tested-support claims are provided for them. The external `aptcarry-gen` integration and redistribution mode are also retained. The optional installer-generation interface depends on a separately available `aptcarry-gen` executable, which is not bundled in the current package.
+
+For experimental non-Debian compilation and manual installation, see [Non-Debian Linux](NON-DEBIAN.md). No native RPM or Arch package is supplied, and source installation is not tracked by the host package manager.
 
 ## System Requirements
 

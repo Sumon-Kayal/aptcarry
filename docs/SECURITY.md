@@ -26,6 +26,10 @@ Legacy repository restoration requires explicit `--legacy-repos` opt-in. Legacy 
 
 Deleting a raw backed-up `.list` file does not exclude its scoped manifest entry. Use repository exclusions or remove the corresponding manifest record. Install the matching AptCarry package and its dependencies on the destination before using a generated `restore-all.sh`.
 
+### Non-package and cross-distribution restoration
+
+Data-only mode excludes package operations and post-restore scripts, but still permits privileged account, mount, cron and configuration changes. Select only necessary categories; prefer a home-only trial before attempting broader cross-family migration. Verify target users, device identifiers and desktop/application versions. Install prerequisites in advance; encrypted eCryptfs restore no longer attempts package installation. Existing home ownership correction can affect all contents of the target user's home. Keep SELinux enforcing on Fedora; metadata and security-label preservation are not guaranteed. Generated scripts must be inspected, especially when reusing a backup directory. See [experimental non-Debian guidance](NON-DEBIAN.md).
+
 ### Home Backups and Archive Safety
 
 Close browsers and other applications that write to the home directory before backing up. A failed archive pipeline or compression check is reported as a backup failure instead of publishing the incomplete temporary archive. Socket warnings may still occur. For ordinary home backups, AptCarry stages all selected users in a private sibling directory, verifies each archive, synchronizes files, and publishes the completed generation using an atomic Linux directory exchange. A failed generation leaves the active backup untouched; the previous generation is retained under a hidden `.home-generation-*` directory inside `home/`. This requires filesystem support for atomic directory exchange, and retained generations consume disk space. Redistribution mode uses per-archive publication. This is not a transaction across all backup categories, nor a substitute for independent backups.

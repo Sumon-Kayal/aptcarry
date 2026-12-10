@@ -88,7 +88,7 @@ The project combines a native Vala command-line interface and GTK3 frontend in a
 | LMDE | 7 | AMD64 | Targeted |
 | Ubuntu Cinnamon | 24.04 / 26.04 | AMD64 | Targeted |
 
-Ubuntu and Debian packages are built independently in their native environments. Complete migration testing on these and derivative distributions is still required. The inherited Pacman and DNF/YUM backends remain in the source tree, but Arch and Fedora are not native build or validated runtime targets. See the [installation and compatibility guide](docs/INSTALLATION.md).
+Ubuntu and Debian packages are built independently in their native environments. Complete migration testing on these and derivative distributions is still required. The inherited Pacman and DNF/YUM backends remain in the source tree, but Arch and Fedora are not native build or validated runtime targets. See the [installation and compatibility guide](docs/INSTALLATION.md) and [experimental non-Debian build and feature guide](docs/NON-DEBIAN.md).
 
 ## System Requirements
 
@@ -193,7 +193,7 @@ Ordinary home backups use atomic directory exchange where the filesystem support
 
 ## Project Status
 
-AptCarry is currently under active development at `1.0.0~dev4`. The [successful initial dev4 native build](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48524856781) passed on Noble, Resolute and Trixie. Later changes on the development branch require their own CI and runtime validation. Compilation and automated tests do not guarantee complete migration compatibility.
+AptCarry is currently under active development at `1.0.0~dev4`. The [dev4 native build](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48526230626) passed on Noble, Resolute and Trixie; [initial dev4 CodeQL](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48524856781) also passed. Non-Debian builds and privileged runtime migration remain unverified. Compilation and automated tests do not guarantee complete migration compatibility.
 
 See [Project Status](docs/STATUS.md), [Regression Review](REGRESSION-REVIEW.md) and [Release Policy](RELEASES.md) for evidence and remaining work.
 
@@ -203,6 +203,7 @@ See [Project Status](docs/STATUS.md), [Regression Review](REGRESSION-REVIEW.md) 
 | --- | --- |
 | [Installation](docs/INSTALLATION.md) | Compatibility, packages and removal |
 | [Usage](docs/USAGE.md) | GTK, CLI and operation logs |
+| [Non-Debian Linux](docs/NON-DEBIAN.md) | Experimental Arch/Fedora source builds and feature portability |
 | [User Manual](MANUAL.md) | Detailed backup and restore commands |
 | [Building from Source](docs/BUILDING.md) | Build dependencies, tests and CI |
 | [Backup Safety](docs/SECURITY.md) | Safeguards and limitations |

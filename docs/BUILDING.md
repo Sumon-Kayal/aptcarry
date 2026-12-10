@@ -80,6 +80,10 @@ python3 -m unittest discover -s tests -v
 
 The regression suite includes 35 test methods: 20 repository tests, three artwork tests, six backup/log tests and six data-only source-level checks. The bounded-log test requires the Vala compiler. It covers repository migration, artwork, atomic home generation publication, restore category checks and bounded operation logs. The suite does not replace end-to-end system migration testing.
 
+## Experimental non-Debian source builds
+
+The GNU makefiles compile and install the CLI, GTK frontend, Python helpers and PolicyKit policy independently of Debian packaging. See [Non-Debian Linux](NON-DEBIAN.md) for Arch/Pacman and Fedora/DNF dependency recipes, staged installation, source uninstallation and feature limitations. These recipes have not been executed on non-Debian hosts. The native package builder remains Debian-specific; no RPM or Arch package is generated.
+
 ## GitHub Actions
 
 AptCarry uses three GitHub Actions workflows for automated compilation, package verification, regression testing, and security analysis. External actions are pinned to exact release commits and use Node.js 24.
