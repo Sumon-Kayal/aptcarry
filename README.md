@@ -24,7 +24,7 @@
 
 ## About
 
-AptCarry is a free and open-source continuation of Tony George's Aptik and Aptik GTK, through ReAptik. It simplifies the migration of applications, configurations and personal data, with native Debian-family packaging and experimental source-build support for other Linux families.
+AptCarry is a free and open-source continuation of Tony George's Aptik and Aptik GTK, through ReAptik. It simplifies the migration of applications, configurations and personal data, with separate native Debian-family packages, experimental Arch/Fedora source releases, and a universal AMD64 installer.
 
 The project combines a Vala command-line interface and GTK3 frontend, distributed as a single Debian package on native targets and built from source on experimental Linux targets. It includes modern APT repository handling, host-aware package operations and safer backup workflows.
 
@@ -90,9 +90,9 @@ The project combines a Vala command-line interface and GTK3 frontend, distribute
 | LMDE | 7 | AMD64 | Targeted |
 | Ubuntu Cinnamon | 24.04 / 26.04 | AMD64 | Targeted |
 | Arch Linux | Rolling | AMD64 | Experimental source-build/X11 smoke |
-| Fedora | 44 | AMD64 | Experimental source-build/X11 smoke |
+| Fedora | 45 | AMD64 | Experimental source-build/X11 smoke |
 
-Ubuntu and Debian packages are built independently in their native environments. Complete migration testing on these and derivative distributions is still required. The inherited Pacman and DNF/YUM backends remain in the source tree, and experimental Arch/Fedora source-build and X11 GUI smoke tests have passed; they are not native release or validated migration targets. See the [installation and compatibility guide](docs/INSTALLATION.md) and [experimental non-Debian build and feature guide](docs/NON-DEBIAN.md).
+Ubuntu and Debian packages are built independently in their native environments. Complete migration testing on these and derivative distributions is still required. The inherited Pacman and DNF/YUM backends remain in the source tree, and experimental Arch/Fedora source-build and X11 GUI smoke tests have passed; the current release workflow now includes their source archives and internal installer payloads; full migration remains unvalidated. See the [installation and compatibility guide](docs/INSTALLATION.md) and [experimental non-Debian build and feature guide](docs/NON-DEBIAN.md).
 
 ## System Requirements
 
@@ -124,6 +124,10 @@ sudo apt install ./aptcarry_*.deb
 ```
 
 For artifact names, tagged release filenames and removal instructions, see [Installation](docs/INSTALLATION.md).
+
+### Universal installer
+
+Download `AptCarry-Universal-AMD64.AppImage`, make it executable and run it as your desktop user. It automatically selects and installs the matching bundled package for Ubuntu 24.04/26.04, Debian 13, current Arch or Fedora 45, using the host package manager and authorization. No separate AptCarry download is required. Host dependencies may need network access. Unsupported releases are rejected; FUSE or the AppImage extraction fallback may be needed.
 
 ### Install from source on Arch or Fedora
 
@@ -169,9 +173,10 @@ For Arch/Fedora, use the native development dependencies and `make` described in
 | [Build and test](.github/workflows/build.yml) | Native AMD64 builds, CLI/GTK regression gate, GUI diagnostics and manual multi-target packages/debug/both |
 | [Release](.github/workflows/release.yml) | Manual candidate artifacts or version-tagged publication gated on all regression checks |
 | [CodeQL](.github/workflows/codeql.yml) | Security analysis |
-| [Linux GUI smoke tests](.github/workflows/linux-gui.yml) | Experimental Arch/Fedora source builds and X11 startup |
+| [Linux GUI smoke tests](.github/workflows/linux-gui.yml) | Experimental Arch/Fedora internal package builds and X11 startup |
+| [Test release](.github/workflows/test-release.yml) | Manual full seven-file release bundle without publication |
 
-Manual workflows accept any individual native target, any pair or all three. Candidate builds do not publish releases; publication requires all native targets, experimental GUI checks and an existing matching tag. Development, alpha, beta and release-candidate tags are published as prereleases. Stable versions require exact-version approval and validation. See the [build guide](docs/BUILDING.md) and [release policy](RELEASES.md).
+**Test release** (manual) and **Release** share the same seven-file bundle plus SHA256SUMS: separate Ubuntu 24.04, Ubuntu 26.04 and Debian 13 AMD64 DEBs, Fedora 45 and Arch rolling source archives, universal AMD64 AppImage and complete source tar.gz. Arch/Fedora binaries are internal installer payloads, not standalone release assets. Individual native/debug builds remain available in Build and test. Publication requires all checks and an existing matching tag. Development, alpha, beta and release-candidate tags are published as prereleases. Stable versions require exact-version approval and validation. See the [build guide](docs/BUILDING.md) and [release policy](RELEASES.md).
 
 ## Project Structure
 
