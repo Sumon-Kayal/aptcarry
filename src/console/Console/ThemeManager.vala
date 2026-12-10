@@ -425,12 +425,12 @@ public class ThemeManager : BackupManager {
 		
 		foreach(var theme in themes_sorted) {
 
-			if (theme.is_installed){ continue; }
 
 			if (exclude_list.contains(theme.name)){ continue; }
 
 			//if (!include_list.contains(theme.name)){ continue; }
 
+			if (!theme.is_installed){
 			if (!theme.unzip(dry_run)){
 				status = false;
 				continue;
@@ -441,6 +441,7 @@ public class ThemeManager : BackupManager {
 			}
 
 			if (!update_permissions_for_restored_files(theme.theme_path)){ status = false; }
+			}
 			if (!dry_run && type == "icons" && file_exists(path_combine(theme.theme_path, "index.theme"))){
 				if (!cmd_exists("gtk-update-icon-cache") || Posix.system("gtk-update-icon-cache -f %s".printf(Shell.quote(theme.theme_path))) != 0){
 					status = false;
@@ -741,7 +742,8 @@ public class Theme : GLib.Object{
 			return false;
 		}
 
-		dir_create(theme_path);
+		bool existed_before = File.new_for_path(theme_path).query_exists();
+		if (!dry_run && !dir_create(theme_path)){ return false; }
 
 		// silent -- no -v
 		string cmd = "tar xf '%s' --directory='%s' >/dev/null 2>&1".printf(archive_path, file_parent(theme_path));
@@ -760,6 +762,9 @@ public class Theme : GLib.Object{
 		
 		if (!dry_run){
 			status = Posix.system(cmd);
+			if (status != 0 && !existed_before && !dir_delete(theme_path)){
+				log_error(_("Failed to clean incomplete theme restore") + ": " + theme_path);
+			}
 		}
 		
 		if (status == 0) {
