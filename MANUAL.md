@@ -198,15 +198,15 @@ Common Options -----------------------------------
 
 Usage: `aptcarry --backup-all`
 
-For non-package migration, add `--data-only` to combined backup and restore commands. This skips package repositories, caches, packages and post-restore scripts. Explicit category exclusions still apply. Combined non-package restoration does not require network connectivity. Dependencies for selected operations must be installed beforehand. See [non-package migration](docs/USAGE.md#non-package-migration) for examples.
+For non-package migration, add `--data-only` to combined backup and restore commands. This skips package repositories, caches, packages and post-restore scripts. Explicit category exclusions still apply. Combined non-package restoration does not require network connectivity. Dependencies for selected operations must be installed beforehand. The option is accepted with backup/restore-all and backup/restore-home; it does not exclude users, groups, mounts or other system settings. See [non-package migration](docs/USAGE.md#non-package-migration) for examples and the [experimental non-Debian guide](docs/NON-DEBIAN.md) for source builds and compatibility limits.
 
-This will backup all items listed in the sections below. Backups are saved in current directory unless `--basepath <path>` is specified.
+This backs up selected categories listed below. Custom files require an explicit `--add <path>` (one path per invocation); previously archived custom files may remain in the backup directory. Backups are saved in the current directory unless an existing `--basepath <path>` is specified.
 
 #### Restore
 
 Usage: `aptcarry --restore-all`
 
-This will restore all items listed in the sections below. Backups are restored from current directory unless `--basepath <path>` is specified.
+This restores selected categories from the backup. Package categories can be skipped for local offline restoration; missing category backups may cause failures. Backups are restored from the current directory unless `--basepath <path>` is specified. Use a clean backup directory for each intended migration scope.
 
 #### Remove
 
@@ -419,8 +419,8 @@ Usage: `aptcarry --restore-home`
 
 Following actions are executed for restore:
 
-1. For each user, the TAR file backup `<basepath>/home/files/<username>/data.tar.gz` is extracted to the user's home directory. Files are restored to original locations along with original permissions and timestamps.
-2. For each user, the ownership is updated for file and folders in user's home directory. This ensures that all files in home directory are owned by the user.
+1. For each matching target user, the TAR file backup `<basepath>/home/files/<username>/data.tar.gz` (or `.xz`) is validated and extracted into the existing home directory. Ordinary file modes and timestamps are restored subject to archive validation. ACLs, extended attributes, SELinux labels, unsupported links and special files are not guaranteed to be preserved.
+2. Ownership is recursively updated for the user's home directory, including existing contents. Failure is reported. Ensure the intended accounts already exist and retain an independent backup. For legacy eCryptfs archives, the target must have eCryptfs utilities installed beforehand.
 3. Backups can be restored for specific users with option `--users <user1,user2...>`. Specify a comma-separated list of user names without space.
 
 ### DConf Settings
@@ -511,7 +511,7 @@ Following actions are executed for restore:
 
 ### Files & Directories (Advanced)
 
-This option is for advanced users. It will simply backup files and directories and dump them on the target system during restore. Permissions, timestamps and other file properties will be preserved.
+This option is for advanced users. It will simply backup files and directories and dump them on the target system during restore. Ordinary file permissions and timestamps are retained subject to archive validation. ACLs, extended attributes and security labels are not guaranteed to be preserved.
 
 #### Backup
 

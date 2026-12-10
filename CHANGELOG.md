@@ -6,7 +6,8 @@
 - Scope combined restore internet checks and backup/restore command dependency checks; preserve restore script options and user selection.
 - Require preinstalled eCryptfs utilities rather than automatically installing packages during encrypted home restoration.
 - Recognize both gzip and xz theme archives; propagate theme, icon and font operation failures and check home restoration results.
-- Add six source-level regression checks for non-package migration, bringing the suite to 35 test methods. Full privileged and cross-distribution runtime validation remains pending.
+- Add six source-level regression checks for non-package migration, bringing the suite to 35 test methods. Native dev4 CI passed on all three targets; full privileged and cross-distribution runtime validation remains pending.
+- Document experimental Arch and Fedora source builds, required tools, manual installation/removal and feature portability without expanding the native release matrix.
 
 ## 1.0.0-dev3 — development (2026-12-10)
 

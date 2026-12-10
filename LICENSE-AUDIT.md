@@ -128,6 +128,10 @@ The original inventory and evidence above remain tied to their reviewed commits.
 
 Nine obsolete files were removed from the dev3 branch: `NOTES`, `INSTALL`, `PACKAGE_INFO`, `build-deb.sh`, `build-installers.sh`, `build-source.sh`, `BUILD_CONFIG`, `src/gtk/aptcarry-gtk-uninstall` and `src/console/Utility/TeeJee.JsonHelper.vala`. The CLI copy of the JSON helper was outside the CLI compilation globs; the identical GTK copy and its original license notice remain. The native build and package-managed uninstall paths remain unchanged. Historical inventory entries below refer to the earlier audited snapshot, not the current tree.
 
+## Dev4 documentation follow-up
+
+The data-only implementation and six additional source-level checks modify existing AptCarry source and test files; no external implementation or artwork is introduced. The non-Debian source-build guide lists host-provided development and runtime packages. Their exact versions and copyright evidence have not been collected on Arch or Fedora; the native Debian dependency evidence above must not be interpreted as covering those distributions. The unresolved original icon provenance and exact-release dependency/license clearance remain open. The original dev3 inventory below is preserved as historical evidence.
+
 ## Stable-release checklist
 
 - [x] Replace or remove historical UI images and preserve their credits.
