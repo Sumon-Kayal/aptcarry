@@ -223,7 +223,7 @@ Contributions are welcome, including bug reports, compatibility fixes, translati
 
 AptCarry acknowledges **Tony George**, the original Aptik and Aptik GTK developer, and the Aptik, ReAptik, Timeshift, MintBackup, Restic, Pika Backup, Debark and APT Offline contributors for their work and reference designs. Additional thanks go to the GTK, Vala, Debian, Ubuntu and Linux Mint communities.
 
-The donation links support Tony George, not the AptCarry maintainer.
+AptCarry does not solicit donations or include payment links in the application. Upstream contributors are acknowledged without financial solicitation.
 
 Original project: [teejee2008/aptik](https://github.com/teejee2008/aptik)
 
