@@ -128,7 +128,7 @@ public class ThemeManager : BackupManager {
 			var directory = File.new_for_path(path);
 			if (!directory.query_exists()){ return; }
 			
-			var enumerator = directory.enumerate_children("%s".printf(FileAttribute.STANDARD_NAME), 0);
+			var enumerator = directory.enumerate_children("%s,%s".printf(FileAttribute.STANDARD_NAME, FileAttribute.STANDARD_TYPE), 0);
 			FileInfo info;
 
 			while ((info = enumerator.next_file()) != null) {
@@ -181,7 +181,7 @@ public class ThemeManager : BackupManager {
 
 		try {
 			var directory = File.new_for_path(path);
-			var enumerator = directory.enumerate_children("%s".printf(FileAttribute.STANDARD_NAME), 0);
+			var enumerator = directory.enumerate_children("%s,%s".printf(FileAttribute.STANDARD_NAME, FileAttribute.STANDARD_TYPE), 0);
 			FileInfo info;
 
 			while ((info = enumerator.next_file()) != null) {
@@ -527,7 +527,7 @@ public class Theme : GLib.Object{
 			var directory = File.new_for_path(theme_path);
 			if (!directory.query_exists()){ return; }
 			
-			var enumerator = directory.enumerate_children("%s".printf(FileAttribute.STANDARD_NAME), 0);
+			var enumerator = directory.enumerate_children("%s,%s".printf(FileAttribute.STANDARD_NAME, FileAttribute.STANDARD_TYPE), 0);
 			FileInfo info;
 
 			while ((info = enumerator.next_file()) != null) {
@@ -799,7 +799,7 @@ public class Theme : GLib.Object{
 				return;
 			}
 			
-			var enumerator = dir.enumerate_children("%s".printf(FileAttribute.STANDARD_NAME), 0);
+			var enumerator = dir.enumerate_children("%s,%s".printf(FileAttribute.STANDARD_NAME, FileAttribute.STANDARD_TYPE), 0);
 			FileInfo info;
 
 			while ((info = enumerator.next_file()) != null) {
@@ -808,7 +808,7 @@ public class Theme : GLib.Object{
 
 					var theme_dir = "%s/%s".printf(share_path, theme_name);
 					var dir2 = File.new_for_path(theme_dir);					
-					var enum2 = dir2.enumerate_children("%s".printf(FileAttribute.STANDARD_NAME), 0);
+					var enum2 = dir2.enumerate_children("%s,%s".printf(FileAttribute.STANDARD_NAME, FileAttribute.STANDARD_TYPE), 0);
 					FileInfo info2;
 
 					bool nested_dir_found = false;
