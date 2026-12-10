@@ -431,16 +431,16 @@ public class ThemeManager : BackupManager {
 			//if (!include_list.contains(theme.name)){ continue; }
 
 			if (!theme.is_installed){
-			if (!theme.unzip(dry_run)){
-				status = false;
-				continue;
-			}
-			
-			while (theme.is_running) {
-				sleep(500);
-			}
+				if (!theme.unzip(dry_run)){
+					status = false;
+					continue;
+				}
+				
+				while (theme.is_running) {
+					sleep(500);
+				}
 
-			if (!update_permissions_for_restored_files(theme.theme_path)){ status = false; }
+				if (!update_permissions_for_restored_files(theme.theme_path)){ status = false; }
 			}
 			if (!dry_run && type == "icons" && file_exists(path_combine(theme.theme_path, "index.theme"))){
 				if (!cmd_exists("gtk-update-icon-cache") || Posix.system("gtk-update-icon-cache -f %s".printf(Shell.quote(theme.theme_path))) != 0){
@@ -746,7 +746,7 @@ public class Theme : GLib.Object{
 		if (!dry_run && !dir_create(theme_path)){ return false; }
 
 		// silent -- no -v
-		string cmd = "tar xf '%s' --directory='%s' >/dev/null 2>&1".printf(archive_path, file_parent(theme_path));
+		string cmd = "tar xf %s --directory=%s >/dev/null 2>&1".printf(Shell.quote(archive_path), Shell.quote(file_parent(theme_path)));
 
 		if (dry_run){
 			log_msg("$ %s".printf(cmd));
