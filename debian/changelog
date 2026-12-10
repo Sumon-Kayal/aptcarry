@@ -12,6 +12,7 @@ aptcarry (1.0.0~dev4) unstable; urgency=medium
   * Add experimental Arch/Fedora GUI smoke CI and five compatibility tests.
   * Remove inherited donation UI, payment links and artwork; retain contributor attribution.
   * Add a donation-free source regression check.
+  * Add installed CLI/GTK regression checks and manual multi-target build/release-candidate workflows.
   * Add guided GTK profiles, review, searchable navigation, storage, history and progress.
   * Fix empty history startup and preserve restore custom file selection.
   * Native build/test and experimental Arch/Fedora GUI smoke workflows passed at 5220796; privileged migration remains unverified.
