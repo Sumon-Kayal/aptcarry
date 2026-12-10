@@ -82,16 +82,18 @@ The regression suite includes 41 test methods: 20 repository tests, three artwor
 
 ## Experimental non-Debian source builds
 
-The GNU makefiles compile and install the CLI, GTK frontend, Python helpers and PolicyKit policy independently of Debian packaging. See [Non-Debian Linux](NON-DEBIAN.md) for Arch/Pacman and Fedora/DNF dependency recipes, staged installation, source uninstallation and feature limitations. The separate experimental container workflow exercises related dependency recipes, compilation and X11 startup; [Arch/Fedora GUI CI 48534240042](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48534240042) passed at 5220796; this is not full runtime validation. The native package builder remains Debian-specific; no RPM or Arch package is generated.
+The GNU makefiles compile and install the CLI, GTK frontend, Python helpers and PolicyKit policy independently of Debian packaging. See [Non-Debian Linux](NON-DEBIAN.md) for Arch/Pacman and Fedora/DNF dependency recipes, staged installation, source uninstallation and feature limitations. The separate experimental container workflow exercises related dependency recipes, compilation and X11 startup; [Arch/Fedora GUI CI 48534240042](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48534240042) passed at 5220796; this is not full runtime validation. The Debian package builder remains Debian-specific. The experimental workflow builds RPM and Arch packages internally for the universal installer; public standalone non-Debian deliverables are source tar.gz archives.
 
 ## GitHub Actions
 
-AptCarry uses four GitHub Actions workflows for automated compilation, package verification, regression testing, experimental GUI startup tests and security analysis. External actions are pinned to exact release commits and use Node.js 24.
+AptCarry uses six GitHub Actions workflows for automated compilation, package verification, regression testing, experimental GUI startup tests and security analysis. External actions are pinned to exact release commits and use Node.js 24.
 
 | Workflow | Purpose |
 | --- | --- |
 | `build.yml` | Automatic CI, manual AMD64 packages/debug/both, installed CLI and GTK regression checks, and an aggregate Regression gate |
-| `release.yml` | Manual release-candidate artifacts or tagged public releases; requires native and experimental GUI checks before publishing |
+| `release.yml` | Full test bundle or tagged public release |
+| `test-release.yml` | Manual full seven-file test release |
+| `release-assets.yml` | Shared package, source archive, universal AppImage and release bundle assembly |
 | `codeql.yml` | Automated workflow security analysis |
 | `linux-gui.yml` | Separate experimental Arch and Fedora source builds, regression checks and X11 startup and GUI capability smoke tests |
 
@@ -149,7 +151,7 @@ The automated build process verifies:
 
 Public releases are generated using version tags matching `debian/changelog`. Prefix the Debian version with `v` and replace any `~` with `-` because Git does not permit `~` in tag names. For example, `1.0.0~dev4` requires `v1.0.0-dev4`, and `1.0.0` requires `v1.0.0`. Mismatched tags fail before native package builds or release publication.
 
-The release workflow independently builds packages for supported distributions and publishes the packages, source archive, and checksums. All prerelease tags are marked as GitHub prereleases. Stable tags require version-specific maintainer approval in [RELEASES.md](../RELEASES.md) after the documented runtime and security gates are met. In **Release → Run workflow**, choose a branch or tag and one, two or all native distributions with `test-artifacts` (the default); this builds downloadable CI artifacts without publishing. To publish, select an existing matching version tag, `all`, and `publish`. Tag pushes continue to publish automatically only after all native and experimental GUI checks pass. No branch dispatch or partial build can publish.
+The release workflow independently builds packages for supported distributions and publishes the packages, source archive, and checksums. All prerelease tags are marked as GitHub prereleases. Stable tags require version-specific maintainer approval in [RELEASES.md](../RELEASES.md) after the documented runtime and security gates are met. Use **Test release → Run workflow** on a branch or tag for the full bundle, or **Release → Run workflow** with `test-artifacts` (the default). Both create the same seven deliverables plus SHA256SUMS without publication. Use Build and test for selected individual native/debug builds. To publish, select an existing matching version tag and `publish`. Tag pushes continue to publish automatically only after all three release DEB builds, experimental Arch/Fedora package and GUI checks, source archive generation and AppImage assembly pass. No branch dispatch or partial build can publish.
 
 The fixed release cadence targets fortnightly development builds, monthly alpha/beta milestones during active development, and six-monthly stable feature releases when quality gates pass. AptCarry remains a development build: partial backup functionality has been observed on Linux Mint, but full migration is not yet verified.
 
