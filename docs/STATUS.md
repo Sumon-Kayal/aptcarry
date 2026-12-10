@@ -14,7 +14,7 @@ AptCarry is currently at the development stage (`1.0.0~dev4`). Partial backup fu
 | Source attribution | Seven missing Vala notices restored |
 | Artwork | 27 replacement UI SVGs; original main-branch application icon restored, provenance confirmation pending |
 | Dependency review | Installed evidence collected; free-form notice interpretation pending |
-| Inherited Pacman and DNF/YUM backends | Retained; outside current native build and runtime validation targets |
+| Inherited Pacman and DNF/YUM backends | Experimental Arch/Fedora source builds and GUI smoke coverage; package migration not validated. Fedora/RPM repository and cache operations disabled |
 | Installer-generation integration | Retained; external `aptcarry-gen` required, not bundled or validated |
 | Legacy VTE fallback | Retained; older VTE versions are not independently tested |
 | Data-only migration | CLI and GTK selection implemented; offline restore guard and category reporting revised; runtime validation pending |
@@ -22,7 +22,7 @@ AptCarry is currently at the development stage (`1.0.0~dev4`). Partial backup fu
 | Guided GTK workspace | Overview, profile/category review, storage and source summary, history and progress implemented; experimental GUI capability smoke passed; no full interactive or privileged round-trip validation |
 | Other Linux | Non-package GUI capability fallback; no native package backend or validated runtime support |
 | Donation-free application | Inherited donation UI, payment links and unused icon removed; source regression check added; contributor attribution preserved |
-| Regression bot | Installed CLI feature contract and GTK navigation/search smoke checks added across native and experimental Linux targets; aggregate build gate and release gate implemented; new CI results pending |
+| Regression bot | Installed CLI feature contract and GTK navigation/search smoke checks added across native and experimental Linux targets; aggregate build gate and release gate implemented; new CI results pending; debug-only builds compile and run source/helper tests |
 | Full migration | Not verified |
 
 See [release policy](../RELEASES.md), [regression review](../REGRESSION-REVIEW.md), [license audit](legal/AUDIT.md) and [current CI](https://github.com/Sumon-Kayal/aptcarry/actions) for evidence and planned milestones. The older reports describe the commits they reviewed, not a certification of this branch.
