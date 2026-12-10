@@ -24,4 +24,4 @@ The supplied Aptik and Timeshift Vala files carry Tony George's GPL-2.0-or-later
 
 ## Deferred
 
-Full JSON/JSONL logging, log rotation and historical GTK browsing; transactional whole-backup commits and rollback; disk-space checks and concurrency locks; checksum manifests; dependency-aware offline bundles and Flatpak support. Implement and test independently before promoting beyond development status.
+Full JSON/JSONL logging, log rotation and historical GTK browsing; transactional whole-backup commits and rollback; disk-space checks and concurrency locks; checksum manifests; dependency-aware native Debian package bundles. Implement and test independently before promoting beyond development status.
