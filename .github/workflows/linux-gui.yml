@@ -13,15 +13,13 @@ on:
         options: [all, arch, fedora]
   workflow_call:
     inputs:
-      source_sha:
-        description: Exact source commit for reusable release builds
-        type: string
-        default: ''
       family:
         type: string
         default: all
 permissions:
   contents: read
+# No shared Actions cache access in build or signing jobs.
+cache-mode: none
 jobs:
   source-gui:
     name: ${{ matrix.family }} package and X11 startup
@@ -35,7 +33,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          ref: ${{ inputs.source_sha || '' }}
       - name: Build and install native package; run regressions
         env:
           TEST_FAMILY: ${{ matrix.family }}
