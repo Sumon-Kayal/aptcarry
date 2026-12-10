@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Attribute the donation link and donation dialog explicitly to Tony George; retain original donation destinations.
+- Add a read-only Logs sidebar page in all GTK modes with Refresh and Copy Logs for current-session terminal output.
+- Request `standard::type` alongside `standard::name` in five theme/icon directory enumerations to address GLib-GIO critical warnings.
+- Report actual theme and icon archive success or failure.
+- Read compressed or uncompressed installer package history directly; warn when unavailable and skip distribution-specific filtering and empty package file-list generation.
+- Detect failed home archive pipelines, verify compression integrity before publication and remove unsuccessful temporary archives.
+- Known limitation: the shared backup initializer can remove previous home archives before a replacement is attempted. Keep independent backups in separate directories.
+- Synchronize the README, user manual, package changelog and issue templates with the branch. Runtime migration validation remains outstanding.
+
 ## 1.0.0-dev2 — 2026-12-09
 
 - Synchronize with the merged ReAptik source on main, retaining one combined CLI/GTK Debian package.
