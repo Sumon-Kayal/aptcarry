@@ -11,6 +11,10 @@
 - Detect host Linux families from os-release, expose available GTK categories and preserve selections across interface modes. Disable unsupported Fedora repository/cache paths and avoid package cache operations when excluded.
 - Recognize modern Arch zstd cache archives, add five GUI compatibility regression checks and separate experimental Arch/Fedora source-build and X11 startup smoke tests. Start the terminal as the desktop user, request authorization per privileged command, and use a private temporary status file.
 
+- Redesign the GTK workspace with an overview, grouped searchable navigation, guided backup/restore profiles, selected-user and XZ controls, optional custom backup path, and pre-execution review.
+- Add storage information, cautious repository source-OS display, bounded local operation history, read-only home-generation listing, indeterminate progress, keyboard shortcuts and terminal/log access. Keep scripts opt-in and preserve restore selection independently of custom backup path controls; fix startup with empty history.
+- At [5220796](https://github.com/Sumon-Kayal/aptcarry/commit/52207962b04898258789df8e60b944daa94fc8bc), [native CI 48534240046](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48534240046) and [Arch/Fedora GUI CI 48534240042](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48534240042) completed successfully. These results cover native build/test and experimental source-build/X11 capability smoke checks, not end-to-end privileged migration.
+
 ## 1.0.0-dev3 — development (2026-12-10)
 
 - Remove nine obsolete packaging, metadata and helper files; retain the native Debian builder, APT-managed uninstallation and the GTK JSON helper.
