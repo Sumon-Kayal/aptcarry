@@ -304,3 +304,8 @@ The following 153 entries are the immutable audited snapshot, not the post-audit
 | `src/gtk/share/aptcarry-gtk/images/x-system-software-sources.svg` | `7cec623f99fd346038085813c0763381089f9880` | No explicit copyright/license in inspected metadata; provenance unresolved |
 | `src/gtk/share/pixmaps/aptcarry-gtk.svg` | `31c9eb7c7d717f3c653fc6b14a7a84378c7ac1a2` | AptCarry modernization commit; no explicit asset notice |
 | `tests/test_repositories.py` | `6b75ec7dbee2d84be87274ebb726fac303fda043` | AptCarry modernization test, no individual license header |
+
+
+## Donation removal follow-up — dev4
+
+The inherited donation dialog and unused donation artwork were removed from the current tree, leaving 27 replacement GPL-3.0-or-later UI SVGs plus the restored original application icon. Financial solicitation was removed; retained source copyright notices and upstream contributor attribution remain intact. The historical inventory and earlier artwork counts above remain unchanged as evidence of the reviewed snapshots. This does not resolve the outstanding original application icon or exact-release dependency license findings.
