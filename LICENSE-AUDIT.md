@@ -124,6 +124,10 @@ At the maintainer's request, `src/gtk/share/pixmaps/aptcarry-gtk.svg` is restore
 
 The original inventory and evidence above remain tied to their reviewed commits. The later native build [48518736800](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48518736800) passed after restoring the original application icon and adding the home-generation regression suite. That suite and `tests/test_backup_regressions.py` declare GPL-3.0-or-later; Debian copyright metadata now explicitly includes the new test. The 28 replacement UI icons and the original application icon remain distinct licensing entries. The original icon's individual provenance, detailed free-form dependency notice interpretation and exact-release clearance are still open. No historical audit entry has been retroactively altered.
 
+## Legacy-file cleanup
+
+Nine obsolete files were removed from the dev3 branch: `NOTES`, `INSTALL`, `PACKAGE_INFO`, `build-deb.sh`, `build-installers.sh`, `build-source.sh`, `BUILD_CONFIG`, `src/gtk/aptcarry-gtk-uninstall` and `src/console/Utility/TeeJee.JsonHelper.vala`. The CLI copy of the JSON helper was outside the CLI compilation globs; the identical GTK copy and its original license notice remain. The native build and package-managed uninstall paths remain unchanged. Historical inventory entries below refer to the earlier audited snapshot, not the current tree.
+
 ## Stable-release checklist
 
 - [x] Replace or remove historical UI images and preserve their credits.

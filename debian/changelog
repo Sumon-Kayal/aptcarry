@@ -1,5 +1,6 @@
 aptcarry (1.0.0~dev3) unstable; urgency=medium
 
+  * Remove obsolete Xenial-era packaging scripts, redundant metadata, the unused manual GTK uninstaller and the uncompiled CLI JSON helper.
   * Attribute donations to Tony George and add a GTK session Logs page.
   * Correct theme and icon file-type enumeration and backup status reporting.
   * Handle missing installer history and check home archive pipeline and compression status.

@@ -172,7 +172,6 @@ aptcarry/
 │   └── gtk/
 ├── tests/
 ├── AUTHORS
-├── BUILD_CONFIG
 ├── CHANGELOG.md
 ├── LICENSE
 ├── LICENSE-AUDIT.md

@@ -2,6 +2,8 @@
 
 ## 1.0.0-dev3 — development (2026-12-10)
 
+- Remove nine obsolete packaging, metadata and helper files; retain the native Debian builder, APT-managed uninstallation and the GTK JSON helper.
+
 - Replace historical UI artwork with 28 GPL-3.0-or-later SVGs and remove obsolete screenshots; restore the original main-branch application icon at the maintainer's request, with its individual provenance still open. Add artwork regression tests and ensure the SVG loader is installed.
 - Simplify the README and separate installation, usage, build, safety, status and acknowledgements guides.
 
