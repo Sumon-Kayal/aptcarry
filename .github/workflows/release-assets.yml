@@ -1,0 +1,102 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Assemble release assets
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+    with:
+      distribution: ubuntu-24.04,ubuntu-26.04,debian-13
+      build_type: packages
+  experimental-gui:
+    uses: ./.github/workflows/linux-gui.yml
+    with:
+      family: all
+  source:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Archive exact release source and distribution compilation guides
+        run: |
+          set -euo pipefail
+          bash scripts/build-release-source.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: aptcarry-release-source
+          path: source-artifact/*.tar.gz
+          if-no-files-found: error
+  appimage:
+    needs: [source, build, experimental-gui]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: aptcarry-*-*
+          path: packages
+      - name: Fetch versioned AppImage tools and verify release asset digests
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/appimage-tools/notices"
+          cd "$RUNNER_TEMP/appimage-tools"
+          fetch_asset() {
+            local repo="$1" tag="$2" name="$3" metadata url digest
+            metadata=$(curl --fail --silent --show-error --location "https://api.github.com/repos/$repo/releases/tags/$tag")
+            url=$(jq -er --arg name "$name" '.assets[] | select(.name == $name) | .browser_download_url' <<< "$metadata")
+            digest=$(jq -er --arg name "$name" '.assets[] | select(.name == $name) | .digest' <<< "$metadata")
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+            curl --fail --silent --show-error --location "$url" -o "$name"
+            printf '%s  %s\n' "${digest#sha256:}" "$name" | sha256sum -c -
+            printf '%s %s %s %s\n' "$repo" "$tag" "$name" "$digest" >> notices/ASSET-DIGESTS.txt
+          }
+          fetch_asset AppImage/appimagetool 1.9.1 appimagetool-x86_64.AppImage
+          fetch_asset AppImage/type2-runtime 20251108 runtime-x86_64
+          curl --fail --silent --show-error --location https://github.com/AppImage/type2-runtime/archive/refs/tags/20251108.tar.gz -o type2-runtime-20251108.tar.gz
+          tar -xOf type2-runtime-20251108.tar.gz type2-runtime-20251108/LICENSE > notices/RUNTIME-LICENSE.txt
+          chmod 755 appimagetool-x86_64.AppImage runtime-x86_64
+          cat > notices/SOURCES.txt <<'NOTICE'
+          AppImage type2 runtime: https://github.com/AppImage/type2-runtime/tree/20251108
+          Runtime build recipes and corresponding upstream source: included archive.
+          Embedded dependencies and their source/license references are identified
+          by the runtime's --appimage-license option. Review the exact static
+          dependency source and redistribution obligations before release approval.
+          NOTICE
+          {
+            echo "APPIMAGETOOL=$PWD/appimagetool-x86_64.AppImage"
+            echo "APPIMAGE_RUNTIME=$PWD/runtime-x86_64"
+            echo "APPIMAGE_RUNTIME_SOURCE=$PWD/type2-runtime-20251108.tar.gz"
+            echo "APPIMAGE_RUNTIME_NOTICES=$PWD/notices"
+          } >> "$GITHUB_ENV"
+      - name: Assemble and smoke-check universal installer
+        run: bash scripts/build-appimage.sh packages
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: aptcarry-universal-appimage
+          path: |
+            dist-appimage/*.AppImage
+            dist-appimage/SHA256SUMS
+          if-no-files-found: error
+  release-bundle:
+    needs: [build, source, experimental-gui, appimage]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: aptcarry-*-*
+          path: packages
+      - name: Prepare identical seven-file release and test bundle
+        run: bash scripts/assemble-release.sh packages
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: AptCarry-release-bundle-amd64
+          path: release-artifacts/
+          if-no-files-found: error
