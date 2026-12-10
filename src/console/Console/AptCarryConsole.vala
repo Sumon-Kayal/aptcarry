@@ -581,7 +581,13 @@ public class AptCarryConsole : GLib.Object {
 				
 			case "--users":
 				k++;
-				userlist = args[k];
+				if (k >= args.length){ log_error(_("Missing user selection")); return false; }
+				string[] selected_names = args[k].split(",");
+				for (int u = 0; u < selected_names.length; u++){
+					selected_names[u] = selected_names[u].strip();
+					if (selected_names[u].length == 0 || selected_names[u].has_prefix("-")){ log_error(_("Invalid user selection")); return false; }
+				}
+				userlist = string.joinv(",", selected_names);
 				break;
 
 			case "--exclude-from":
@@ -2028,7 +2034,7 @@ public class AptCarryConsole : GLib.Object {
 
 		var us_mgr = new UserManager(distro, current_user, basepath, dry_run, redist, apply_selections);
 		us_mgr.query_users(true);
-		bool ok = us_mgr.backup_users();
+		bool ok = us_mgr.backup_users(userlist);
 		if (!ok){ status = false; }
 
 		return status; 
@@ -2044,7 +2050,7 @@ public class AptCarryConsole : GLib.Object {
 		bool status = true, ok;
 		
 		var usr_mgr = new UserManager(distro, current_user, basepath, dry_run, redist, apply_selections);
-		ok = usr_mgr.restore_users();
+		ok = usr_mgr.restore_users(userlist);
 		if (!ok){ status = false; }
 		
 		return status;
