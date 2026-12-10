@@ -15,29 +15,12 @@ fail() {
 [ "$(uname -m)" = x86_64 ] || fail "This installer supports x86-64 Linux only."
 [ "$(id -u)" != 0 ] || fail "Run the AppImage as your normal desktop user."
 [ -r /etc/os-release ] || fail "Cannot identify this Linux distribution."
-# os-release is system-owned distribution metadata.
-. /etc/os-release
-family=" ${ID:-} ${ID_LIKE:-} "
-case "$family" in
-    *" arch "*) target=arch; manager=pacman; suffix=.pkg.tar.zst ;;
-    *" fedora "*)
-        [ "${VERSION_ID:-}" = 44 ] || fail "This release contains a Fedora 44 package only."
-        target=fedora; manager=dnf; suffix=.x86_64.rpm ;;
-    *" ubuntu "*|*" debian "*|*" linuxmint "*)
-        codename="${UBUNTU_CODENAME:-${DEBIAN_CODENAME:-${VERSION_CODENAME:-}}}"
-        case "$codename" in
-            noble|resolute|trixie) target="$codename" ;;
-            *)
-                case "${ID:-}:${VERSION_ID:-}" in
-                    ubuntu:24.04) target=noble ;;
-                    ubuntu:26.04) target=resolute ;;
-                    debian:13) target=trixie ;;
-                    linuxmint:7|lmde:7) target=trixie ;;
-                    *) fail "No matching native package for this Debian-family release." ;;
-                esac ;;
-        esac
-        manager=apt-get; suffix=.deb ;;
-    *) fail "No matching installer package for this Linux family. This release supports Ubuntu 24.04/26.04, Debian 13, Arch and Fedora 44." ;;
+target="$(sh "$APPDIR/select-target.sh" /etc/os-release)" || fail "No compatible bundled package for this Linux release."
+case "$target" in
+    arch) manager=pacman; suffix=.pkg.tar.zst ;;
+    fedora) manager=dnf; suffix=.x86_64.rpm ;;
+    noble|resolute|trixie) manager=apt-get; suffix=.deb ;;
+    *) fail "Invalid installer target." ;;
 esac
 payload="$APPDIR/packages/$target"
 [ -d "$payload" ] || fail "Matching package is missing from the installer."
