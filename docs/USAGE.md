@@ -14,7 +14,7 @@ aptcarry-gtk
 
 To inspect the current session output, select **Logs** in the sidebar. The page is accessible without choosing a backup directory and displays the terminal scrollback, including backup and restore output. Use **Refresh** to reload the output, **Copy Logs** to copy it, or **Save Logs** to export it for troubleshooting. The viewer itself is session-only. Privileged CLI operations additionally create private timestamped files in `/var/log/aptcarry/` (2 MiB maximum per file, with space reserved for the final status); these contain application messages and normal exit status, not all subprocess output. Review logs for private information before sharing.
 
-The **Buy Tony George a coffee** link supports the original Aptik developer; AptCarry is independently maintained.
+AptCarry is independently maintained and does not solicit donations in the application.
 
 #### Guided backup and restore
 
