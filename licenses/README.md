@@ -11,3 +11,5 @@ The original LGPL version 3 text (formerly LICENSE.md) is preserved without alte
 Some inherited graphical assets have incomplete provenance or licensing metadata. Preserve their original notices and metadata and verify the applicable upstream terms before making any component-specific relicensing claims. External system libraries retain their respective licenses.
 
 See [AUTHORS](../AUTHORS) and [Debian copyright](../debian/copyright) for existing attribution and package metadata.
+
+For credits and the consolidated reference-project license and NOTICE inventory, see [README — Acknowledgements: Third-party licenses and notices](../README.md#third-party-licenses-and-notices). Restic and Debark are design references, not bundled third-party implementations; no license terms are changed by listing them there.
