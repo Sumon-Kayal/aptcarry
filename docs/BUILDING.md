@@ -122,15 +122,16 @@ Available build targets:
 - Ubuntu 24.04 + Debian 13
 - Ubuntu 26.04 + Debian 13
 
-Each distribution is built independently using its native build environment.
+All GitHub-hosted jobs use `ubuntu-latest`. Distribution-specific package and debug builds run in native containers, so runner image updates cannot silently change the package target. Each package is built independently using its matching native environment.
 
 | Distribution | Build Environment |
 | --- | --- |
-| Ubuntu 24.04 LTS | `ubuntu-24.04` |
-| Ubuntu 26.04 LTS | `ubuntu-26.04` |
+| Ubuntu 22.04 LTS (development CI only) | `ubuntu:22.04` container |
+| Ubuntu 24.04 LTS | `ubuntu:24.04` container |
+| Ubuntu 26.04 LTS | `ubuntu:26.04` container |
 | Debian 13 | `debian:13` container |
 
-Each successful package build produces a combined AMD64 Debian package and SHA256 checksums. Separate native license-evidence artifacts contain installed package versions, dependency candidates, copyright records and binary linkage for Noble, Resolute and Trixie. These are audit inputs, not an exhaustive SBOM or legal clearance. Choose `debug` for standalone development binaries only or `both` for native packages plus standalone debug binaries. Debug builds use Ubuntu 24.04 AMD64 regardless of the distribution selector and upload the CLI, GTK binary, README, documentation guides, original application icon, attribution and license files. Debug binaries are not a substitute for installing the native Debian package, which supplies privileged helpers, launchers and runtime dependencies.
+Each successful package build produces a combined AMD64 Debian package and SHA256 checksums. Separate native license-evidence artifacts contain installed package versions, dependency candidates, copyright records and binary linkage for Noble, Resolute and Trixie. These are audit inputs, not an exhaustive SBOM or legal clearance. Choose `debug` for standalone development binaries only or `both` for native packages plus standalone debug binaries. Debug builds use an Ubuntu 24.04 AMD64 container regardless of the distribution selector and upload the CLI, GTK binary, README, documentation guides, original application icon, attribution and license files. Debug binaries are not a substitute for installing the native Debian package, which supplies privileged helpers, launchers and runtime dependencies.
 
 ### Build Validation
 
