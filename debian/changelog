@@ -1,13 +1,3 @@
-aptcarry (1.0.0~dev4) unstable; urgency=medium
-
-  * Add data-only backup and restore selection and a GTK non-package preset.
-  * Avoid internet checks when restoring only non-package data.
-  * Check dependencies by selected operation and preserve restore script scope.
-  * Require preinstalled eCryptfs utilities for encrypted home restoration.
-  * Retain existing OS targets and package backends.
-
- -- Sumon Kayal <57747396+Sumon-Kayal@users.noreply.github.com>  Thu, 10 Dec 2026 10:15:00 +0000
-
 aptcarry (1.0.0~dev3) unstable; urgency=medium
 
   * Remove obsolete Xenial-era packaging scripts, redundant metadata, the unused manual GTK uninstaller and the uncompiled CLI JSON helper.

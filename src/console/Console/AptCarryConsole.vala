@@ -32,7 +32,7 @@ using TeeJee.Misc;
 
 public const string AppName = "AptCarry";
 public const string AppShortName = "aptcarry";
-public const string AppVersion = "1.0.0~dev4";
+public const string AppVersion = "1.0.0~dev3";
 public const string AppVersionCLI = "18.08.0";
 public const string AppAuthor = "Tony George";
 public const string AppAuthorEmail = "teejeetech@gmail.com";
@@ -875,8 +875,6 @@ public class AptCarryConsole : GLib.Object {
 		if (!dry_run && (command.has_prefix("--backup-") || command.has_prefix("--restore-") || command == "--remove-all" || command == "--exec-scripts")){
 			start_operation_log(command);
 		}
-
-		if (!check_dependencies(command)){ return false; }
 
 		// process command ----------------------------------
 		

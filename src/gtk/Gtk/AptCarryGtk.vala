@@ -36,7 +36,7 @@ using TeeJee.GtkHelper;
 
 public const string AppName = "AptCarry";
 public const string AppShortName = "aptcarry-gtk";
-public const string AppVersion = "1.0.0~dev4";
+public const string AppVersion = "1.0.0~dev3";
 public const string AptCarryVersionRequired = "18.08.0";
 public const string AppAuthor = "Tony George";
 public const string AppAuthorEmail = "teejeetech@gmail.com";
