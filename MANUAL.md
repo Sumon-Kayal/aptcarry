@@ -10,7 +10,7 @@ Launch `aptcarry-gtk`. Use **Overview** to choose a location and start guided Ba
 
 Privileged backup, restore, removal and script commands also write a separate root-owned log to `/var/log/aptcarry/`. Each operation log contains UTC timestamps and application messages with INFO/WARNING/ERROR severity. The 2 MiB cap reserves space for the truncation warning and final status on normal return. Inspect these files with administrator privileges. Abrupt termination may omit the final status, and raw external subprocess output is not fully captured. Debug command output is not persisted by default. Logs may contain sensitive paths or other personal information; review before sharing. Automatic log retention is not yet implemented.
 
-The **Buy Tony George a coffee** link and associated donation window support the original Aptik developer, not the independent fork maintainer.
+AptCarry does not include donation or payment links. Upstream credits remain available in the About dialog and documentation.
 
 ### Command Reference
 
