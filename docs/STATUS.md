@@ -6,8 +6,8 @@ AptCarry is currently at the development stage (`1.0.0~dev4`). Partial backup fu
 
 | Area | Evidence / status |
 | --- | --- |
-| Native builds and installation | [Host-aware dev4 native CI passed on all three targets](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48528594726); [initial dev4 CodeQL passed](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48524856781) |
-| Repository and artwork regression checks | 40 test methods, including five Linux GUI compatibility checks; all three native jobs passed at 6e012ce; subsequent smoke-test code requires validation |
+| Native builds and installation | [native CI 48534240046](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48534240046) passed at 5220796; [initial dev4 CodeQL passed](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48524856781) |
+| Repository and artwork regression checks | 40 test methods, including five Linux GUI compatibility checks; latest native workflow passed at 5220796 |
 | Home generation publication and log cap | Atomic publication and bounded logging fixes covered by helper and logger tests; full privileged runtime testing remains necessary |
 | Fonts and dconf restore | Corrected category checks; full restore not yet verified |
 | GTK Logs and export | Implemented; interactive verification pending |
@@ -18,7 +18,8 @@ AptCarry is currently at the development stage (`1.0.0~dev4`). Partial backup fu
 | Installer-generation integration | Retained; external `aptcarry-gen` required, not bundled or validated |
 | Legacy VTE fallback | Retained; older VTE versions are not independently tested |
 | Data-only migration | CLI and GTK selection implemented; offline restore guard and category reporting revised; runtime validation pending |
-| Non-Debian GUI | Host-aware sidebar and category selection implemented; Arch and Fedora both compiled and passed 39 tests in run 48529024712; initial GUI startup failed because of the inherited administrative terminal. User-terminal fix added; rerun pending |
+| Non-Debian GUI | Host-aware sidebar, category selection and unprivileged startup; [Arch/Fedora GUI CI 48534240042](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48534240042) passed at 5220796; privileged migration and real desktop interaction remain unverified |
+| Guided GTK workspace | Overview, profile/category review, storage and source summary, history and progress implemented; experimental GUI capability smoke passed; no full interactive or privileged round-trip validation |
 | Other Linux | Non-package GUI capability fallback; no native package backend or validated runtime support |
 | Full migration | Not verified |
 
