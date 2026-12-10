@@ -55,6 +55,7 @@ public class MainWindow : Window {
 	private Gtk.ComboBoxText log_filter;
 	private Gtk.SearchEntry log_search;
 	private bool operation_active = false;
+	private uint workspace_refresh_timer = 0;
 	private string operation_title = "";
 	private string history_text = "";
 	private Gtk.Stack stack;
@@ -572,7 +573,7 @@ public class MainWindow : Window {
 	public string backup_source_summary(){
 		string unknown = _("Backup source OS: unknown (no verified source metadata)");
 		if (App.basepath.strip().length == 0){ return unknown; }
-		string path = path_combine(App.basepath, "repos/scoped-repositories.json");
+		string path = path_combine(App.redist ? path_combine(App.basepath, "installer") : App.basepath, "repos/files/scoped-repositories.json");
 		try{
 			var file = File.new_for_path(path);
 			var info = file.query_info("standard::type,standard::size", FileQueryInfoFlags.NOFOLLOW_SYMLINKS);
@@ -600,14 +601,23 @@ public class MainWindow : Window {
 		string? value = node.get_string();
 		if (value == null || value.length > 100){ return ""; }
 		// Release IDs/codenames are simple identifiers, not arbitrary display text.
-		return value.replace("\n", "").replace("\r", "").strip();
+		return Regex.match_simple("^[A-Za-z0-9_.-]+$", value) ? value : "";
+	}
+
+	public void queue_workspace_refresh(){
+		if (workspace_refresh_timer != 0){ Source.remove(workspace_refresh_timer); }
+		workspace_refresh_timer = Timeout.add(300, ()=>{
+			workspace_refresh_timer = 0;
+			refresh_workspace();
+			return false;
+		});
 	}
 
 	public void refresh_workspace(){
 		if (storage_label == null || history_view == null || generations_view == null){ return; }
 		storage_label.set_text(storage_summary());
 		source_label.set_text(backup_source_summary());
-		string first = history_text.split("\n", 2)[0].strip();
+		string first = history_text.strip().length > 0 ? history_text.split("\n", 2)[0].strip() : "";
 		recent_operation.set_text(first.length > 0 ? _("Last recorded operation") + ": " + first : _("No recent GUI operation recorded."));
 		storage_usage.hide();
 		if (App.basepath.length > 0 && dir_exists(App.basepath)){

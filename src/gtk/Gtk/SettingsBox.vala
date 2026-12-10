@@ -45,6 +45,8 @@ public class SettingsBox : Gtk.Box {
 	private Gtk.Entry custom_path;
 	private Gtk.Box custom_path_controls;
 	private Gtk.CheckButton chk_files;
+	private bool updating_files = false;
+	private bool backup_custom_selected = false;
 	private Gtk.CheckButton compress_xz;
 	private Gtk.ComboBoxText profiles;
 	
@@ -157,8 +159,10 @@ public class SettingsBox : Gtk.Box {
 		custom_path.changed.connect(()=>{
 			if (App.mode != Mode.BACKUP){ return; }
 			chk_files.sensitive = App.category_available("files") && custom_path.text.strip().length > 0;
+			updating_files = true;
 			chk_files.active = chk_files.sensitive;
-			App.include_files = chk_files.active;
+			updating_files = false;
+			backup_custom_selected = chk_files.active;
 			profiles.active_id = "custom";
 		});
 		window.guimode_changed.connect(sync_custom_controls);
@@ -354,7 +358,9 @@ public class SettingsBox : Gtk.Box {
 		chk_files.sensitive = App.category_available("files");
 		if (!chk_files.sensitive){ chk_files.set_tooltip_text(App.unavailable_reason("files")); }
 		chk_files.clicked.connect(()=>{
-			App.include_files = chk_files.active;
+			if (updating_files){ return; }
+			if (App.mode == Mode.RESTORE){ App.include_files = chk_files.active; }
+			else { backup_custom_selected = chk_files.active; }
 		});
 
 		// ----------------------------
@@ -396,8 +402,11 @@ public class SettingsBox : Gtk.Box {
 			App.include_themes = chk_themes.active;
 			chk_fonts.active = chk_fonts.sensitive && (all || desktop);
 			App.include_fonts = chk_fonts.active;
+			updating_files = true;
 			chk_files.active = chk_files.sensitive && all;
-			App.include_files = chk_files.active;
+			updating_files = false;
+			if (App.mode == Mode.RESTORE){ App.include_files = chk_files.active; }
+			else { backup_custom_selected = chk_files.active; }
 			chk_scripts.active = chk_scripts.sensitive && false;
 			App.include_scripts = chk_scripts.active;
 		});
@@ -413,7 +422,7 @@ public class SettingsBox : Gtk.Box {
 		chk_icons.clicked.connect(()=>{ profiles.active_id = "custom"; });
 		chk_themes.clicked.connect(()=>{ profiles.active_id = "custom"; });
 		chk_fonts.clicked.connect(()=>{ profiles.active_id = "custom"; });
-		chk_files.clicked.connect(()=>{ profiles.active_id = "custom"; });
+		chk_files.clicked.connect(()=>{ if (!updating_files){ profiles.active_id = "custom"; } });
 		chk_scripts.clicked.connect(()=>{ profiles.active_id = "custom"; });
 
 
@@ -434,8 +443,9 @@ public class SettingsBox : Gtk.Box {
 			chk_cache.active = chk_cache.sensitive && App.include_cache;
 			chk_users.active = chk_users.sensitive && App.include_users;
 			chk_groups.active = chk_groups.sensitive && App.include_groups;
-			chk_files.active = chk_files.sensitive && App.include_files;
-			App.include_files = chk_files.active;
+			updating_files = true;
+			chk_files.active = chk_files.sensitive && (App.mode == Mode.RESTORE ? App.include_files : backup_custom_selected);
+			updating_files = false;
 			chk_scripts.active = chk_scripts.sensitive && App.include_scripts;
 		});
 	}
@@ -456,7 +466,15 @@ public class SettingsBox : Gtk.Box {
 		profiles.active_id = "complete";
 		bool complete = !App.include_scripts && (!App.include_cache || App.category_available("cache"));
 		profiles.active_id = "custom";
-		return personal && software && desktop && complete;
+		bool custom = true;
+		if (App.mode == Mode.BACKUP && App.category_available("files")){
+			bool restore_selection = App.include_files;
+			custom_path.text = "/tmp/aptcarry smoke 'file";
+			custom = get_cmd_options().contains(" --add " + Shell.quote(custom_path.text)) && App.include_files == restore_selection;
+			custom_path.text = "";
+			custom = custom && get_cmd_options().contains(" --skip-files") && App.include_files == restore_selection;
+		}
+		return personal && software && desktop && complete && custom;
 	}
 
 	private void add_options_packages(Gtk.Box vbox){
@@ -654,7 +672,7 @@ public class SettingsBox : Gtk.Box {
 		
 		bool none_selected = !App.include_repos && !App.include_cache && !App.include_packages
 			&& !App.include_users && !App.include_groups && !App.include_home && !App.include_dconf && !App.include_cron
-			&& !App.include_mounts && !App.include_icons && !App.include_themes && !App.include_fonts && !(App.include_files && custom_path.text.strip().length > 0);
+			&& !App.include_mounts && !App.include_icons && !App.include_themes && !App.include_fonts && !custom_backup_requested();
 
 		if (none_selected) {
 			string title = _("No Items Selected");
@@ -688,6 +706,10 @@ public class SettingsBox : Gtk.Box {
 		});
 	}
 
+	private bool custom_backup_requested(){
+		return App.category_available("files") && backup_custom_selected && custom_path.text.strip().length > 0;
+	}
+
 	private Gee.ArrayList<string> selected_categories(bool restoring){
 		var selected = new Gee.ArrayList<string>();
 		if (App.include_repos){ selected.add(_("Repositories")); }
@@ -702,7 +724,7 @@ public class SettingsBox : Gtk.Box {
 		if (App.include_icons){ selected.add(_("Icons")); }
 		if (App.include_themes){ selected.add(_("Themes")); }
 		if (App.include_fonts){ selected.add(_("Fonts")); }
-		if (App.include_files && (restoring || custom_path.text.strip().length > 0)){ selected.add(_("Custom files")); }
+		if (restoring ? App.include_files : custom_backup_requested()){ selected.add(_("Custom files")); }
 		if (App.include_scripts && restoring){ selected.add(_("Scripts")); }
 		return selected;
 	}
@@ -714,7 +736,7 @@ public class SettingsBox : Gtk.Box {
 	private bool review_selection(bool restoring){
 		var selected = selected_categories(restoring);
 		if (selected.size == 0){ return false; }
-		if (!restoring && App.include_files && custom_path.text.strip().length > 0){
+		if (!restoring && custom_backup_requested()){
 			string source = custom_path.text.strip();
 			var file = File.new_for_path(source);
 			var destination = File.new_for_path(App.redist ? path_combine(App.basepath, "installer") : App.basepath);
@@ -741,7 +763,7 @@ public class SettingsBox : Gtk.Box {
 		if (restoring){
 			detail += "\n" + window.backup_source_summary() + "\n" + _("Check package family, account IDs, desktop versions and mount entries. Restore can overwrite existing files. Keep an independent backup.");
 		} else {
-			if (App.include_files && custom_path.text.strip().length > 0){ detail += _("Custom path") + ": " + custom_path.text.strip() + "\n"; }
+			if (custom_backup_requested()){ detail += _("Custom path") + ": " + custom_path.text.strip() + "\n"; }
 			detail += "\n" + _("Required backup size is not estimated. Ensure sufficient space for new archives and retained generations.");
 		}
 		return gtk_messagebox_yes_no(summary, detail, window, true) == Gtk.ResponseType.YES;
@@ -776,7 +798,7 @@ public class SettingsBox : Gtk.Box {
 		if (!App.include_icons){ cmd += " --skip-icons"; }
 
 		if (!App.include_themes){ cmd += " --skip-themes"; }
-		if (!App.include_files || !App.category_available("files") || (App.mode == Mode.BACKUP && custom_path.text.strip().length == 0)){ cmd += " --skip-files"; }
+		if (!App.category_available("files") || (App.mode == Mode.BACKUP ? !custom_backup_requested() : !App.include_files)){ cmd += " --skip-files"; }
 		else if (App.mode == Mode.BACKUP){ cmd += " --add " + Shell.quote(custom_path.text.strip()); }
 
 		if (App.include_packages){

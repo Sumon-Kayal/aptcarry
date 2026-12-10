@@ -136,7 +136,7 @@ public class GeneralBox : Gtk.Box {
 
 		entry.changed.connect(() => {
 			App.basepath = entry.text;
-			window.refresh_workspace();
+			window.queue_workspace_refresh();
 		});
 		
 		entry.icon_release.connect((p0, p1) => {
