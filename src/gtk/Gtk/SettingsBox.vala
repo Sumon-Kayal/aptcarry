@@ -36,6 +36,8 @@ using TeeJee.GtkHelper;
 public class SettingsBox : Gtk.Box {
 
 	private Gtk.Box vbox_main;
+	private Gtk.ScrolledWindow options_scroll;
+	private Gtk.Box actions_footer;
 
 	protected Button btn_restore;
 	protected Button btn_backup;
@@ -62,17 +64,23 @@ public class SettingsBox : Gtk.Box {
 
 	public void init_ui() {
 	
+		orientation = Orientation.VERTICAL;
+		hexpand = true;
+		vexpand = true;
 		vbox_main = new Gtk.Box (Orientation.VERTICAL, 6);
 		vbox_main.margin = 12;
-		//vbox_main.margin_right = 24;
-		this.add(vbox_main);
+		pack_start(vbox_main, true, true, 0);
 
 		var hbox = new Gtk.Box(Orientation.HORIZONTAL, 6);
-		//hbox.margin_left = 6;
-		var scroll = new Gtk.ScrolledWindow(null, null);
-		scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC);
-		scroll.add(hbox);
-		vbox_main.pack_start(scroll, true, true, 0);
+		hbox.hexpand = true;
+		options_scroll = new Gtk.ScrolledWindow(null, null);
+		options_scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC);
+		options_scroll.hexpand = true;
+		options_scroll.vexpand = true;
+		options_scroll.add(hbox);
+		// Only the options viewport receives surplus vertical space.
+		// The review footer is always outside the scrolling area.
+		vbox_main.pack_start(options_scroll, true, true, 0);
 
 		init_options(hbox);
 
@@ -84,7 +92,8 @@ public class SettingsBox : Gtk.Box {
 	private void init_options(Gtk.Box box) {
 
 		var vbox = new Gtk.Box(Orientation.VERTICAL, 6);
-		box.add(vbox);
+		vbox.valign = Align.START;
+		box.pack_start(vbox, true, true, 0);
 		
 		var label = new Gtk.Label(format_text(_("Backup/Restore Items"), true, false, true));
 		label.set_use_markup(true);
@@ -92,8 +101,8 @@ public class SettingsBox : Gtk.Box {
 		//label.margin = 12;
 		vbox.add(label);
 
-		var vbox2 = new Gtk.Box(Orientation.VERTICAL, 12);
-		vbox2.margin = 12;
+		var vbox2 = new Gtk.Box(Orientation.VERTICAL, 6);
+		vbox2.margin = 6;
 		vbox.add(vbox2);
 
 		add_options_for_items(vbox2);
@@ -101,19 +110,19 @@ public class SettingsBox : Gtk.Box {
 		// ---------------------
 		
 		var separator = new Gtk.Separator(Gtk.Orientation.VERTICAL);
-		separator.margin = 16;
-		//separator.margin_right = 24;
-		box.add(separator);
+		separator.margin = 8;
+		box.pack_start(separator, false, false, 0);
 
 		// ---------------------
 
 		var vbox3 = new Gtk.Box(Orientation.VERTICAL, 6);
-		box.add(vbox3);
+		vbox3.valign = Align.START;
+		box.pack_start(vbox3, true, true, 0);
 
 		label = new Gtk.Label(format_text(_("Settings"), true, false, true));
 		label.set_use_markup(true);
 		label.halign = Align.START;
-		label.margin_bottom = 12;
+		label.margin_bottom = 6;
 		vbox3.add(label);
 
 		//var vbox4 = new Gtk.Box(Orientation.VERTICAL, 6);
@@ -454,6 +463,26 @@ public class SettingsBox : Gtk.Box {
 	}
 
 
+	// Guard the shared layout against a competing expanding spacer.
+	private bool smoke_test_layout(){
+		bool expand, fill;
+		uint padding;
+		Gtk.PackType pack_type;
+		vbox_main.query_child_packing(options_scroll, out expand, out fill, out padding, out pack_type);
+		bool ok = expand && fill && pack_type == Gtk.PackType.START &&
+			options_scroll.vexpand && options_scroll.hexpand;
+		vbox_main.query_child_packing(actions_footer, out expand, out fill, out padding, out pack_type);
+		ok = ok && !expand && !actions_footer.vexpand && pack_type == Gtk.PackType.END &&
+			vbox_main.get_children().length() == 2;
+		query_child_packing(vbox_main, out expand, out fill, out padding, out pack_type);
+		ok = ok && expand && fill && orientation == Orientation.VERTICAL;
+		Gtk.PolicyType horizontal, vertical;
+		options_scroll.get_policy(out horizontal, out vertical);
+		ok = ok && horizontal == Gtk.PolicyType.AUTOMATIC && vertical == Gtk.PolicyType.AUTOMATIC;
+		stdout.printf("GUI shared backup/restore layout smoke: %s\n", ok ? "OK" : "FAILED");
+		return ok;
+	}
+
 	// Called only by the existing display smoke-test mode.
 	public bool smoke_test_profiles(){
 		profiles.active_id = "personal";
@@ -477,7 +506,7 @@ public class SettingsBox : Gtk.Box {
 			custom_path.text = "";
 			custom = custom && get_cmd_options().contains(" --skip-files") && App.include_files == restore_selection;
 		}
-		return personal && software && desktop && complete && custom;
+		return smoke_test_layout() && personal && software && desktop && complete && custom;
 	}
 
 	private void add_options_packages(Gtk.Box vbox){
@@ -488,8 +517,8 @@ public class SettingsBox : Gtk.Box {
 		//label.margin = 12;
 		vbox.add(label);
 
-		var vbox2 = new Gtk.Box(Orientation.VERTICAL, 12);
-		vbox2.margin = 12;
+		var vbox2 = new Gtk.Box(Orientation.VERTICAL, 6);
+		vbox2.margin = 6;
 		vbox.add(vbox2);
 
 		add_option_include_pkg_foreign(vbox2);
@@ -558,8 +587,8 @@ public class SettingsBox : Gtk.Box {
 		//label.margin = 12;
 		vbox.add(label);
 
-		var vbox2 = new Gtk.Box(Orientation.VERTICAL, 12);
-		vbox2.margin = 12;
+		var vbox2 = new Gtk.Box(Orientation.VERTICAL, 6);
+		vbox2.margin = 6;
 		vbox.add(vbox2);
 
 		add_option_exclude_home_encrypted(vbox2);
@@ -607,18 +636,15 @@ public class SettingsBox : Gtk.Box {
 	
 	private void init_actions() {
 
-		var expander = new Gtk.Label("");
-		expander.vexpand = true;
-		vbox_main.add(expander);
-		
-		var hbox = new Gtk.Box(Gtk.Orientation.HORIZONTAL, 6);
-		vbox_main.add(hbox);
+		actions_footer = new Gtk.Box(Gtk.Orientation.HORIZONTAL, 6);
+		actions_footer.vexpand = false;
+		vbox_main.pack_end(actions_footer, false, false, 0);
 
 		var bbox = new Gtk.ButtonBox(Gtk.Orientation.HORIZONTAL);
 		bbox.set_layout(Gtk.ButtonBoxStyle.CENTER);
 		bbox.set_homogeneous(false);
 		bbox.hexpand = true;
-		hbox.add(bbox);
+		actions_footer.add(bbox);
 
 		//btn_backup
 		btn_backup = new Gtk.Button.with_label(_("Review Backup"));
