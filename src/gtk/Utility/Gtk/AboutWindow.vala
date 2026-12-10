@@ -133,16 +133,6 @@ public class AboutWindow : Gtk.Window {
 		}
 	}
 
-	private string[] _donations;
-	public string[] donations{
-		get{
-			return _donations;
-		}
-		set{
-			_donations = value;
-		}
-	}
-
 	private string _license = "";
 	public string license{
 		get{
@@ -519,13 +509,6 @@ public class AboutWindow : Gtk.Window {
 			add_line("\n");
 		}
 
-		if (donations.length > 0){
-			add_header(_("Donations"));
-			foreach(string name in donations){
-				add_line("%s\n".printf(name));
-			}
-			add_line("\n");
-		}
 
 		if (vbox_lines.get_children().length() == 0){
 			btn_credits.visible = false;
