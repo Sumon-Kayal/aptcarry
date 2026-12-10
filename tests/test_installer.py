@@ -18,7 +18,7 @@ class InstallerTargetTests(unittest.TestCase):
             'ID=linuxmint\nID_LIKE=debian\nVERSION_ID=7\n': "trixie",
             "ID=arch\n": "arch",
             "ID=endeavouros\nID_LIKE=arch\n": "arch",
-            "ID=fedora\nVERSION_ID=44\n": "fedora",
+            "ID=fedora\nVERSION_ID=45\n": "fedora",
         }
         for metadata, expected in cases.items():
             with self.subTest(metadata=metadata), tempfile.TemporaryDirectory() as directory:
@@ -29,7 +29,7 @@ class InstallerTargetTests(unittest.TestCase):
                 self.assertEqual(result.stdout.strip(), expected)
 
     def test_reject_unmatched_linux_targets(self):
-        for metadata in ("ID=fedora\nVERSION_ID=43\n", "ID=debian\nVERSION_ID=12\n",
+        for metadata in ("ID=fedora\nVERSION_ID=44\n", "ID=debian\nVERSION_ID=12\n",
                          "ID=opensuse\nID_LIKE=suse\n", "ID=rocky\nID_LIKE=rhel\n"):
             with self.subTest(metadata=metadata), tempfile.TemporaryDirectory() as directory:
                 fixture = Path(directory) / "os-release"
