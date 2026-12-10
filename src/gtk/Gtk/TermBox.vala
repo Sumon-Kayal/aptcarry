@@ -268,7 +268,7 @@ public class TermBox : Gtk.Box {
 			Timeout.add(350, ()=>{
 				if (pending_status_path != status_path){ return false; }
 				string value = file_read(status_path).strip();
-				int code;
+				int code = -1;
 				if (value.length > 0 && int.try_parse(value, out code)){
 					last_status = code;
 				} else {
