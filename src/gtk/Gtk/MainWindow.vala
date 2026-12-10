@@ -37,7 +37,23 @@ public class MainWindow : Window {
 	
 	private Box vbox_main;
 	private Gtk.Paned pane;
-	private Gtk.StackSidebar sidebar;
+	private Gtk.Box sidebar;
+	private Gtk.ListBox navigation;
+	private Gtk.SearchEntry nav_search;
+	private Gtk.Box overview_page;
+	private Gtk.Box history_page;
+	private Gtk.Box progress_page;
+	private Gtk.Label storage_label;
+	private Gtk.Label operation_label;
+	private Gtk.Label status_label;
+	private Gtk.ProgressBar progress_bar;
+	private Gtk.TextView history_view;
+	private Gtk.TextView generations_view;
+	private Gtk.ComboBoxText log_filter;
+	private Gtk.SearchEntry log_search;
+	private bool operation_active = false;
+	private string operation_title = "";
+	private string history_text = "";
 	private Gtk.Stack stack;
 	
 	private string current_child;
@@ -69,7 +85,7 @@ public class MainWindow : Window {
 	private Gtk.Box logs_page;
 	private Gtk.TextView logs_view;
 	
-	private string pages = "general installer all repos cache packages users groups home mounts dconf cron icons themes fonts files scripts console logs";
+	private string pages = "overview general all history progress installer repos cache packages users groups home mounts dconf cron icons themes fonts files scripts console logs";
 
 	public signal void mode_changed();
 
@@ -92,12 +108,26 @@ public class MainWindow : Window {
 		//vbox_main
 		vbox_main = new Gtk.Box(Orientation.VERTICAL, 6);
 		//vbox_main.margin = 6;
-		vbox_main.set_size_request(window_width, window_height);
+		window_width = int.max(760, App.load_param_int(ConfigParam.WINDOW_WIDTH, 960));
+		window_height = int.max(540, App.load_param_int(ConfigParam.WINDOW_HEIGHT, 720));
+		set_default_size(window_width, window_height);
+		delete_event.connect(()=>{
+			int w, h; get_size(out w, out h);
+			App.save_param(ConfigParam.WINDOW_WIDTH, w.to_string());
+			App.save_param(ConfigParam.WINDOW_HEIGHT, h.to_string());
+			return false;
+		});
 		this.add(vbox_main);
 
 		check_aptcarry_version();
 
 		init_ui();
+		key_press_event.connect((event)=>{
+			if ((event.state & Gdk.ModifierType.CONTROL_MASK) == 0){ return false; }
+			if (event.keyval == Gdk.Key.f && !operation_active){ nav_search.grab_focus(); return true; }
+			if (event.keyval == Gdk.Key.l){ show_page("logs"); return true; }
+			return false;
+		});
 
 		// events -----------------------------
 
@@ -206,16 +236,49 @@ public class MainWindow : Window {
 
 	private void init_ui(){
 
+		var toolbar = new Gtk.Box(Orientation.HORIZONTAL, 6);
+		toolbar.margin = 8;
+		var icon_image = new Gtk.Image.from_pixbuf(get_app_icon(32));
+		toolbar.pack_start(icon_image, false, false, 0);
+		var brand = new Gtk.Label("<b>AptCarry</b>");
+		brand.use_markup = true;
+		toolbar.pack_start(brand, false, false, 0);
+		var toolbar_space = new Gtk.Label("");
+		toolbar.pack_start(toolbar_space, true, true, 0);
+		var progress_button = new Gtk.Button.with_label(_("Progress"));
+		progress_button.clicked.connect(()=>{ show_page("progress"); });
+		toolbar.pack_start(progress_button, false, false, 0);
+		var terminal_button = new Gtk.Button.with_label(_("Terminal"));
+		terminal_button.clicked.connect(()=>{ show_page("console"); });
+		toolbar.pack_start(terminal_button, false, false, 0);
+		var log_button = new Gtk.Button.with_label(_("Logs"));
+		log_button.clicked.connect(()=>{ show_page("logs"); });
+		toolbar.pack_start(log_button, false, false, 0);
+		vbox_main.pack_start(toolbar, false, false, 0);
 		pane = new Gtk.Paned(Gtk.Orientation.HORIZONTAL);
 		//pane.margin = 6;
 		vbox_main.add(pane);
 
-		sidebar = new Gtk.StackSidebar();
-		sidebar.set_size_request(120,-1);
-		sidebar.expand = true;
-		pane.pack1(sidebar, false, false); //resize, shrink
-
-		sidebar.button_release_event.connect(sidebar_button_release);
+		sidebar = new Gtk.Box(Orientation.VERTICAL, 6);
+		sidebar.set_size_request(185,-1);
+		nav_search = new Gtk.SearchEntry();
+		nav_search.placeholder_text = _("Find a category");
+		nav_search.margin = 6;
+		sidebar.pack_start(nav_search, false, false, 0);
+		navigation = new Gtk.ListBox();
+		navigation.selection_mode = Gtk.SelectionMode.SINGLE;
+		var nav_scroll = new Gtk.ScrolledWindow(null, null);
+		nav_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC);
+		nav_scroll.add(navigation);
+		sidebar.pack_start(nav_scroll, true, true, 0);
+		pane.pack1(sidebar, false, false);
+		navigation.set_filter_func((row)=>{
+			return nav_search.text.strip().length == 0 ||
+				page_title(row.name).casefold().contains(nav_search.text.casefold()) ||
+				row.name.contains(nav_search.text.down());
+		});
+		nav_search.search_changed.connect(()=>{ navigation.invalidate_filter(); });
+		navigation.row_activated.connect((row)=>{ show_page(row.name); });
 
 		stack = new Gtk.Stack();
 		stack.set_transition_duration(100);
@@ -225,7 +288,12 @@ public class MainWindow : Window {
 
 		pane.wide_handle = false;
 		
-		sidebar.set_stack(stack);
+		stack.notify["visible-child-name"].connect(()=>{
+			foreach (var child in navigation.get_children()){
+				var row = child as Gtk.ListBoxRow;
+				if (row != null && row.name == stack.visible_child_name){ navigation.select_row(row); break; }
+			}
+		});
 
 		// init classes ---------------------------------
 		
@@ -267,6 +335,235 @@ public class MainWindow : Window {
 		term.expand = true;
 
 		init_logs_page();
+		init_workspace();
+		status_label = new Gtk.Label(_("Ready") + " — " + AppVersion);
+		status_label.xalign = 0;
+		status_label.margin = 8;
+		vbox_main.pack_end(status_label, false, false, 0);
+	}
+
+	private string page_title(string name){
+		switch (name){
+		case "overview": return _("Overview");
+		case "all": return App.mode == Mode.RESTORE ? _("Restore") : _("Backup");
+		case "history": return _("History");
+		case "progress": return _("Progress");
+		case "general": return _("Preferences");
+		case "installer": return _("Installer");
+		case "repos": return _("Repositories");
+		case "cache": return _("Package cache");
+		case "packages": return _("Packages");
+		case "users": return _("Users");
+		case "groups": return _("Groups");
+		case "home": return _("Home files");
+		case "mounts": return _("Mount entries");
+		case "dconf": return _("Dconf settings");
+		case "cron": return _("Cron jobs");
+		case "icons": return _("Icons");
+		case "themes": return _("Themes");
+		case "fonts": return _("Fonts");
+		case "files": return _("Custom files");
+		case "scripts": return _("Scripts");
+		case "console": return _("Terminal");
+		case "logs": return _("Logs");
+		default: return name;
+		}
+	}
+
+	private string page_group(string name){
+		if (name == "overview" || name == "all" || name == "history" || name == "progress"){ return _("Workspace"); }
+		if (name == "general" || name == "console" || name == "logs"){ return _("Tools"); }
+		return _("Categories");
+	}
+
+	private void rebuild_navigation(){
+		foreach (var child in navigation.get_children()){ navigation.remove(child); }
+		foreach (string name in new string[] {"overview","all","history","progress","repos","cache","packages","users","groups","home","mounts","dconf","cron","icons","themes","fonts","files","scripts","installer","general","console","logs"}){
+			if (stack.get_child_by_name(name) == null){ continue; }
+			var row = new Gtk.ListBoxRow();
+			row.name = name;
+			var label = new Gtk.Label(page_title(name));
+			label.xalign = 0;
+			label.margin = 8;
+			row.add(label);
+			navigation.add(row);
+		}
+		navigation.set_header_func((row, before)=>{
+			if (before == null || page_group(row.name) != page_group(before.name)){
+				var heading = new Gtk.Label(page_group(row.name));
+				heading.xalign = 0;
+				heading.margin = 6;
+				heading.get_style_context().add_class("dim-label");
+				row.set_header(heading);
+				heading.show();
+			} else { row.set_header(null); }
+		});
+		navigation.show_all();
+		foreach (var child in navigation.get_children()){
+			var row = child as Gtk.ListBoxRow;
+			if (row != null && row.name == stack.visible_child_name){ navigation.select_row(row); break; }
+		}
+	}
+
+	private void show_page(string name){
+		if (operation_active && name != "progress" && name != "console" && name != "logs"){ return; }
+		if (stack.get_child_by_name(name) == null){ return; }
+		stack.visible_child_name = name;
+		load_selected_page();
+	}
+
+	private Gtk.Label section_title(string text){
+		var label = new Gtk.Label("");
+		label.set_markup("<span size='x-large' weight='bold'>" + Markup.escape_text(text) + "</span>");
+		label.xalign = 0;
+		return label;
+	}
+
+	private Gtk.Box workspace_box(){
+		var box = new Gtk.Box(Orientation.VERTICAL, 12);
+		box.margin = 20;
+		return box;
+	}
+
+	private void start_workflow(bool restoring){
+		if (operation_active){ return; }
+		box_general.select_operation(restoring);
+		if (!check_backup_folder()){ return; }
+		show_page("all");
+	}
+
+	private void init_workspace(){
+		overview_page = workspace_box();
+		overview_page.pack_start(section_title(_("System overview")), false, false, 0);
+		var host = new Gtk.Label(App.distro.dist_full_name + " — " + App.distro.dist_type_name);
+		host.xalign = 0;
+		host.wrap = true;
+		overview_page.pack_start(host, false, false, 0);
+		var backend = new Gtk.Label(App.distro.has_package_backend() ? _("Package backend") + ": " + App.distro.package_manager : _("Non-package migration only"));
+		backend.xalign = 0;
+		overview_page.pack_start(backend, false, false, 0);
+		var actions = new Gtk.Box(Orientation.HORIZONTAL, 12);
+		var backup = new Gtk.Button.with_label(_("Create backup"));
+		backup.get_style_context().add_class("suggested-action");
+		backup.clicked.connect(()=>{ start_workflow(false); });
+		actions.pack_start(backup, true, true, 0);
+		var restore = new Gtk.Button.with_label(_("Restore backup"));
+		restore.clicked.connect(()=>{ start_workflow(true); });
+		actions.pack_start(restore, true, true, 0);
+		overview_page.pack_start(actions, false, false, 0);
+		var storage = new Gtk.Frame(_("Backup location"));
+		storage_label = new Gtk.Label("");
+		storage_label.margin = 12;
+		storage_label.wrap = true;
+		storage_label.xalign = 0;
+		storage.add(storage_label);
+		overview_page.pack_start(storage, false, false, 0);
+		var location = new Gtk.Button.with_label(_("Choose location and preferences"));
+		location.clicked.connect(()=>{ show_page("general"); });
+		overview_page.pack_start(location, false, false, 0);
+		var recent = new Gtk.Button.with_label(_("View operation history"));
+		recent.clicked.connect(()=>{ show_page("history"); });
+		overview_page.pack_start(recent, false, false, 0);
+
+		history_page = workspace_box();
+		history_page.pack_start(section_title(_("History")), false, false, 0);
+		var note = new Gtk.Label(_("Recent GUI operation results on this computer (not a verification of archive contents)."));
+		note.wrap = true; note.xalign = 0;
+		history_page.pack_start(note, false, false, 0);
+		history_view = new Gtk.TextView();
+		history_view.editable = false; history_view.wrap_mode = Gtk.WrapMode.WORD_CHAR;
+		var hs = new Gtk.ScrolledWindow(null,null); hs.add(history_view);
+		history_page.pack_start(hs, true, true, 0);
+		history_page.pack_start(new Gtk.Label(_("Home generations at selected location (read-only)")), false, false, 0);
+		generations_view = new Gtk.TextView();
+		generations_view.editable = false; generations_view.wrap_mode = Gtk.WrapMode.WORD_CHAR;
+		var gs = new Gtk.ScrolledWindow(null,null); gs.add(generations_view);
+		history_page.pack_start(gs, true, true, 0);
+		var refresh = new Gtk.Button.with_label(_("Refresh history and storage"));
+		refresh.clicked.connect(refresh_workspace);
+		history_page.pack_start(refresh, false, false, 0);
+		history_text = App.load_param(ConfigParam.UI_HISTORY, "");
+
+		progress_page = workspace_box();
+		progress_page.pack_start(section_title(_("Operation progress")), false, false, 0);
+		operation_label = new Gtk.Label(_("No operation in progress"));
+		operation_label.xalign = 0; operation_label.wrap = true;
+		progress_page.pack_start(operation_label, false, false, 0);
+		progress_bar = new Gtk.ProgressBar();
+		progress_page.pack_start(progress_bar, false, false, 0);
+		var progress_note = new Gtk.Label(_("Progress is indeterminate until the command returns. Use the terminal for live output, prompts and authorization."));
+		progress_note.xalign = 0; progress_note.wrap = true;
+		progress_page.pack_start(progress_note, false, false, 0);
+		var terminal = new Gtk.Button.with_label(_("Open terminal"));
+		terminal.clicked.connect(()=>{ show_page("console"); });
+		progress_page.pack_start(terminal, false, false, 0);
+		var logs = new Gtk.Button.with_label(_("View detailed logs"));
+		logs.clicked.connect(()=>{ show_page("logs"); });
+		progress_page.pack_start(logs, false, false, 0);
+		refresh_workspace();
+	}
+
+	public string storage_summary(){
+		if (App.basepath.strip().length == 0 || !dir_exists(App.basepath)){ return _("Select an existing backup directory."); }
+		try{
+			var info = File.new_for_path(App.basepath).query_filesystem_info("filesystem::size,filesystem::free,filesystem::type", null);
+			return App.basepath + "\n" + _("Free") + ": " + GLib.format_size(info.get_attribute_uint64("filesystem::free")) +
+				" / " + GLib.format_size(info.get_attribute_uint64("filesystem::size")) + " — " +
+				(info.get_attribute_string("filesystem::type") ?? _("unknown filesystem"));
+		} catch (Error e){ return App.basepath + "\n" + _("Storage information unavailable"); }
+	}
+
+	public void refresh_workspace(){
+		if (storage_label == null || history_view == null || generations_view == null){ return; }
+		storage_label.set_text(storage_summary());
+		history_view.buffer.set_text(history_text.strip().length > 0 ? history_text : _("No recorded GUI operations."));
+		var result = new StringBuilder();
+		if (App.basepath.length > 0 && dir_exists(path_combine(App.basepath, "home"))){
+			try{
+				var home = File.new_for_path(path_combine(App.basepath, "home"));
+				var children = home.enumerate_children("standard::name,standard::type", FileQueryInfoFlags.NOFOLLOW_SYMLINKS);
+				FileInfo? child;
+				int count = 0;
+				while ((child = children.next_file()) != null && count < 100){
+					if (child.get_file_type() != FileType.DIRECTORY){ continue; }
+					string name = child.get_name();
+					if (name == "files" || name.has_prefix(".home-generation-")){
+						result.append((name == "files" ? _("Active") : _("Retained or incomplete")) + ": " + name + "\n");
+						count++;
+					}
+				}
+				children.close();
+			} catch (Error e){ result.append(_("Could not enumerate generations.")); }
+		}
+		generations_view.buffer.set_text(result.len > 0 ? result.str : _("No visible home generations at this location."));
+	}
+
+	private void start_operation_display(){
+		operation_active = true;
+		operation_title = (App.mode == Mode.RESTORE ? _("Restore") : _("Backup")) + " — " + page_title(current_child);
+		operation_label.set_text(operation_title + "\n" + _("Running; waiting for command completion"));
+		status_label.set_text(_("Operation running"));
+		progress_bar.set_fraction(0);
+		Timeout.add(150, ()=>{
+			if (!operation_active){ return false; }
+			progress_bar.pulse();
+			return true;
+		});
+	}
+
+	private void finish_operation_display(int status){
+		operation_active = false;
+		string outcome = status == 0 ? _("Command completed successfully") : (status < 0 ? _("Completion status unknown") : _("Command returned failure") + " (" + status.to_string() + ")");
+		progress_bar.set_fraction(status == 0 ? 1 : 0);
+		operation_label.set_text(operation_title + "\n" + outcome);
+		status_label.set_text(outcome);
+		string row = new DateTime.now_local().format("%Y-%m-%d %H:%M") + " — " + operation_title + " — " + outcome;
+		var entries = history_text.split("\n");
+		var updated = new StringBuilder(row + "\n");
+		for (int n = 0; n < entries.length && n < 49; n++){ if (entries[n].length > 0){ updated.append(entries[n] + "\n"); } }
+		history_text = updated.str;
+		App.save_param(ConfigParam.UI_HISTORY, history_text);
+		refresh_workspace();
 	}
 
 	private void init_logs_page(){
@@ -296,6 +593,20 @@ public class MainWindow : Window {
 		save_button.clicked.connect(save_displayed_logs);
 		buttons.pack_start(save_button, false, false, 0);
 		logs_page.pack_start(buttons, false, false, 0);
+		var filters = new Gtk.Box(Orientation.HORIZONTAL, 6);
+		log_filter = new Gtk.ComboBoxText();
+		log_filter.append("all", _("All output"));
+		log_filter.append("info", _("Info"));
+		log_filter.append("warning", _("Warnings"));
+		log_filter.append("error", _("Errors"));
+		log_filter.active_id = "all";
+		log_search = new Gtk.SearchEntry();
+		log_search.placeholder_text = _("Search logs");
+		filters.pack_start(log_filter, false, false, 0);
+		filters.pack_start(log_search, true, true, 0);
+		logs_page.pack_start(filters, false, false, 0);
+		log_filter.changed.connect(refresh_logs);
+		log_search.search_changed.connect(refresh_logs);
 
 		logs_view = new Gtk.TextView();
 		logs_view.editable = false;
@@ -340,18 +651,27 @@ public class MainWindow : Window {
 	private void refresh_logs(){
 		try {
 			string output = term.read_session_log();
-			logs_view.buffer.set_text(output.strip().length > 0 ? output : _("No terminal output yet."));
+			var filtered = new StringBuilder();
+			string severity = log_filter.active_id ?? "all";
+			foreach (string line in output.split("\n")){
+				string lower = line.casefold();
+				if (severity != "all" && !lower.contains(severity)){ continue; }
+				if (log_search.text.length > 0 && !lower.contains(log_search.text.casefold())){ continue; }
+				filtered.append(line + "\n");
+			}
+			string result = filtered.str;
+			logs_view.buffer.set_text(result.strip().length > 0 ? result : _("No matching terminal output."));
 		}
 		catch (Error e){
 			logs_view.buffer.set_text(_("Could not read session logs") + ": " + e.message);
 		}
 	}
 
-	private bool sidebar_button_release(Gdk.EventButton event){
+	private bool load_selected_page(){
 
 		log_debug("MainWindow: sidebar_button_release(): %s".printf(stack.visible_child_name));
 
-		if (stack.visible_child_name == "logs"){ return false; }
+		if (stack.visible_child_name == "overview" || stack.visible_child_name == "history" || stack.visible_child_name == "progress" || stack.visible_child_name == "general" || stack.visible_child_name == "logs" || stack.visible_child_name == "console"){ refresh_workspace(); return false; }
 
 		if (App.basepath.length == 0){
 			
@@ -474,7 +794,7 @@ public class MainWindow : Window {
 				if (page_name.strip().length > 0){ remove_page(page_name); }
 			}
 
-			foreach(string page_name in "general all console logs".split(" ")){
+			foreach(string page_name in "overview all history progress general console logs".split(" ")){
 
 				if (page_name.strip().length == 0){ continue; }
 				
@@ -490,7 +810,7 @@ public class MainWindow : Window {
 				if (page_name.strip().length > 0){ remove_page(page_name); }
 			}
 
-			string active_pages = "general all installer repos cache packages users groups home mounts dconf cron icons themes fonts console logs";
+			string active_pages = "overview all history progress general installer repos cache packages users groups home mounts dconf cron icons themes fonts console logs";
 
 			if (!App.redist){
 				active_pages = active_pages.replace("installer","");
@@ -515,7 +835,7 @@ public class MainWindow : Window {
 				if (page_name.strip().length > 0){ remove_page(page_name); }
 			}
 
-			string active_pages = "general all installer repos cache packages users groups home mounts dconf cron icons themes fonts files scripts console logs";
+			string active_pages = "overview all history progress general installer repos cache packages users groups home mounts dconf cron icons themes fonts files scripts console logs";
 
 			if (!App.redist){
 				active_pages = active_pages.replace("installer","");
@@ -533,6 +853,7 @@ public class MainWindow : Window {
 			
 			break;
 		}
+		rebuild_navigation();
 	}
 
 	// Exercise sidebar construction without starting privileged operations.
@@ -541,7 +862,7 @@ public class MainWindow : Window {
 		App.guimode = GUIMode.EXPERT;
 		guimode_changed();
 		bool ok = true;
-		foreach (string page in new string[] {"general", "all", "repos", "cache", "packages", "users", "groups", "home", "mounts", "dconf", "cron", "icons", "themes", "fonts", "files", "scripts", "console", "logs"}){
+		foreach (string page in new string[] {"overview", "history", "progress", "general", "all", "repos", "cache", "packages", "users", "groups", "home", "mounts", "dconf", "cron", "icons", "themes", "fonts", "files", "scripts", "console", "logs"}){
 			bool expected = App.category_available(page);
 			if (App.redist && (page == "cache" || page == "users" || page == "groups")){ expected = false; }
 			if ((stack.get_child_by_name(page) != null) != expected){
@@ -559,8 +880,11 @@ public class MainWindow : Window {
 		if (!App.category_available(page_name)){ return; }
 		
 		switch(page_name){
+		case "overview": stack.add_titled(overview_page, "overview", _("Overview")); break;
+		case "history": stack.add_titled(history_page, "history", _("History")); break;
+		case "progress": stack.add_titled(progress_page, "progress", _("Progress")); break;
 		case "general":
-			stack.add_titled(box_general, "general", _("General"));
+			stack.add_titled(box_general, "general", _("Preferences"));
 			break;
 		case "installer":
 			stack.add_titled(box_inst, "installer", _("Installer"));
@@ -725,7 +1049,7 @@ public class MainWindow : Window {
 			stack.visible_child_name = "console";
 		}
 		
-		if (term.has_running_process){
+		if (operation_active || term.has_running_process){
 			
 			string txt = _("Terminal Busy");
 			string msg = _("A process is running in terminal. Please wait for it to complete.");
@@ -736,13 +1060,17 @@ public class MainWindow : Window {
 
 		sidebar.sensitive = false;
 
-		term.feed_command(cmd, true, true);
-
+		start_operation_display();
+		if (current_child == "all"){ stack.visible_child_name = "progress"; }
 		term.child_exited.connect(on_term_child_exit);
+		term.feed_command(cmd, true, true);
 	}
 
 	public void on_term_child_exit(){
 
+		if (!operation_active){ return; }
+		int operation_status = get_status();
+		finish_operation_display(operation_status);
 		sidebar.sensitive = true;
 		
 		if (App.mode == Mode.RESTORE){
@@ -766,8 +1094,8 @@ public class MainWindow : Window {
 				refresh = true;
 			}
 
-			bool success = (get_status() == 0);
-			box.finish_action(show_action_result_on_exit, success, refresh_on_exit);
+			bool success = (operation_status == 0);
+			if (box != null){ box.finish_action(show_action_result_on_exit, success, refresh_on_exit); }
 
 			if (!success){
 				stack.visible_child_name = "console";

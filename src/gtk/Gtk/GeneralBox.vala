@@ -83,6 +83,16 @@ public class GeneralBox : Gtk.Box {
 
 		init_ui_mode_gui_mode();
 
+		var appearance = new Gtk.ComboBoxText();
+		appearance.append("system", _("System theme"));
+		appearance.append("light", _("Light appearance"));
+		appearance.append("dark", _("Dark appearance"));
+		appearance.active_id = App.ui_theme;
+		appearance.changed.connect(()=>{
+			if (appearance.active_id != null){ App.ui_theme = appearance.active_id; App.apply_ui_theme(); }
+		});
+		vbox_main.pack_start(appearance, false, false, 0);
+
 		add_links();
 		
 		show_all();
@@ -123,6 +133,7 @@ public class GeneralBox : Gtk.Box {
 
 		entry.changed.connect(() => {
 			App.basepath = entry.text;
+			window.refresh_workspace();
 		});
 		
 		entry.icon_release.connect((p0, p1) => {
@@ -401,6 +412,11 @@ public class GeneralBox : Gtk.Box {
 		return radio;
 	}
 	
+	public void select_operation(bool restore){
+		if (restore){ opt_restore.active = true; opt_restore_clicked(); }
+		else { opt_backup.active = true; opt_backup_clicked(); }
+	}
+
 	public void opt_backup_clicked(){
 
 		if (!opt_backup.active){ return; }

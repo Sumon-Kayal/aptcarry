@@ -41,6 +41,8 @@ public class TermBox : Gtk.Box {
 	private bool is_running = false;
 
 	private bool bash_initialized = false;
+	private int last_status = -1;
+	private string pending_status_path = "";
 	
 	private Gtk.Window window;
 
@@ -82,6 +84,8 @@ public class TermBox : Gtk.Box {
 			is_running = false;
 			bash_initialized = false;
 			child_pid = 0;
+			if (pending_status_path.length > 0){ FileUtils.unlink(pending_status_path); pending_status_path = ""; }
+			last_status = -1;
 			child_exited();
 			shell_exited();
 		});
@@ -220,24 +224,7 @@ public class TermBox : Gtk.Box {
 		}
 	}
 
-	public int get_status(){
-		if (!is_running){ return -1; }
-		try{
-			string status_file;
-			int fd = FileUtils.open_tmp("aptcarry-status-XXXXXX", out status_file);
-			Posix.close(fd);
-			feed_command("echo $? > " + Shell.quote(status_file));
-			int status = -1;
-			for (int attempt = 0; attempt < 20; attempt++){
-				string result = file_read(status_file).strip();
-				if (result.length > 0){ status = int.parse(result); break; }
-				Thread.usleep(100000);
-			}
-			FileUtils.unlink(status_file);
-			return status;
-		}
-		catch (Error e){ log_error(e.message); return -1; }
-	}
+	public int get_status(){ return last_status; }
 
 	public int get_child_pid() {
 		return child_pid;
@@ -247,6 +234,18 @@ public class TermBox : Gtk.Box {
 		
 		if (!is_running){ return; }
 		string cmd = command;
+		string status_path = "";
+		if (signal_child_exit){
+			last_status = -1;
+			try{
+				int fd = FileUtils.open_tmp("aptcarry-status-XXXXXX", out status_path);
+				Posix.close(fd);
+				pending_status_path = status_path;
+				cmd = command.strip();
+				if (!cmd.has_suffix(";")){ cmd += ";"; }
+				cmd = "{ " + cmd + " }; printf '%s\\n' \"$?\" > " + Shell.quote(status_path);
+			} catch (Error e){ log_error(e.message); child_exited(); return; }
+		}
 
 		if (newline){
 			cmd = "%s\n".printf(cmd);
@@ -265,17 +264,22 @@ public class TermBox : Gtk.Box {
 		#endif
 
 		if (signal_child_exit){
-
-			Timeout.add(1000, ()=>{
-
-				if (!is_running){ return false; }
-				if (!has_running_process){
-					
-					child_exited();
-					return false;
+			int idle = 0;
+			Timeout.add(350, ()=>{
+				if (pending_status_path != status_path){ return false; }
+				string value = file_read(status_path).strip();
+				int code;
+				if (value.length > 0 && int.try_parse(value, out code)){
+					last_status = code;
+				} else {
+					idle = has_running_process ? 0 : idle + 1;
+					if (is_running && idle < 12){ return true; }
+					last_status = -1;
 				}
-				
-				return true;
+				FileUtils.unlink(status_path);
+				pending_status_path = "";
+				child_exited();
+				return false;
 			});
 		}
 	}

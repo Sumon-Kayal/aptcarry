@@ -41,6 +41,9 @@ public class SettingsBox : Gtk.Box {
 	protected Button btn_backup;
 
 	private MainWindow window;
+	private Gtk.Entry selected_users;
+	private Gtk.CheckButton compress_xz;
+	private Gtk.ComboBoxText profiles;
 	
 	// init -------------------------
 	
@@ -60,7 +63,10 @@ public class SettingsBox : Gtk.Box {
 
 		var hbox = new Gtk.Box(Orientation.HORIZONTAL, 6);
 		//hbox.margin_left = 6;
-		vbox_main.add(hbox);
+		var scroll = new Gtk.ScrolledWindow(null, null);
+		scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC);
+		scroll.add(hbox);
+		vbox_main.pack_start(scroll, true, true, 0);
 
 		init_options(hbox);
 
@@ -89,7 +95,7 @@ public class SettingsBox : Gtk.Box {
 		// ---------------------
 		
 		var separator = new Gtk.Separator(Gtk.Orientation.VERTICAL);
-		separator.margin = 48;
+		separator.margin = 16;
 		//separator.margin_right = 24;
 		box.add(separator);
 
@@ -111,11 +117,31 @@ public class SettingsBox : Gtk.Box {
 		if (App.distro.has_package_backend()){ add_options_packages(vbox3); }
 
 		add_options_home(vbox3);
+		selected_users = new Gtk.Entry();
+		selected_users.placeholder_text = _("All users (or comma-separated names)");
+		selected_users.set_tooltip_text(_("Limit home and user migration to the specified login names"));
+		vbox3.pack_start(selected_users, false, false, 0);
+		compress_xz = new Gtk.CheckButton.with_label(_("Use XZ compression for backup"));
+		compress_xz.sensitive = cmd_exists("xz");
+		vbox3.pack_start(compress_xz, false, false, 0);
 	}
 
 	private void add_options_for_items(Gtk.Box vbox){
 
 		string fmt = "%s - <span size=\"small\" style=\"italic\">%s</span>";
+
+		profiles = new Gtk.ComboBoxText();
+		profiles.append("custom", _("Custom selection"));
+		profiles.append("personal", _("Personal data / home"));
+		profiles.append("desktop", _("Desktop migration"));
+		profiles.append("software", _("Software migration"));
+		profiles.append("complete", _("Complete migration"));
+		profiles.active_id = "custom";
+		vbox.pack_start(profiles, false, false, 0);
+		var profile_hint = new Gtk.Label(_("1. Choose a profile   2. Adjust categories   3. Review and run"));
+		profile_hint.wrap = true;
+		profile_hint.xalign = 0;
+		vbox.pack_start(profile_hint, false, false, 0);
 
 		//NOTE: connect to 'clicked' event instead of 'toggled'
 
@@ -280,7 +306,57 @@ public class SettingsBox : Gtk.Box {
 		chk_scripts.clicked.connect(()=>{
 			App.include_scripts = chk_scripts.active;
 		});
-		btn_data_only.clicked.connect(()=>{ chk_scripts.active = false; });
+		btn_data_only.clicked.connect(()=>{ chk_scripts.active = false; profiles.active_id = "custom"; });
+		profiles.changed.connect(()=>{
+			string? profile = profiles.active_id;
+			if (profile == null || profile == "custom"){ return; }
+			bool all = profile == "complete";
+			bool software = profile == "software";
+			bool desktop = profile == "desktop";
+			chk_repo.active = chk_repo.sensitive && (all || software);
+			App.include_repos = chk_repo.active;
+			chk_cache.active = chk_cache.sensitive && (all || software);
+			App.include_cache = chk_cache.active;
+			chk_packages.active = chk_packages.sensitive && (all || software);
+			App.include_packages = chk_packages.active;
+			chk_users.active = chk_users.sensitive && all;
+			App.include_users = chk_users.active;
+			chk_groups.active = chk_groups.sensitive && all;
+			App.include_groups = chk_groups.active;
+			chk_home.active = chk_home.sensitive && (all || desktop || profile == "personal");
+			App.include_home = chk_home.active;
+			chk_mounts.active = chk_mounts.sensitive && all;
+			App.include_mounts = chk_mounts.active;
+			chk_dconf.active = chk_dconf.sensitive && (all || desktop);
+			App.include_dconf = chk_dconf.active;
+			chk_cron.active = chk_cron.sensitive && all;
+			App.include_cron = chk_cron.active;
+			chk_icons.active = chk_icons.sensitive && (all || desktop);
+			App.include_icons = chk_icons.active;
+			chk_themes.active = chk_themes.sensitive && (all || desktop);
+			App.include_themes = chk_themes.active;
+			chk_fonts.active = chk_fonts.sensitive && (all || desktop);
+			App.include_fonts = chk_fonts.active;
+			chk_files.active = chk_files.sensitive && all;
+			App.include_files = chk_files.active;
+			chk_scripts.active = chk_scripts.sensitive && false;
+			App.include_scripts = chk_scripts.active;
+		});
+		chk_repo.clicked.connect(()=>{ profiles.active_id = "custom"; });
+		chk_cache.clicked.connect(()=>{ profiles.active_id = "custom"; });
+		chk_packages.clicked.connect(()=>{ profiles.active_id = "custom"; });
+		chk_users.clicked.connect(()=>{ profiles.active_id = "custom"; });
+		chk_groups.clicked.connect(()=>{ profiles.active_id = "custom"; });
+		chk_home.clicked.connect(()=>{ profiles.active_id = "custom"; });
+		chk_mounts.clicked.connect(()=>{ profiles.active_id = "custom"; });
+		chk_dconf.clicked.connect(()=>{ profiles.active_id = "custom"; });
+		chk_cron.clicked.connect(()=>{ profiles.active_id = "custom"; });
+		chk_icons.clicked.connect(()=>{ profiles.active_id = "custom"; });
+		chk_themes.clicked.connect(()=>{ profiles.active_id = "custom"; });
+		chk_fonts.clicked.connect(()=>{ profiles.active_id = "custom"; });
+		chk_files.clicked.connect(()=>{ profiles.active_id = "custom"; });
+		chk_scripts.clicked.connect(()=>{ profiles.active_id = "custom"; });
+
 
 		// ----------------------------
 
@@ -446,7 +522,8 @@ public class SettingsBox : Gtk.Box {
 		hbox.add(bbox);
 
 		//btn_backup
-		btn_backup = new Gtk.Button.with_label(_("Backup All Items"));
+		btn_backup = new Gtk.Button.with_label(_("Review Backup"));
+		btn_backup.get_style_context().add_class("suggested-action");
 		btn_backup.no_show_all = true;
 		btn_backup.set_size_request(150,-1);
 		bbox.add(btn_backup);
@@ -454,7 +531,8 @@ public class SettingsBox : Gtk.Box {
 		btn_backup.clicked.connect(btn_backup_clicked);
 
 		//btn_restore
-		btn_restore = new Gtk.Button.with_label(_("Restore All Items"));
+		btn_restore = new Gtk.Button.with_label(_("Review Restore"));
+		btn_restore.get_style_context().add_class("suggested-action");
 		btn_restore.no_show_all = true;
 		btn_restore.set_size_request(150,-1);
 		bbox.add(btn_restore);
@@ -507,6 +585,8 @@ public class SettingsBox : Gtk.Box {
 			return;
 		}
 
+		if (!review_selection(false)){ return; }
+
 		// save backup ---------------------
 
 		Timeout.add(100, ()=>{
@@ -528,6 +608,36 @@ public class SettingsBox : Gtk.Box {
 			
 			return false;
 		});
+	}
+
+	private bool review_selection(bool restoring){
+		var selected = new Gee.ArrayList<string>();
+		if (App.include_repos){ selected.add(_("Repositories")); }
+		if (App.include_cache && !App.redist){ selected.add(_("Package cache")); }
+		if (App.include_packages){ selected.add(_("Packages")); }
+		if (App.include_users && !App.redist){ selected.add(_("Users")); }
+		if (App.include_groups && !App.redist){ selected.add(_("Groups")); }
+		if (App.include_home){ selected.add(_("Home files")); }
+		if (App.include_mounts){ selected.add(_("Mount entries")); }
+		if (App.include_dconf){ selected.add(_("Dconf settings")); }
+		if (App.include_cron){ selected.add(_("Cron jobs")); }
+		if (App.include_icons){ selected.add(_("Icons")); }
+		if (App.include_themes){ selected.add(_("Themes")); }
+		if (App.include_fonts){ selected.add(_("Fonts")); }
+		if (App.include_files && restoring){ selected.add(_("Custom files")); }
+		if (App.include_scripts && restoring){ selected.add(_("Scripts")); }
+		if (selected.size == 0){ return false; }
+		string summary = restoring ? _("Review restore") : _("Review backup");
+		string detail = _("Location") + ": " + App.basepath + "\n" + _("Destination host") + ": " + App.distro.dist_full_name + "\n";
+		detail += window.storage_summary() + "\n\n" + _("Selected categories") + ": " + string.joinv(", ", selected.to_array()) + "\n";
+		if (selected_users.text.strip().length > 0){ detail += _("Selected users") + ": " + selected_users.text.strip() + "\n"; }
+		else { detail += _("Users: all applicable accounts") + "\n"; }
+		if (restoring){
+			detail += "\n" + _("Source OS is not verified from the backup. Check package family, account IDs, desktop versions and mount entries. Restore can overwrite existing files. Keep an independent backup.");
+		} else {
+			detail += "\n" + _("Required backup size is not estimated. Ensure sufficient space for new archives and retained generations. Use the Files page to add custom paths.");
+		}
+		return gtk_messagebox_yes_no(summary, detail, window, true) == Gtk.ResponseType.YES;
 	}
 
 	private string get_cmd_options(){
@@ -577,6 +687,8 @@ public class SettingsBox : Gtk.Box {
 			if (App.exclude_home_hidden){ cmd += " --exclude-home-hidden"; }
 		}
 
+		if (selected_users.text.strip().length > 0){ cmd += " --users " + Shell.quote(selected_users.text.strip()); }
+		if (App.mode == Mode.BACKUP && compress_xz.active && compress_xz.sensitive){ cmd += " --xz"; }
 		return cmd;
 	}
 
@@ -608,6 +720,7 @@ public class SettingsBox : Gtk.Box {
 			return;
 		}
 
+		if (!review_selection(true)){ return; }
 		bool allow_scripts = App.include_scripts;
 		if (allow_scripts && gtk_messagebox_yes_no(_("Trust backup scripts?"), _("Only execute inspected scripts. They run with administrative privileges. Continue?"), window, true) != Gtk.ResponseType.YES){ return; }
 

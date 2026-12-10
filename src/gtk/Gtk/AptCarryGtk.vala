@@ -85,6 +85,7 @@ public class AptCarryGtk : GLib.Object {
 	public bool redist = false;
 
 	public MainWindow main_window;
+	public string ui_theme = "system";
 
 	public static int main (string[] args) {
 		
@@ -113,6 +114,7 @@ public class AptCarryGtk : GLib.Object {
 		App = new AptCarryGtk();
 		App.load_settings();
 		App.apply_host_capabilities();
+		App.apply_ui_theme();
 		App.parse_arguments(args);
 		
 		var window = new MainWindow();
@@ -265,7 +267,15 @@ public class AptCarryGtk : GLib.Object {
 	
 	// settings ---------------------------------
 
+	public void apply_ui_theme(){
+		var settings = Gtk.Settings.get_default();
+		if (settings == null){ return; }
+		if (ui_theme == "system"){ settings.reset_property("gtk-application-prefer-dark-theme"); }
+		else { settings.gtk_application_prefer_dark_theme = ui_theme == "dark"; }
+	}
+
 	public void save_settings(){
+		save_param(ConfigParam.UI_THEME, ui_theme);
 
 		save_param(ConfigParam.BASEPATH, basepath);
 
@@ -310,6 +320,7 @@ public class AptCarryGtk : GLib.Object {
 	public void load_settings(){
 
 		basepath = load_param(ConfigParam.BASEPATH, "");
+		ui_theme = load_param(ConfigParam.UI_THEME, "system");
 
 		// Non-Debian package migration is opt-in; inherited backends are experimental.
 		bool default_packages = distro.dist_type == "debian";
@@ -398,6 +409,10 @@ public enum ConfigParam {
 	MODE,
 	GUIMODE,
 	REDIST,
-	MESSAGE_SHOWN
+	MESSAGE_SHOWN,
+	UI_THEME,
+	WINDOW_WIDTH,
+	WINDOW_HEIGHT,
+	UI_HISTORY
 }
 
