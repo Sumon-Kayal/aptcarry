@@ -344,6 +344,8 @@ public class ThemeManager : BackupManager {
 
 		save_exclude_list();
 
+		bool status = true;
+
 		foreach(var theme in themes_sorted) {
 
 			if (exclude_list.contains(theme.name)){ continue; }
@@ -352,7 +354,9 @@ public class ThemeManager : BackupManager {
 			
 			// zip it ------------------------
 				
-			theme.zip(backup_path + "/files", use_xz);
+			if (!theme.zip(backup_path + "/files", use_xz)){
+				status = false;
+			}
 			
 			while (theme.is_running) {
 				sleep(500);
@@ -363,9 +367,14 @@ public class ThemeManager : BackupManager {
 
 		log_msg("");
 
-		log_msg(Messages.BACKUP_OK);
+		if (status){
+			log_msg(Messages.BACKUP_OK);
+		}
+		else{
+			log_error(Messages.BACKUP_ERROR);
+		}
 
-		return false;
+		return status;
 	}
 
 	public void save_index(string backup_path){
