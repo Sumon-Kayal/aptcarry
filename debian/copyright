@@ -37,6 +37,15 @@ Files: src/console/share/aptcarry-repositories.py
  tests/test_repositories.py
  tests/test_backup_regressions.py
  .github/workflows/linux-gui.yml
+ .github/workflows/release-assets.yml
+ scripts/regression-smoke.sh
+ scripts/build-appimage.sh
+ scripts/build-release-source.sh
+ scripts/assemble-release.sh
+ packaging/arch/PKGBUILD
+ packaging/fedora/aptcarry.spec
+ packaging/appimage/*
+ tests/test_installer.py
 Copyright: 2026 AptCarry contributors
 License: GPL-3+
  This file is free software; you can redistribute it and/or modify it
