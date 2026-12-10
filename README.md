@@ -453,15 +453,21 @@ Keep contributions focused, preserve existing attribution, and avoid unnecessary
 
 ## Acknowledgements
 
-AptCarry builds upon the work of:
+AptCarry builds upon **Tony George's original Aptik and Aptik GTK code**, through ReAptik. We are grateful to the following open-source developers and communities for the code and design references that inform AptCarry's development.
 
-- **Tony George** — Original Aptik and Aptik GTK developer.
-- The original Aptik contributors.
-- The ReAptik project.
-- The GTK and Vala development communities.
-- The Debian, Ubuntu, and Linux Mint communities.
+| Project | Authors and community | Contribution to AptCarry's development |
+| --- | --- | --- |
+| [Aptik](https://github.com/teejee2008/aptik) | Tony George and Aptik contributors | Original inherited migration engine, GTK frontend and logging infrastructure |
+| [Timeshift](https://github.com/linuxmint/timeshift) | Tony George, Linux Mint team and contributors | Reference for persistent diagnostics and graphical log viewing |
+| [MintBackup](https://github.com/linuxmint/mintbackup) | Clement Lefebvre, Linux Mint team and contributors | Reference for personal-data backup and safe archive publication |
+| [Restic](https://github.com/restic/restic) | Alexander Neumann and Restic contributors | Reference for failure handling, backup integrity and verification |
+| [Pika Backup](https://gitlab.gnome.org/World/pika-backup) | Sophie Herold, Fina Wilke and Pika Backup contributors | Reference for bounded diagnostics and backup history |
+| [Debark](https://github.com/inferops/debark) | InferOps and Debark contributors | Reference for operation evidence, manifests and planned offline bundles |
+| [APT Offline](https://github.com/rickysarraf/apt-offline) | Ritesh Raj Sarraf and APT Offline contributors | Reference for planned offline APT migration and download verification |
 
-Original project: [teejee2008/aptik](https://github.com/teejee2008/aptik)
+Aptik is the inherited codebase; the other projects are credited for design references and adaptations, including features still planned. This does not imply that their complete implementations are bundled, that their authors contribute directly to AptCarry, or that they endorse this fork. See [UPSTREAM-REFERENCES.md](UPSTREAM-REFERENCES.md) for scope and licensing details.
+
+Thanks also to the ReAptik, GTK, Vala, Debian, Ubuntu and Linux Mint communities.
 
 AptCarry is independently maintained by [Sumon Kayal](https://github.com/Sumon-Kayal).
 
