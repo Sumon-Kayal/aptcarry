@@ -144,11 +144,12 @@ public class AptCarryGtk : GLib.Object {
 
 	// Return the reason a category is unavailable, or an empty string.
 	public string unavailable_reason(string category){
-		if (category == "repos" || category == "packages"){
+		if (category == "repos" && !distro.has_repo_backend()){ return _("Repository migration is unavailable on this host"); }
+		if (category == "packages"){
 			if (!distro.has_package_backend()){ return _("No supported package backend on this Linux host"); }
 		}
 		if (category == "cache" && !distro.has_cache_backend()){ return _("Package cache migration is unavailable on this host"); }
-		if (category == "installer" && (!distro.has_package_backend() || !cmd_exists("aptcarry-gen"))){ return _("Optional installer generator is unavailable"); }
+		if (category == "installer" && (distro.dist_type != "debian" || !distro.has_package_backend() || !cmd_exists("aptcarry-gen"))){ return _("Optional installer generator is unavailable"); }
 		string[] tools = {};
 		switch (category){
 		case "cron": tools = {"crontab", "rsync"}; break;
@@ -322,7 +323,8 @@ public class AptCarryGtk : GLib.Object {
 		include_dconf    = load_param_bool(ConfigParam.INC_DCONF,    true);
 		include_cron     = load_param_bool(ConfigParam.INC_CRON,     true);
 		include_files    = load_param_bool(ConfigParam.INC_FILES,    true);
-		include_scripts  = load_param_bool(ConfigParam.INC_SCRIPTS, false);
+		// Execution consent is per session, never restored from a saved preference.
+		include_scripts = false;
 
 		exclude_pkg_icons   = load_param_bool(ConfigParam.EXC_PKG_ICONS,   false);
 		exclude_pkg_themes  = load_param_bool(ConfigParam.EXC_PKG_THEMES,  false);

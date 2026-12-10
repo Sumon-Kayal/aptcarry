@@ -138,3 +138,58 @@ class NonPackageMigrationTests(unittest.TestCase):
         body = source.split("public bool backup_fonts(){", 1)[1].split("public bool ", 1)[0]
         self.assertIn("bool status = backup_fonts_from_path(system_path);", body)
         self.assertIn("return status;", body)
+
+
+class LinuxGuiCompatibilityTests(unittest.TestCase):
+    def test_family_classifier_matches_in_both_frontends(self):
+        paths = [ROOT / "src/console/Console/LinuxDistro.vala",
+                 ROOT / "src/gtk/Utility/Console/LinuxDistro.vala"]
+        def classifier(path):
+            return path.read_text().split("public static string classify_family", 1)[1].split("public bool has_package_backend", 1)[0].strip()
+        self.assertEqual(classifier(paths[0]), classifier(paths[1]))
+        if shutil.which("valac") is None:
+            self.skipTest("Vala compiler unavailable")
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "family.vala"
+            exe = Path(tmp) / "family"
+            src.write_text("public static string classify_family" + classifier(paths[0]) + """\nint main() {
+    assert(classify_family("linuxmint", "ubuntu debian") == "debian");
+    assert(classify_family("fedora", "debian") == "fedora");
+    assert(classify_family("manjaro", "arch") == "arch");
+    assert(classify_family("rocky", "rhel fedora") == "fedora");
+    assert(classify_family("custom", "arch") == "arch");
+    assert(classify_family("opensuse-tumbleweed", "suse") == "unknown");
+    assert(classify_family("void", "") == "unknown");
+    assert(classify_family("alpine", "") == "unknown");
+    return 0;
+}
+""")
+            subprocess.run(["valac", "-o", str(exe), str(src)], check=True, cwd=tmp,
+                           capture_output=True, text=True)
+            subprocess.run([str(exe)], check=True)
+
+    def test_unsupported_repository_and_cache_backends_are_gated(self):
+        for path in ("src/console/Console/LinuxDistro.vala", "src/gtk/Utility/Console/LinuxDistro.vala"):
+            text = (ROOT / path).read_text()
+            for method in ("has_repo_backend", "has_cache_backend"):
+                body = text.split("public bool " + method + "(){", 1)[1].split("}", 1)[0]
+                self.assertIn('dist_type == "debian" || dist_type == "arch"', body)
+        cli = (ROOT / "src/console/Console/AptCarryConsole.vala").read_text()
+        self.assertIn("!distro.has_repo_backend() && (repo_action", cli)
+        self.assertIn("!distro.has_cache_backend() && (cache_action", cli)
+        self.assertIn("!skip_cache && distro.has_cache_backend()", cli)
+
+    def test_gui_sidebar_and_selections_respect_capabilities(self):
+        window = (ROOT / "src/gtk/Gtk/MainWindow.vala").read_text()
+        app = (ROOT / "src/gtk/Gtk/AptCarryGtk.vala").read_text()
+        options = (ROOT / "src/gtk/Gtk/SettingsBox.vala").read_text()
+        self.assertIn("if (!App.category_available(page_name)){ return; }", window)
+        self.assertIn("App.apply_host_capabilities();", app)
+        self.assertIn('chk_cache.sensitive = !App.redist && App.category_available("cache")', options)
+        self.assertNotIn("chk_scripts.active = (App.mode == Mode.RESTORE)", options)
+        self.assertIn("include_scripts = false;", app.split("public void load_settings(){", 1)[1])
+
+    def test_arch_cache_zstd_filters(self):
+        cache = (ROOT / "src/console/Console/PackageCacheManager.vala").read_text()
+        self.assertEqual(cache.count('has_suffix(".pkg.tar.zst")'), 2)
+        self.assertEqual(cache.count('*.pkg.tar.zst'), 2)

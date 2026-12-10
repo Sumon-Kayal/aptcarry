@@ -862,6 +862,10 @@ public class ManagerBox : Gtk.Box {
 	protected virtual void btn_backup_clicked() {
 
 		log_debug("ManagerBox.btn_backup_clicked()");
+		if (!App.category_available(item_type)){
+			gtk_messagebox(_("Unavailable"), App.unavailable_reason(item_type), window, false);
+			return;
+		}
 		
 		//check if no action required
 		bool none_selected = true;
@@ -1227,6 +1231,10 @@ public class ManagerBox : Gtk.Box {
 	protected virtual void btn_restore_clicked() {
 
 		log_debug("ManagerBox.btn_restore_clicked()");
+		if (!App.category_available(item_type)){
+			gtk_messagebox(_("Unavailable"), App.unavailable_reason(item_type), window, false);
+			return;
+		}
 		
 		// check if no action required ------------------------------
 		

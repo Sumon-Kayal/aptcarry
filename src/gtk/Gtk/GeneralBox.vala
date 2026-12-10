@@ -327,6 +327,8 @@ public class GeneralBox : Gtk.Box {
 		subtext = format_text(_("Create installer to share with friends"), false, true, false);
 		
 		opt_installer = add_radio_option(vbox, txt, subtext, opt_restore);
+		opt_installer.no_show_all = !App.category_available("installer");
+		opt_installer.visible = App.category_available("installer");
 		
 		// events -----------------------
 		

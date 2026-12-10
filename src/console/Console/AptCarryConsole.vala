@@ -865,10 +865,20 @@ public class AptCarryConsole : GLib.Object {
 			skip_scripts = true;
 		}
 		bool combined = command == "--backup-all" || command == "--restore-all";
-		bool package_action = command.contains("-packages") || command.contains("-repos") || command == "--import-missing-keys" || command == "--download-deb" || command.has_prefix("--list-installed") || command == "--list-available";
+		bool package_action = command.contains("-packages") || command.has_prefix("--list-installed") || command == "--list-available";
+		bool repo_action = command.contains("-repos") || command == "--import-missing-keys";
+		bool deb_action = command == "--download-deb" || command == "--unpack-ppa-theme" || command == "--unpack-pdo-theme";
 		bool cache_action = command.contains("-cache");
-		if (!distro.has_package_backend() && (package_action || (combined && (!skip_repos || !skip_packages)))){
+		if (!distro.has_package_backend() && (package_action || (combined && !skip_packages))){
 			log_error(_("No supported package backend for this host. Use --data-only for combined migration."));
+			return false;
+		}
+		if (!distro.has_repo_backend() && (repo_action || (combined && !skip_repos))){
+			log_error(_("Repository migration is unavailable on this host. Use --skip-repos."));
+			return false;
+		}
+		if (deb_action && (distro.dist_type != "debian" || !distro.has_package_backend())){
+			log_error(_("This operation requires a Debian package backend."));
 			return false;
 		}
 		if (!distro.has_cache_backend() && (cache_action || (combined && !skip_cache))){
@@ -1796,7 +1806,7 @@ public class AptCarryConsole : GLib.Object {
 		var mgr = new PackageManager(distro, current_user, basepath, dry_run, redist, apply_selections);
 		bool ok = mgr.restore_packages(no_prompt);
 
-		if (ok && !dry_run){
+		if (ok && !dry_run && !skip_cache && distro.has_cache_backend()){
 			
 			var mgr2 = new PackageCacheManager(distro, current_user, basepath, dry_run, redist, apply_selections);
 

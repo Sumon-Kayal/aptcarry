@@ -286,6 +286,10 @@ public class SettingsBox : Gtk.Box {
 
 		window.guimode_changed.connect(()=>{
 			App.apply_host_capabilities();
+			chk_repo.sensitive = App.category_available("repos");
+			chk_repo.active = chk_repo.sensitive && App.include_repos;
+			chk_packages.sensitive = App.category_available("packages");
+			chk_packages.active = chk_packages.sensitive && App.include_packages;
 			chk_cache.sensitive = !App.redist && App.category_available("cache");
 			chk_users.sensitive = !App.redist && App.category_available("users");
 			chk_groups.sensitive = !App.redist && App.category_available("groups");
@@ -297,7 +301,8 @@ public class SettingsBox : Gtk.Box {
 			chk_groups.active = chk_groups.sensitive && App.include_groups;
 			chk_files.active = chk_files.sensitive && App.include_files;
 			chk_scripts.active = chk_scripts.sensitive && App.include_scripts;
-		});	}
+		});
+	}
 
 
 	private void add_options_packages(Gtk.Box vbox){
@@ -486,6 +491,8 @@ public class SettingsBox : Gtk.Box {
 	private void btn_backup_clicked() {
 
 		log_debug("SettingsBox.btn_backup_clicked()");
+		App.apply_host_capabilities();
+		if (!window.check_backup_folder()){ return; }
 		
 		// check if no action required ------------------------------
 		
@@ -530,14 +537,14 @@ public class SettingsBox : Gtk.Box {
 
 		if (!App.include_repos){ cmd += " --skip-repos"; }
 
-		if (!App.include_cache){ cmd += " --skip-cache"; }
+		if (!App.include_cache || App.redist){ cmd += " --skip-cache"; }
 
 		if (!App.include_packages){ cmd += " --skip-packages"; }
 		if (!App.include_repos && !App.include_cache && !App.include_packages && !App.include_scripts){ cmd += " --data-only"; }
 
-		if (!App.include_users){ cmd += " --skip-users"; }
+		if (!App.include_users || App.redist){ cmd += " --skip-users"; }
 
-		if (!App.include_groups){ cmd += " --skip-groups"; }
+		if (!App.include_groups || App.redist){ cmd += " --skip-groups"; }
 
 		if (!App.include_home){ cmd += " --skip-home"; }
 
@@ -576,6 +583,8 @@ public class SettingsBox : Gtk.Box {
 	private void btn_restore_clicked() {
 
 		log_debug("SettingsBox.btn_restore_clicked()");
+		App.apply_host_capabilities();
+		if (!window.check_backup_folder()){ return; }
 		
 		// check if no action required ------------------------------
 		

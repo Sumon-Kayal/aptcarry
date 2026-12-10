@@ -175,7 +175,7 @@ public class MainWindow : Window {
 		}
 		
 		string std_out, std_err;
-		exec_sync("aptcarry --version-cli", out std_out, out std_err);
+		int status = exec_sync("aptcarry --version-cli", out std_out, out std_err);
 		string aptcarry_cli_version = std_out.strip();
 
 		int version_required = int.parse(AptCarryVersionRequired.replace(".",""));
@@ -189,7 +189,7 @@ public class MainWindow : Window {
 			aptcarry_cli_version = "Unknown";
 		}
 
-		if (version_required != version_found){
+		if (status != 0 || version_required != version_found){
 			
 			string txt = _("Version Mismatch");
 			
@@ -456,7 +456,7 @@ public class MainWindow : Window {
 		//mgr_files.items.clear(); // doesn't change with mode
 		//mgr_scripts.items.clear(); // doesn't change with mode
 
-		mgr_cache.sensitive = !App.redist;
+		mgr_cache.sensitive = !App.redist && App.category_available("cache");
 		mgr_users.sensitive = !App.redist;
 		mgr_groups.sensitive = !App.redist;
 	}

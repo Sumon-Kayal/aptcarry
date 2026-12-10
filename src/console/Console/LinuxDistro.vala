@@ -192,6 +192,10 @@ public class LinuxDistro : GLib.Object{
 		return package_manager != "unknown" && (dist_type == "debian" || dist_type == "arch" || dist_type == "fedora");
 	}
 
+	public bool has_repo_backend(){
+		return has_package_backend() && (dist_type == "debian" || dist_type == "arch");
+	}
+
 	public bool has_cache_backend(){
 		return has_package_backend() && (dist_type == "debian" || dist_type == "arch");
 	}
