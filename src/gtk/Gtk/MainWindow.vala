@@ -291,6 +291,10 @@ public class MainWindow : Window {
 				logs_view.buffer.get_text(start, end, false), -1);
 		});
 		buttons.pack_start(copy_button, false, false, 0);
+
+		var save_button = new Gtk.Button.with_label(_("Save Logs"));
+		save_button.clicked.connect(save_displayed_logs);
+		buttons.pack_start(save_button, false, false, 0);
 		logs_page.pack_start(buttons, false, false, 0);
 
 		logs_view = new Gtk.TextView();
@@ -307,6 +311,30 @@ public class MainWindow : Window {
 			}
 		});
 		logs_page.show_all();
+	}
+
+	private void save_displayed_logs(){
+		var dialog = new Gtk.FileChooserNative(_("Save Logs"), this,
+			Gtk.FileChooserAction.SAVE, _("Save"), _("Cancel"));
+		dialog.set_current_name("aptcarry-session.log");
+		dialog.set_do_overwrite_confirmation(true);
+		if (dialog.run() == Gtk.ResponseType.ACCEPT){
+			var destination = dialog.get_file();
+			if (destination != null){
+				Gtk.TextIter start, end;
+				logs_view.buffer.get_bounds(out start, out end);
+				string output = logs_view.buffer.get_text(start, end, false);
+				try {
+					string etag;
+					destination.replace_contents(output.data, null, false,
+						FileCreateFlags.PRIVATE | FileCreateFlags.REPLACE_DESTINATION, out etag);
+				}
+				catch (Error e){
+					gtk_messagebox(_("Could not save logs"), e.message, this, true);
+				}
+			}
+		}
+		dialog.destroy();
 	}
 
 	private void refresh_logs(){
