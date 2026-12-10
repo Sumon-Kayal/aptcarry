@@ -29,13 +29,15 @@ For experimental non-Debian compilation and manual installation, see [Non-Debian
 
 | Component | Requirement |
 | --- | --- |
-| Processor | AMD64 / x86-64 |
-| Operating System | Supported Debian-based distribution |
-| Package Manager | APT |
+| Processor | AMD64 / x86-64 for native packages and currently tested source builds |
+| Operating System | Debian-family native packages; experimental Arch/Fedora source builds; other Linux hosts require separate validation |
+| Package Manager | Host-dependent for package migration: APT (Debian/Ubuntu), Pacman (Arch), DNF/YUM (Fedora/RPM); no supported package backend required for non-package migration when category prerequisites are available |
 | Graphical Toolkit | GTK3 |
 | Authentication | PolicyKit |
 | Administrative Access | Required for system migration |
 | Storage | Sufficient space for selected backup data |
+
+APT is required for native Debian package installation and APT-specific migration, not for all AptCarry operations. Non-Debian package backends remain experimental; Fedora/RPM repository and cache migration are unavailable. See [non-Debian compatibility and source builds](NON-DEBIAN.md).
 
 Both Intel and AMD processors supporting the x86-64 architecture are compatible with AMD64 packages.
 
