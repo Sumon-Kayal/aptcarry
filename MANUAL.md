@@ -6,7 +6,9 @@ This is a development build for testing only. See the [release policy](RELEASES.
 
 ### Graphical Interface and Logs
 
-Launch `aptcarry-gtk`. Select **Logs** in the sidebar in Easy, Advanced or Expert mode. No backup directory is required. The read-only page displays the current terminal scrollback, including backup and restore output. It refreshes on entry; use **Refresh** to reload and **Copy Logs** to copy the displayed text. Logs are session-only, bounded by terminal scrollback, and may contain sensitive paths or other personal information. Review before sharing.
+Launch `aptcarry-gtk`. Select **Logs** in the sidebar in Easy, Advanced or Expert mode. No backup directory is required. The read-only page displays the current terminal scrollback, including backup and restore output. It refreshes on entry; use **Refresh** to reload, **Copy Logs** to copy the displayed text or **Save Logs** to export it. The viewer is session-only and bounded by terminal scrollback.
+
+Privileged backup, restore, removal and script commands also write a separate root-owned log to `/var/log/aptcarry/`. Each operation log is approximately limited to 2 MiB and contains UTC timestamps, application messages with INFO/WARNING/ERROR severity and a final status on normal return. Inspect these files with administrator privileges. Abrupt termination may omit the final status, and raw external subprocess output is not fully captured. Debug command output is not persisted by default. Logs may contain sensitive paths or other personal information; review before sharing. Automatic log retention is not yet implemented.
 
 The **Buy Tony George a coffee** link and associated donation window support the original Aptik developer, not the independent fork maintainer.
 
@@ -368,7 +370,7 @@ Usage: `aptcarry --backup-home`
 
 Following actions are executed for backup:
 
-1. For each user, the contents of home directory are archived using TAR + GZIP/XZ and saved to file  `<basepath>/home/files/<username>/data.tar.gz`. A full backup is created every time (the extension is `.xz` when XZ compression is selected). The pipeline status and compressed archive integrity are checked before publishing the temporary archive. Close browsers and other applications writing to the home directory before backup. If `tar` reports changed files and exits unsuccessfully, the backup is marked failed. Unix sockets may still be skipped with a warning. Use a separate backup directory for important backups: the shared initializer may delete previous home archives before archiving starts.
+1. For each user, the contents of home directory are archived using TAR + GZIP/XZ and saved to file  `<basepath>/home/files/<username>/data.tar.gz`. A full backup is created every time (the extension is `.xz` when XZ compression is selected). The pipeline status and compressed archive integrity are checked before publishing the temporary archive. Close browsers and other applications writing to the home directory before backup. If `tar` reports changed files and exits unsuccessfully, the backup is marked failed. Unix sockets may still be skipped with a warning. Existing home archives are now retained during initialization and replaced only after a successful pipeline and compression check. A unique partial filename is used for each attempt. Keep an independent backup: this is not yet a full transaction across all backup components.
 
 2. Backups can be created for specific users with option `--users <user1,user2...>`. Specify a comma-separated list of user logins without space.
 
