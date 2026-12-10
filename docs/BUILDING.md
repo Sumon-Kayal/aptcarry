@@ -2,7 +2,7 @@
 
 [Back to README](../README.md)
 
-The CLI and GTK frontend are maintained together, with native Debian packaging for each distribution. The commands below reproduce the build and test process.
+The CLI and GTK frontend are maintained together. The native Debian-package commands below apply to Ubuntu/Debian targets; for Arch/Fedora, use the host-specific source-build recipes in [Non-Debian Linux](NON-DEBIAN.md).
 
 ## Building from Source
 
@@ -13,7 +13,7 @@ git clone https://github.com/Sumon-Kayal/aptcarry.git
 cd aptcarry
 ```
 
-### Install Build Dependencies
+### Install native Debian-family build dependencies
 
 ```bash
 sudo apt update
@@ -97,7 +97,7 @@ AptCarry uses four GitHub Actions workflows for automated compilation, package v
 
 ### Regression gate
 
-The GitHub Actions bot checks the installed CLI command contract and launches GTK as an isolated unprivileged user under Xvfb, with GLib critical messages treated as failures. It checks all three interface modes, workspace navigation, search filtering, profiles and command exit-status reporting. Native CI uploads GUI logs for diagnosis; Arch/Fedora run the same smoke contract after source installation. These are non-destructive tests, not visual pixel comparisons, Wayland tests or privileged migration certification.
+The GitHub Actions bot checks the installed CLI command contract and launches GTK as an isolated unprivileged user under Xvfb, with GLib critical messages treated as failures. It checks all three interface modes, workspace navigation, search filtering, profiles and command exit-status reporting. Native CI uploads GUI logs for diagnosis; Arch/Fedora run the same smoke contract after source installation. Debug-only builds run the source/helper tests and compile binaries, but do not install or execute the GUI smoke contract. These are non-destructive tests, not visual pixel comparisons, Wayland tests or privileged migration certification.
 
 The **Regression gate** job fails if any requested build, test or installation fails or is unexpectedly skipped. To enforce this on merges, make the native **Regression gate** and both experimental GUI matrix checks required status checks in GitHub branch protection/rulesets after their first successful runs. The workflows alone do not configure repository protection.
 
