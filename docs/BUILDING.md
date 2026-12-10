@@ -78,7 +78,7 @@ sudo apt install ./aptcarry_*.deb
 python3 -m unittest discover -s tests -v
 ```
 
-The regression suite includes 41 test methods: 20 repository tests, three artwork tests, six backup/log tests, six data-only checks, five Linux GUI compatibility checks and one donation-removal check. The bounded-log test requires the Vala compiler. It covers repository migration, artwork, atomic home generation publication, restore category checks and bounded operation logs. The suite does not replace end-to-end system migration testing.
+The regression suite includes 43 test methods: 20 repository tests, three artwork tests, six backup/log tests, six data-only checks, five Linux GUI compatibility checks, one donation-removal check and two installer target-selection checks. The bounded-log test requires the Vala compiler. It covers repository migration, artwork, atomic home generation publication, restore category checks and bounded operation logs. The suite does not replace end-to-end system migration testing.
 
 ## Experimental non-Debian source builds
 
