@@ -10,7 +10,7 @@
 
 [![Build and Test](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/build.yml/badge.svg)](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/build.yml)
 [![CodeQL](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/codeql.yml/badge.svg)](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/codeql.yml)
-[![Version](https://img.shields.io/badge/version-1.0.0--dev2-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.0.0--dev3-blue)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-GPL--3.0--or--later-green)](LICENSE)
 [![Architecture](https://img.shields.io/badge/architecture-amd64-orange)](#system-requirements)
 [![GTK](https://img.shields.io/badge/GTK-3-blue)](https://www.gtk.org/)
@@ -42,6 +42,7 @@ The project combines a powerful command-line interface and a GTK3 graphical fron
 - [Project Structure](#project-structure)
 - [Security and Backup Safety](#security-and-backup-safety)
 - [Project Status](#project-status)
+- [Release Policy](RELEASES.md)
 - [Contributing](#contributing)
 - [Acknowledgements](#acknowledgements)
 - [License](#license)
@@ -267,7 +268,7 @@ The resulting package and checksum file will be available in the `dist/` directo
 
 ```text
 dist/
-├── aptcarry_1.0.0~dev2_amd64.deb
+├── aptcarry_1.0.0~dev3_amd64.deb
 └── SHA256SUMS
 ```
 
@@ -340,9 +341,11 @@ The automated build process verifies:
 
 ### Public Releases
 
-Public releases are generated using version tags matching `debian/changelog`. Prefix the Debian version with `v` and replace any `~` with `-` because Git does not permit `~` in tag names. For example, `1.0.0~dev2` requires `v1.0.0-dev2`, and `1.0.0` requires `v1.0.0`. Mismatched tags fail before native package builds or release publication.
+Public releases are generated using version tags matching `debian/changelog`. Prefix the Debian version with `v` and replace any `~` with `-` because Git does not permit `~` in tag names. For example, `1.0.0~dev3` requires `v1.0.0-dev3`, and `1.0.0` requires `v1.0.0`. Mismatched tags fail before native package builds or release publication.
 
-The release workflow independently builds packages for supported distributions and publishes the packages, source archive, and checksums. Manual release dispatch must target an existing version tag; branch dispatches do not publish releases.
+The release workflow independently builds packages for supported distributions and publishes the packages, source archive, and checksums. All prerelease tags are marked as GitHub prereleases. Stable tags require version-specific maintainer approval in [RELEASES.md](RELEASES.md) after the documented runtime and security gates are met. Manual release dispatch must target an existing version tag; branch dispatches do not publish releases.
+
+The fixed release cadence targets fortnightly development builds, monthly alpha/beta milestones during active development, and six-monthly stable feature releases when quality gates pass. AptCarry remains a development build: partial backup functionality has been observed on Linux Mint, but full migration is not yet verified.
 
 ## Project Structure
 
@@ -362,6 +365,7 @@ aptcarry/
 ├── licenses/
 ├── MANUAL.md
 ├── README.md
+├── RELEASES.md
 ├── build.sh
 ├── build-packages.sh
 └── makefile
