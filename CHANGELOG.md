@@ -15,6 +15,8 @@
 - Add storage information, cautious repository source-OS display, bounded local operation history, read-only home-generation listing, indeterminate progress, keyboard shortcuts and terminal/log access. Keep scripts opt-in and preserve restore selection independently of custom backup path controls; fix startup with empty history.
 - At [5220796](https://github.com/Sumon-Kayal/aptcarry/commit/52207962b04898258789df8e60b944daa94fc8bc), [native CI 48534240046](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48534240046) and [Arch/Fedora GUI CI 48534240042](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48534240042) completed successfully. These results cover native build/test and experimental source-build/X11 capability smoke checks, not end-to-end privileged migration.
 
+- Keep the root GPLv3 LICENSE as the sole repository-level license document; relocate the inherited LGPL text and provenance audit under `docs/legal/` without changing any license grants or notices.
+
 ## 1.0.0-dev3 — development (2026-12-10)
 
 - Remove nine obsolete packaging, metadata and helper files; retain the native Debian builder, APT-managed uninstallation and the GTK JSON helper.
