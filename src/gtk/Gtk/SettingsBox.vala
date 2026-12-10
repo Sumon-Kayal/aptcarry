@@ -144,6 +144,17 @@ public class SettingsBox : Gtk.Box {
 			App.include_packages = chk_packages.active;
 		});
 
+		var btn_data_only = new Gtk.Button.with_label(_("Select non-package items"));
+		vbox.add(btn_data_only);
+		btn_data_only.clicked.connect(()=>{
+			chk_repo.active = false;
+			chk_cache.active = false;
+			chk_packages.active = false;
+			App.include_repos = false;
+			App.include_cache = false;
+			App.include_packages = false;
+		});
+
 		// ----------------------------
 		
 		var chk_users = create_checkbutton(vbox, fmt.printf(_("Users"), Messages.TASK_USERS));
@@ -515,8 +526,7 @@ public class SettingsBox : Gtk.Box {
 		if (!App.include_icons){ cmd += " --skip-icons"; }
 
 		if (!App.include_themes){ cmd += " --skip-themes"; }
-
-		if (!App.include_themes){ cmd += " --skip-themes"; }
+		if (!App.include_files){ cmd += " --skip-files"; }
 
 		if (App.include_packages){
 			
@@ -545,7 +555,7 @@ public class SettingsBox : Gtk.Box {
 		
 		bool none_selected = !App.include_repos && !App.include_cache && !App.include_packages
 			&& !App.include_users && !App.include_groups && !App.include_home && !App.include_dconf && !App.include_cron
-			&& !App.include_mounts && !App.include_icons && !App.include_themes && !App.include_fonts && !App.include_scripts;
+			&& !App.include_mounts && !App.include_icons && !App.include_themes && !App.include_fonts && !App.include_files && !App.include_scripts;
 		
 		if (none_selected) {
 			string title = _("No Items Selected");
