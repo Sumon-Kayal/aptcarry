@@ -82,7 +82,8 @@ The project combines a powerful command-line interface and a GTK3 graphical fron
 - Independent application configuration and resources.
 - PolicyKit-based administrative authentication.
 - Local backup and restoration.
-- Read-only GTK Logs page in Easy, Advanced and Expert modes, with Refresh and Copy Logs.
+- Read-only GTK Logs page in Easy, Advanced and Expert modes, with Refresh, Copy Logs and Save Logs.
+- Private timestamped administrative operation logs under `/var/log/aptcarry/`.
 
 ### Modernization
 
@@ -192,7 +193,7 @@ Launch AptCarry from your application menu or execute:
 aptcarry-gtk
 ```
 
-To inspect the current session output, select **Logs** in the sidebar. The page is accessible without choosing a backup directory and displays the terminal scrollback, including backup and restore output. Use **Refresh** to reload the output or **Copy Logs** to copy it for troubleshooting. Logs are not persisted across sessions and may contain private information.
+To inspect the current session output, select **Logs** in the sidebar. The page is accessible without choosing a backup directory and displays the terminal scrollback, including backup and restore output. Use **Refresh** to reload the output, **Copy Logs** to copy it, or **Save Logs** to export it for troubleshooting. The viewer itself is session-only. Privileged CLI operations additionally create private timestamped files in `/var/log/aptcarry/` (approximately 2 MiB maximum per file); these contain application messages and normal exit status, not all subprocess output. Review logs for private information before sharing.
 
 The **Buy Tony George a coffee** link supports the original Aptik developer; AptCarry is independently maintained.
 
@@ -366,6 +367,7 @@ aptcarry/
 ├── MANUAL.md
 ├── README.md
 ├── RELEASES.md
+├── UPSTREAM-REFERENCES.md
 ├── build.sh
 ├── build-packages.sh
 └── makefile
@@ -397,7 +399,7 @@ Deleting a raw backed-up `.list` file does not exclude its scoped manifest entry
 
 ### Home Backups and Archive Safety
 
-Close browsers and other applications that write to the home directory before backing up. A failed archive pipeline or compression check is reported as a backup failure instead of publishing the incomplete temporary archive. Socket warnings may still occur. Use a separate backup location for each important backup: the shared backup initializer can remove existing home archives before a new attempt, so retention of an earlier archive is not guaranteed.
+Close browsers and other applications that write to the home directory before backing up. A failed archive pipeline or compression check is reported as a backup failure instead of publishing the incomplete temporary archive. Socket warnings may still occur. The home backup initializer now preserves existing archives, and the replacement is written to a unique partial file before publication. This does not provide a whole-backup transaction or protection against all interruptions; keep independent backups.
 
 Custom file restoration validates archive paths and members before extraction. System archives containing links or unsupported special files are rejected. Post-restore scripts are disabled by default and require explicit `--allow-scripts` opt-in after review.
 
@@ -428,6 +430,8 @@ AptCarry is currently under active development.
 | Full migration testing | Pending |
 
 Successful compilation and installation do not guarantee that every backup and restoration operation is fully compatible with every target distribution.
+
+See [upstream reference review](UPSTREAM-REFERENCES.md) for implemented adaptations, license considerations and deferred work.
 
 ## Contributing
 
