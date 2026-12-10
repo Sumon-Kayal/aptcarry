@@ -81,6 +81,7 @@ The project combines a powerful command-line interface and a GTK3 graphical fron
 - Independent application configuration and resources.
 - PolicyKit-based administrative authentication.
 - Local backup and restoration.
+- Read-only GTK Logs page in Easy, Advanced and Expert modes, with Refresh and Copy Logs.
 
 ### Modernization
 
@@ -91,6 +92,9 @@ The project combines a powerful command-line interface and a GTK3 graphical fron
 - Scoped repository migration.
 - Cross-distribution and cross-release repository safeguards.
 - Automated package building and validation.
+- Correct file-type enumeration for theme and icon discovery.
+- Graceful handling of absent installer package history.
+- Home archive pipeline failure detection and compression integrity checks.
 
 ## Supported Distributions
 
@@ -186,6 +190,10 @@ Launch AptCarry from your application menu or execute:
 ```bash
 aptcarry-gtk
 ```
+
+To inspect the current session output, select **Logs** in the sidebar. The page is accessible without choosing a backup directory and displays the terminal scrollback, including backup and restore output. Use **Refresh** to reload the output or **Copy Logs** to copy it for troubleshooting. Logs are not persisted across sessions and may contain private information.
+
+The **Buy Tony George a coffee** link supports the original Aptik developer; AptCarry is independently maintained.
 
 ### Command-Line Interface
 
@@ -383,6 +391,12 @@ Legacy repository restoration requires explicit `--legacy-repos` opt-in. Legacy 
 
 Deleting a raw backed-up `.list` file does not exclude its scoped manifest entry. Use repository exclusions or remove the corresponding manifest record. Install the matching AptCarry package and its dependencies on the destination before using a generated `restore-all.sh`.
 
+### Home Backups and Archive Safety
+
+Close browsers and other applications that write to the home directory before backing up. A failed archive pipeline or compression check is reported as a backup failure instead of publishing the incomplete temporary archive. Socket warnings may still occur. Use a separate backup location for each important backup: the shared backup initializer can remove existing home archives before a new attempt, so retention of an earlier archive is not guaranteed.
+
+Custom file restoration validates archive paths and members before extraction. System archives containing links or unsupported special files are rejected. Post-restore scripts are disabled by default and require explicit `--allow-scripts` opt-in after review.
+
 ### Backup Privacy
 
 Backup archives and directories may contain personal information, application settings, account data, and other sensitive files.
@@ -405,6 +419,8 @@ AptCarry is currently under active development.
 | Independent application identity | Implemented |
 | Automated build workflows | Three workflows; Node.js 24 actions |
 | CodeQL workflow | Passed |
+| GTK Logs page and donation attribution | Implemented; [initial CI passed](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48503036311) |
+| Backup reliability fixes | Implemented; [branch CI](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48505171886) |
 | Full migration testing | Pending |
 
 Successful compilation and installation do not guarantee that every backup and restoration operation is fully compatible with every target distribution.
