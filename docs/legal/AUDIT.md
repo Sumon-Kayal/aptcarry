@@ -116,7 +116,7 @@ The new `tests/test_artwork.py` checks the expected icon set, individual license
 
 Evidence artifacts: [Noble](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48514254445/artifacts/16386498643), [Resolute](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48514254445/artifacts/16387288876), [Trixie](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48514254445/artifacts/16386878081). These may expire. Copyright blobs were indexed by SHA-256; the union includes build-only tools and separately installed libraries, not only deployed components. Free-form copyright texts exist, but their terms cannot be reduced safely to a single SPDX label. Package checksums and extracted file inventories were verified on all three package artifacts: two AptCarry ELF executables and 29 GPL-marked SVGs in each, no bundled third-party shared libraries. Package alternatives and future distro upgrades require fresh evidence. This completes evidence collection and dependency enumeration for these exact native builds, not a legal certification of every free-form notice or every possible target environment. A final interpretation/redistribution review remains necessary.
 
-**Feature validation:** see [REGRESSION-REVIEW.md](REGRESSION-REVIEW.md). The artwork-enabled build and existing 22 tests passed on all three targets; additional archive-helper checks were executed on the extracted Trixie package. No full migration success is claimed.
+**Feature validation:** see [REGRESSION-REVIEW.md](../../REGRESSION-REVIEW.md). The artwork-enabled build and existing 22 tests passed on all three targets; additional archive-helper checks were executed on the extracted Trixie package. No full migration success is claimed.
 
 ## Original application icon restored
 
