@@ -3,7 +3,7 @@
  * Inherited from aptik-gtk; see upstream debian/copyright (GPL-2+).
  * Upstream copyright: Tony George and contributors, as recorded there.
  * Source: https://github.com/teejee2008/aptik-gtk/blob/master/src/Utility/Gtk/GtkHelper.vala
- * Existing upstream permissions are preserved. See LICENSE-AUDIT.md.
+ * Existing upstream permissions are preserved. See docs/legal/AUDIT.md.
  */
 
 
