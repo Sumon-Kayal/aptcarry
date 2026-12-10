@@ -2,5 +2,6 @@
 /gtk/     -- GTK frontend source
 
 The two source trees are kept separate because they contain different
-revisions of shared helper classes. The final package builds and installs
-both applications together.
+revisions of shared helper classes. Native Debian packages build and install both applications together.
+Experimental Arch/Fedora source builds use the root makefile and native
+host dependencies. See ../docs/BUILDING.md and ../docs/NON-DEBIAN.md.
