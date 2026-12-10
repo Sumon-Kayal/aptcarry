@@ -39,7 +39,7 @@ All prereleases are published as GitHub prereleases. Do not promote a developmen
 
 ## Native build matrix
 
-Every full test release and public release produces the same seven deliverables plus SHA256SUMS: Ubuntu 24.04 AMD64 DEB, Ubuntu 26.04 AMD64 DEB, Debian 13 AMD64 DEB, Fedora 45 source tar.gz, Arch rolling source tar.gz, AptCarry-Universal-AMD64.AppImage, and complete source tar.gz. Fedora/Arch internal binary packages are used by the installer, not separately published. Both workflows use the same assembly job and require all three DEB builds, experimental package/GUI checks, source archives and installer checks to succeed. Manual Test release is artifact-only; public release requires a matching tag and existing approval rules. Ubuntu 22.04 remains an independent development CI option only. All archives correspond to the same selected commit. Full migration and derivative validation remain outstanding.
+Every full test release and public release produces the same seven deliverables plus SHA256SUMS: Ubuntu 24.04 AMD64 DEB, Ubuntu 26.04 AMD64 DEB, Debian 13 AMD64 DEB, Fedora 45 source tar.gz, Arch rolling source tar.gz, AptCarry-Universal-AMD64.AppImage, and complete source tar.gz. Fedora/Arch internal binary packages are used by the installer, not separately published. Both workflows use the same assembly job and require all three DEB builds, experimental package/GUI checks, source archives and installer checks to succeed. Manual Test release is artifact-only; public release requires a matching tag and existing approval rules. Ubuntu 22.04 remains an independent development CI option only. All archives correspond to the same selected commit. Public releases also include `SHA256SUMS.asc`, a detached OpenPGP signature covering all seven deliverables through the checksum manifest. Full migration and derivative validation remain outstanding.
 
 ## Milestones and planned exit criteria
 
@@ -65,3 +65,26 @@ Every full test release and public release produces the same seven deliverables 
 - Record links to actual test evidence and maintainer review in this document for the exact version being released, then change the approval line above to `Approved stable version: X.Y.Z`. Do not approve a version without evidence. The release workflow rejects stable tags without that exact approval line; this is a manual attestation, not proof that runtime tests ran.
 
 No new features after RC; bug fixes, security fixes and documentation corrections only. For local testing use the Build and test workflow on a branch without creating a public release tag.
+
+## Manual tag selection and release signing
+
+Open **Actions → Release → Run workflow**. Choose `test-artifacts` to build without publishing, or `publish` to publish an existing version tag. Set `release_tag` to an existing tag such as `v1.0.0-dev4`. If blank, the selected tag is used automatically; a branch is accepted only for test artifacts. All build jobs use the resolved immutable commit SHA. The tag must match the package version and still point to that commit immediately before publication. The selected source must contain the current release-build scripts and packaging definitions. Protect release tags from modification through repository rulesets.
+
+Configure the GitHub Actions environment named `release-signing` (Settings → Environments) and add these environment secrets (or equivalent repository Actions secrets):
+
+| Secret | Value |
+| --- | --- |
+| `RELEASE_GPG_PRIVATE_KEY` | ASCII-armored private OpenPGP signing key or signing subkey export |
+| `RELEASE_GPG_PASSPHRASE` | Key passphrase; optional for an unencrypted signing key |
+| `RELEASE_GPG_FINGERPRINT` | Full fingerprint of the intended signing key (no spaces) |
+
+Use a dedicated release-signing key and restrict access to the signing environment, with required reviewers where supported. Do not commit key material or enter it in workflow inputs. Signing is performed only in the isolated publication job, after verification of all seven assets. Missing or invalid signing credentials or failed signature verification block publication. Test releases do not need the private key. The signature authenticates the checksum manifest, not an embedded native package or AppImage signature. Distribute the trusted public signing key and fingerprint independently of the release download.
+
+Verify the downloaded release using an independently trusted public key:
+
+```sh
+gpg --verify SHA256SUMS.asc SHA256SUMS
+sha256sum -c SHA256SUMS
+```
+
+Check the expected signing-key fingerprint before installing. The updated manual workflow must be present on the default branch before GitHub can dispatch it normally.
