@@ -56,7 +56,10 @@ public class GeneralBox : Gtk.Box {
 
 		vbox_main = new Gtk.Box(Orientation.VERTICAL, 12);
 		vbox_main.margin = 12;
-		this.add(vbox_main);
+		var scroll = new Gtk.ScrolledWindow(null, null);
+		scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC);
+		scroll.add(vbox_main);
+		this.add(scroll);
 
 		init_ui();
 	}
@@ -119,7 +122,7 @@ public class GeneralBox : Gtk.Box {
 		var hbox = new Gtk.Box(Gtk.Orientation.HORIZONTAL, 6);
 		vbox.add(hbox);
 
-		hbox.set_size_request(500,-1);
+		hbox.set_size_request(300,-1);
 
 		// entry
 		var entry = new Gtk.Entry();
@@ -158,6 +161,8 @@ public class GeneralBox : Gtk.Box {
 			}
 		});
 	}
+
+	public void choose_backup_location(){ backup_location_browse(); }
 
 	private void backup_location_browse(){
 		

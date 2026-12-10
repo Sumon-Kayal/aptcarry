@@ -381,6 +381,22 @@ public class SettingsBox : Gtk.Box {
 	}
 
 
+	// Called only by the existing display smoke-test mode.
+	public bool smoke_test_profiles(){
+		profiles.active_id = "personal";
+		bool personal = !App.include_packages && !App.include_repos && !App.include_cache &&
+			!App.include_scripts && !App.include_mounts && !App.include_users &&
+			App.include_home == App.category_available("home");
+		profiles.active_id = "software";
+		bool software = !App.include_home && !App.include_scripts &&
+			App.include_packages == App.category_available("packages") &&
+			App.include_repos == App.category_available("repos");
+		profiles.active_id = "complete";
+		bool complete = !App.include_scripts && (!App.include_cache || App.category_available("cache"));
+		profiles.active_id = "custom";
+		return personal && software && complete;
+	}
+
 	private void add_options_packages(Gtk.Box vbox){
 
 		var label = new Gtk.Label("<b>%s</b>".printf(Messages.TASK_PACKAGES));

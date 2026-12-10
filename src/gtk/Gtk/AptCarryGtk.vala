@@ -413,6 +413,8 @@ public enum ConfigParam {
 	UI_THEME,
 	WINDOW_WIDTH,
 	WINDOW_HEIGHT,
+	WINDOW_X,
+	WINDOW_Y,
 	UI_HISTORY
 }
 

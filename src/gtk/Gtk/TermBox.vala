@@ -90,7 +90,7 @@ public class TermBox : Gtk.Box {
 			shell_exited();
 		});
 		term.expand = true;
-		term.set_size_request(2000,-1);
+		term.set_size_request(320,180);
 		scrolled.add(term);
 		
 		term.input_enabled = true;

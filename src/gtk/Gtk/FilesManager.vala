@@ -172,7 +172,7 @@ public class FilesManager : ManagerBox {
 
 		Timeout.add(100, ()=>{
 
-			string cmd = "";
+			string cmd = "aptcarry_batch_status=0; ";
 			
 			foreach(string file in selected_items){
 				
@@ -189,7 +189,7 @@ public class FilesManager : ManagerBox {
 				
 				cmd += " --add '%s'".printf(escape_single_quote(file));
 			
-				cmd += " ; ";
+				cmd += " || aptcarry_batch_status=$?; ";
 			}
 
 			bool show_status_animation = show_status;
@@ -201,6 +201,7 @@ public class FilesManager : ManagerBox {
 
 			items.clear();
 
+			cmd += "(exit \"$aptcarry_batch_status\")";
 			window.execute(cmd, false, true, true);
 
 			return false;
@@ -232,7 +233,7 @@ public class FilesManager : ManagerBox {
 
 		Timeout.add(100, ()=>{
 
-			string cmd = "";
+			string cmd = "aptcarry_batch_status=0; ";
 			
 			foreach(string file in selected_items){
 				
@@ -249,7 +250,7 @@ public class FilesManager : ManagerBox {
 				
 				cmd += " --add '%s'".printf(escape_single_quote(file));
 			
-				cmd += " ; ";
+				cmd += " || aptcarry_batch_status=$?; ";
 			}
 
 			bool show_status_animation = show_status;
@@ -261,6 +262,7 @@ public class FilesManager : ManagerBox {
 
 			items.clear();
 
+			cmd += "(exit \"$aptcarry_batch_status\")";
 			window.execute(cmd, false, true, true);
 
 			return false;

@@ -44,6 +44,7 @@ public class MainWindow : Window {
 	private Gtk.Box history_page;
 	private Gtk.Box progress_page;
 	private Gtk.Label storage_label;
+	private Gtk.ProgressBar storage_usage;
 	private Gtk.Label operation_label;
 	private Gtk.Label status_label;
 	private Gtk.ProgressBar progress_bar;
@@ -111,10 +112,25 @@ public class MainWindow : Window {
 		window_width = int.max(760, App.load_param_int(ConfigParam.WINDOW_WIDTH, 960));
 		window_height = int.max(540, App.load_param_int(ConfigParam.WINDOW_HEIGHT, 720));
 		set_default_size(window_width, window_height);
+		// Wayland compositors own window placement; restore coordinates only on X11.
+		if (Gdk.Display.get_default().get_type().name().contains("X11")){
+			int x = App.load_param_int(ConfigParam.WINDOW_X, -1);
+			int y = App.load_param_int(ConfigParam.WINDOW_Y, -1);
+			var screen = get_screen();
+			if (x >= 0 && y >= 0 && x < screen.get_width() - 100 && y < screen.get_height() - 100){
+				window_position = WindowPosition.NONE;
+				move(x, y);
+			}
+		}
 		delete_event.connect(()=>{
 			int w, h; get_size(out w, out h);
 			App.save_param(ConfigParam.WINDOW_WIDTH, w.to_string());
 			App.save_param(ConfigParam.WINDOW_HEIGHT, h.to_string());
+			if (Gdk.Display.get_default().get_type().name().contains("X11")){
+				int x, y; get_position(out x, out y);
+				App.save_param(ConfigParam.WINDOW_X, x.to_string());
+				App.save_param(ConfigParam.WINDOW_Y, y.to_string());
+			}
 			return false;
 		});
 		this.add(vbox_main);
@@ -282,6 +298,8 @@ public class MainWindow : Window {
 
 		stack = new Gtk.Stack();
 		stack.set_transition_duration(100);
+		stack.set_hhomogeneous(false);
+		stack.set_vhomogeneous(false);
         stack.set_transition_type(Gtk.StackTransitionType.SLIDE_UP_DOWN);
         stack.expand = true;
 		pane.pack2(stack, true, true); //resize, shrink
@@ -291,7 +309,7 @@ public class MainWindow : Window {
 		stack.notify["visible-child-name"].connect(()=>{
 			foreach (var child in navigation.get_children()){
 				var row = child as Gtk.ListBoxRow;
-				if (row != null && row.name == stack.visible_child_name){ navigation.select_row(row); break; }
+				if (row != null && (row.name == stack.visible_child_name || (stack.visible_child_name == "all" && row.name == (App.mode == Mode.RESTORE ? "restore" : "backup")))){ navigation.select_row(row); break; }
 			}
 		});
 
@@ -345,7 +363,9 @@ public class MainWindow : Window {
 	private string page_title(string name){
 		switch (name){
 		case "overview": return _("Overview");
-		case "all": return App.mode == Mode.RESTORE ? _("Restore") : _("Backup");
+		case "all": return _("Selected categories");
+		case "backup": return _("Backup");
+		case "restore": return _("Restore");
 		case "history": return _("History");
 		case "progress": return _("Progress");
 		case "general": return _("Preferences");
@@ -371,15 +391,15 @@ public class MainWindow : Window {
 	}
 
 	private string page_group(string name){
-		if (name == "overview" || name == "all" || name == "history" || name == "progress"){ return _("Workspace"); }
+		if (name == "overview" || name == "all" || name == "backup" || name == "restore" || name == "history" || name == "progress"){ return _("Workspace"); }
 		if (name == "general" || name == "console" || name == "logs"){ return _("Tools"); }
 		return _("Categories");
 	}
 
 	private void rebuild_navigation(){
 		foreach (var child in navigation.get_children()){ navigation.remove(child); }
-		foreach (string name in new string[] {"overview","all","history","progress","repos","cache","packages","users","groups","home","mounts","dconf","cron","icons","themes","fonts","files","scripts","installer","general","console","logs"}){
-			if (stack.get_child_by_name(name) == null){ continue; }
+		foreach (string name in new string[] {"overview","backup","restore","history","progress","repos","cache","packages","users","groups","home","mounts","dconf","cron","icons","themes","fonts","files","scripts","installer","general","console","logs"}){
+			if (name != "backup" && name != "restore" && stack.get_child_by_name(name) == null){ continue; }
 			var row = new Gtk.ListBoxRow();
 			row.name = name;
 			var label = new Gtk.Label(page_title(name));
@@ -401,12 +421,13 @@ public class MainWindow : Window {
 		navigation.show_all();
 		foreach (var child in navigation.get_children()){
 			var row = child as Gtk.ListBoxRow;
-			if (row != null && row.name == stack.visible_child_name){ navigation.select_row(row); break; }
+			if (row != null && (row.name == stack.visible_child_name || (stack.visible_child_name == "all" && row.name == (App.mode == Mode.RESTORE ? "restore" : "backup")))){ navigation.select_row(row); break; }
 		}
 	}
 
 	private void show_page(string name){
 		if (operation_active && name != "progress" && name != "console" && name != "logs"){ return; }
+		if (name == "backup" || name == "restore"){ start_workflow(name == "restore"); return; }
 		if (stack.get_child_by_name(name) == null){ return; }
 		stack.visible_child_name = name;
 		load_selected_page();
@@ -428,6 +449,10 @@ public class MainWindow : Window {
 	private void start_workflow(bool restoring){
 		if (operation_active){ return; }
 		box_general.select_operation(restoring);
+		if (App.basepath.length == 0 || !dir_exists(App.basepath)){
+			box_general.choose_backup_location();
+			if (App.basepath.length == 0 || !dir_exists(App.basepath)){ show_page("general"); return; }
+		}
 		if (!check_backup_folder()){ return; }
 		show_page("all");
 	}
@@ -456,7 +481,14 @@ public class MainWindow : Window {
 		storage_label.margin = 12;
 		storage_label.wrap = true;
 		storage_label.xalign = 0;
-		storage.add(storage_label);
+		var storage_content = new Gtk.Box(Orientation.VERTICAL, 8);
+		storage_content.margin = 8;
+		storage_content.pack_start(storage_label, false, false, 0);
+		storage_usage = new Gtk.ProgressBar();
+		storage_usage.show_text = true;
+		storage_usage.no_show_all = true;
+		storage_content.pack_start(storage_usage, false, false, 0);
+		storage.add(storage_content);
 		overview_page.pack_start(storage, false, false, 0);
 		var location = new Gtk.Button.with_label(_("Choose location and preferences"));
 		location.clicked.connect(()=>{ show_page("general"); });
@@ -516,6 +548,20 @@ public class MainWindow : Window {
 	public void refresh_workspace(){
 		if (storage_label == null || history_view == null || generations_view == null){ return; }
 		storage_label.set_text(storage_summary());
+		storage_usage.hide();
+		if (App.basepath.length > 0 && dir_exists(App.basepath)){
+			try{
+				var info = File.new_for_path(App.basepath).query_filesystem_info("filesystem::size,filesystem::free", null);
+				uint64 total = info.get_attribute_uint64("filesystem::size");
+				uint64 free = info.get_attribute_uint64("filesystem::free");
+				if (total > 0 && free <= total){
+					double fraction = (double) (total - free) / (double) total;
+					storage_usage.set_fraction(fraction);
+					storage_usage.text = _("%d%% used").printf((int) (100.0 * fraction));
+					storage_usage.show();
+				}
+			} catch (Error e){ storage_usage.hide(); }
+		}
 		history_view.buffer.set_text(history_text.strip().length > 0 ? history_text : _("No recorded GUI operations."));
 		var result = new StringBuilder();
 		if (App.basepath.length > 0 && dir_exists(path_combine(App.basepath, "home"))){
@@ -596,9 +642,9 @@ public class MainWindow : Window {
 		var filters = new Gtk.Box(Orientation.HORIZONTAL, 6);
 		log_filter = new Gtk.ComboBoxText();
 		log_filter.append("all", _("All output"));
-		log_filter.append("info", _("Info"));
-		log_filter.append("warning", _("Warnings"));
-		log_filter.append("error", _("Errors"));
+		log_filter.append("info", _("Contains info"));
+		log_filter.append("warning", _("Contains warning"));
+		log_filter.append("error", _("Contains error"));
 		log_filter.active_id = "all";
 		log_search = new Gtk.SearchEntry();
 		log_search.placeholder_text = _("Search logs");
@@ -870,6 +916,7 @@ public class MainWindow : Window {
 				ok = false;
 			}
 		}
+		if (!box_all.smoke_test_profiles()){ ok = false; }
 		App.guimode = previous;
 		guimode_changed();
 		stdout.printf("GUI capability smoke: %s\n", ok ? "OK" : "FAILED");
