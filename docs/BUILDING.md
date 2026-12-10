@@ -90,10 +90,16 @@ AptCarry uses four GitHub Actions workflows for automated compilation, package v
 
 | Workflow | Purpose |
 | --- | --- |
-| `build.yml` | Automatic CI, manual AMD64 package/debug builds, and reusable native builds |
-| `release.yml` | Tagged public releases |
+| `build.yml` | Automatic CI, manual AMD64 packages/debug/both, installed CLI and GTK regression checks, and an aggregate Regression gate |
+| `release.yml` | Manual release-candidate artifacts or tagged public releases; requires native and experimental GUI checks before publishing |
 | `codeql.yml` | Automated workflow security analysis |
 | `linux-gui.yml` | Separate experimental Arch and Fedora source builds, regression checks and X11 startup and GUI capability smoke tests |
+
+### Regression gate
+
+The GitHub Actions bot checks the installed CLI command contract and launches GTK as an isolated unprivileged user under Xvfb, with GLib critical messages treated as failures. It checks all three interface modes, workspace navigation, search filtering, profiles and command exit-status reporting. Native CI uploads GUI logs for diagnosis; Arch/Fedora run the same smoke contract after source installation. These are non-destructive tests, not visual pixel comparisons, Wayland tests or privileged migration certification.
+
+The **Regression gate** job fails if any requested build, test or installation fails or is unexpectedly skipped. To enforce this on merges, make the native **Regression gate** and both experimental GUI matrix checks required status checks in GitHub branch protection/rulesets after their first successful runs. The workflows alone do not configure repository protection.
 
 ### Manual Test Release
 
@@ -101,7 +107,7 @@ AptCarry uses four GitHub Actions workflows for automated compilation, package v
 2. Select **Build and test**.
 3. Click **Run workflow**.
 4. Select the desired source branch.
-5. Select a distribution and choose `packages` as the artifact type.
+5. Select a distribution or pair (or `all`) and choose `packages`, `debug`, or `both` as the artifact type.
 6. Run the workflow.
 
 Available build targets:
@@ -110,6 +116,9 @@ Available build targets:
 - Ubuntu 24.04 LTS
 - Ubuntu 26.04 LTS
 - Debian 13
+- Ubuntu 24.04 + Ubuntu 26.04
+- Ubuntu 24.04 + Debian 13
+- Ubuntu 26.04 + Debian 13
 
 Each distribution is built independently using its native build environment.
 
@@ -119,7 +128,7 @@ Each distribution is built independently using its native build environment.
 | Ubuntu 26.04 LTS | `ubuntu-26.04` |
 | Debian 13 | `debian:13` container |
 
-Each successful package build produces a combined AMD64 Debian package and SHA256 checksums. Separate native license-evidence artifacts contain installed package versions, dependency candidates, copyright records and binary linkage for Noble, Resolute and Trixie. These are audit inputs, not an exhaustive SBOM or legal clearance. To build standalone development binaries instead, choose `debug` as the artifact type. Debug builds use Ubuntu 24.04 AMD64 regardless of the distribution selector and upload the CLI, GTK binary, README, documentation guides, original application icon, attribution and license files. Debug binaries are not a substitute for installing the native Debian package, which supplies privileged helpers, launchers and runtime dependencies.
+Each successful package build produces a combined AMD64 Debian package and SHA256 checksums. Separate native license-evidence artifacts contain installed package versions, dependency candidates, copyright records and binary linkage for Noble, Resolute and Trixie. These are audit inputs, not an exhaustive SBOM or legal clearance. Choose `debug` for standalone development binaries only or `both` for native packages plus standalone debug binaries. Debug builds use Ubuntu 24.04 AMD64 regardless of the distribution selector and upload the CLI, GTK binary, README, documentation guides, original application icon, attribution and license files. Debug binaries are not a substitute for installing the native Debian package, which supplies privileged helpers, launchers and runtime dependencies.
 
 ### Build Validation
 
@@ -140,7 +149,7 @@ The automated build process verifies:
 
 Public releases are generated using version tags matching `debian/changelog`. Prefix the Debian version with `v` and replace any `~` with `-` because Git does not permit `~` in tag names. For example, `1.0.0~dev4` requires `v1.0.0-dev4`, and `1.0.0` requires `v1.0.0`. Mismatched tags fail before native package builds or release publication.
 
-The release workflow independently builds packages for supported distributions and publishes the packages, source archive, and checksums. All prerelease tags are marked as GitHub prereleases. Stable tags require version-specific maintainer approval in [RELEASES.md](../RELEASES.md) after the documented runtime and security gates are met. Manual release dispatch must target an existing version tag; branch dispatches do not publish releases.
+The release workflow independently builds packages for supported distributions and publishes the packages, source archive, and checksums. All prerelease tags are marked as GitHub prereleases. Stable tags require version-specific maintainer approval in [RELEASES.md](../RELEASES.md) after the documented runtime and security gates are met. In **Release → Run workflow**, choose a branch or tag and one, two or all native distributions with `test-artifacts` (the default); this builds downloadable CI artifacts without publishing. To publish, select an existing matching version tag, `all`, and `publish`. Tag pushes continue to publish automatically only after all native and experimental GUI checks pass. No branch dispatch or partial build can publish.
 
 The fixed release cadence targets fortnightly development builds, monthly alpha/beta milestones during active development, and six-monthly stable feature releases when quality gates pass. AptCarry remains a development build: partial backup functionality has been observed on Linux Mint, but full migration is not yet verified.
 
