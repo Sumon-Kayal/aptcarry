@@ -366,6 +366,7 @@ aptcarry/
 ├── BUILD_CONFIG
 ├── CHANGELOG.md
 ├── LICENSE
+├── LICENSE-AUDIT.md
 ├── licenses/
 ├── MANUAL.md
 ├── README.md
@@ -497,6 +498,8 @@ The remaining reviewed projects have GPL-family licensing: Aptik and Timeshift's
 The Creative Commons entries above apply to the specified metadata or artwork, not to the projects' executable code. If that material is ever reused, preserve the required attribution, license and change notices and comply with applicable ShareAlike terms. The Timeshift `icons/README` identifies Mathjax_Fractur as its icon font but does not establish the font's license; its terms would need independent verification before reuse. Pika's README credits BorgBackup as its backend; AptCarry does not bundle that backend or its artwork. Upstream sponsorships and hosting providers are not AptCarry sponsors.
 
 Debark's [engine dependency review](https://github.com/inferops/debark/blob/main/docs/security/dependency-review.md) and [GUI dependency review](https://github.com/inferops/debark/blob/main/gui/docs/dependency-review.md) identify additional upstream dependency terms, including MIT, BSD-3-Clause, Apache-2.0 and public-domain material. These are historical upstream review records, not an AptCarry dependency inventory. Do not infer that these dependencies are included in AptCarry from these references.
+
+The [branch license and provenance audit](LICENSE-AUDIT.md) identifies three inherited elementary Symbolic Icon Theme SVGs (historical license confirmation pending) and three status PNGs byte-identical to the supplied Timeshift snapshot. Thanks to the elementary icon-theme and Aptik/Timeshift contributors. The audit also records external LGPL-family libraries, the MIT-licensed pinned GitHub Actions and separate CodeQL CLI terms, and unresolved asset notices. **Stable-release license clearance is pending**; reference-only credits are not permission to redistribute unverified artwork.
 
 For inherited notices, preserved license texts, and detailed adaptation scope, see [supplemental licensing information](licenses/README.md) and [UPSTREAM-REFERENCES.md](UPSTREAM-REFERENCES.md). These references are not an exhaustive audit of every upstream dependency. If third-party code is incorporated later, retain its exact applicable license and notices alongside the distributed code, and update Debian copyright metadata. Credits alone do not replace those obligations.
 
