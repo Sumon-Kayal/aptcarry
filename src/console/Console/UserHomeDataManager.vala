@@ -111,9 +111,9 @@ public class UserHomeDataManager : BackupManager {
 
 		use_xz = _use_xz;
 
-		init_backup_path();
+		init_backup_path(true);
 
-		// Keep existing archives until a replacement has been written successfully.
+		// Preserve the existing files directory until replacement archives are verified.
 
 		bool status = true;
 
@@ -215,11 +215,11 @@ public class UserHomeDataManager : BackupManager {
 
 			// create script -----------------------------------------
 			
-			string temp_file = tar_file + ".temp";
+			string temp_file = tar_file + "." + Uuid.string_random() + ".part";
 			
 			var cmd = "";
 
-			cmd += "umask 077; cd '%s' || exit 1; ".printf(escape_single_quote(src_path_user));
+			cmd += "umask 077; set -o noclobber; cd '%s' || exit 1; ".printf(escape_single_quote(src_path_user));
 
 			cmd += "tar cf -";
 
