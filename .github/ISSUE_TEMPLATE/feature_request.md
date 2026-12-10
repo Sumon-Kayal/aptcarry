@@ -16,4 +16,4 @@ A clear and concise description of any alternative solutions or features you've 
 **Additional context**
 Add any other context or screenshots about the feature request here.
 
-AptCarry is independently maintained. Donations to Tony George support the original Aptik developer and are not required for issue reporting or feature requests.
+AptCarry is independently maintained; feature requests are welcome.

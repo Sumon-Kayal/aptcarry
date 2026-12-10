@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 SHARE = ROOT / "src" / "gtk" / "share"
 ICONS = SHARE / "aptcarry-gtk" / "images"
-NAMES = ["action-error","action-ok","backup","checkbox-checked-symbolic","checkbox-symbolic","clock","config","config-users","donate","download","drive-harddisk","font-x-generic","help-info","item-blue","item-gray","item-green","item-pink","item-red","item-yellow","lock","package-x-generic","preferences-system","preferences-theme","restore","text-x-script","user-home","view-refresh-symbolic","x-system-software-sources"]
+NAMES = ["action-error","action-ok","backup","checkbox-checked-symbolic","checkbox-symbolic","clock","config","config-users","download","drive-harddisk","font-x-generic","help-info","item-blue","item-gray","item-green","item-pink","item-red","item-yellow","lock","package-x-generic","preferences-system","preferences-theme","restore","text-x-script","user-home","view-refresh-symbolic","x-system-software-sources"]
 
 
 class ArtworkTests(unittest.TestCase):

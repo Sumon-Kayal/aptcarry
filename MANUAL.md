@@ -1,23 +1,25 @@
 ## AptCarry User Manual
 
-AptCarry is an independently maintained fork of Tony George's Aptik. The supported build targets are Debian-based AMD64 systems; references to other package managers below describe inherited functionality, not validated support. Run `aptcarry --help` for the exact options in your installed build.
+AptCarry is an independently maintained fork of Tony George's Aptik. Native package targets are Ubuntu 24.04, Ubuntu 26.04 and Debian 13 (AMD64). Arch and Fedora have experimental source-build/X11 smoke coverage, not validated migration support. Package operations require the matching host backend; non-package operations only require their category prerequisites. See [Non-Debian Linux](docs/NON-DEBIAN.md). Run `aptcarry --help` for the exact options in your installed build.
 
 This is a development build for testing only. See the [release policy](RELEASES.md) for versioning, release gates and known limitations.
 
 ### Graphical Interface and Logs
 
-Launch `aptcarry-gtk`. Select **Logs** in the sidebar in Easy, Advanced or Expert mode. No backup directory is required. The read-only page displays the current terminal scrollback, including backup and restore output. It refreshes on entry; use **Refresh** to reload, **Copy Logs** to copy the displayed text or **Save Logs** to export it. The viewer is session-only and bounded by terminal scrollback.
+Launch `aptcarry-gtk`. Use **Overview** to choose a location and start guided Backup or Restore; select a profile, adjust categories and review before confirming. See [guided backup and restore](docs/USAGE.md#guided-backup-and-restore) for profiles, custom paths, storage, history, progress and keyboard shortcuts. Progress and history report command outcomes, not archive verification. Select **Logs** in the sidebar in Easy, Advanced or Expert mode. No backup directory is required. The read-only page displays the current terminal scrollback, including backup and restore output. It refreshes on entry; use **Refresh** to reload, **Copy Logs** to copy the displayed text or **Save Logs** to export it. The viewer is session-only and bounded by terminal scrollback.
 
 Privileged backup, restore, removal and script commands also write a separate root-owned log to `/var/log/aptcarry/`. Each operation log contains UTC timestamps and application messages with INFO/WARNING/ERROR severity. The 2 MiB cap reserves space for the truncation warning and final status on normal return. Inspect these files with administrator privileges. Abrupt termination may omit the final status, and raw external subprocess output is not fully captured. Debug command output is not persisted by default. Logs may contain sensitive paths or other personal information; review before sharing. Automatic log retention is not yet implemented.
 
-The **Buy Tony George a coffee** link and associated donation window support the original Aptik developer, not the independent fork maintainer.
+AptCarry does not include donation or payment links. Upstream credits remain available in the About dialog and documentation.
 
 ### Command Reference
 
 ```
-AptCarry v1.0.0~dev3 by Tony George (teejeetech@gmail.com)
+AptCarry v1.0.0~dev4 by Tony George (teejeetech@gmail.com)
 
 Usage: aptcarry <command> [options]
+
+Package operations require a supported host backend. Non-package migration does not; selected categories still require their own tools.
 
 Software Repositories -----------------------------------
 
@@ -28,8 +30,7 @@ Commands:
   --import-missing-keys          Find and import missing keys for apt repos (requires --legacy-repos)
   --legacy-repos                 Opt in to legacy unscoped repository restoration
 
-Supports: apt (Debian & Derivatives), pacman (Arch & Derivatives),
-dnf/yum (Fedora & Derivatives)
+Backends: apt (Debian & Derivatives), pacman (Arch & Derivatives; experimental)
 
 Downloaded Packages -----------------------------------
 
@@ -38,7 +39,7 @@ Commands:
   --restore-cache                Copy packages to system cache from backup
   --clear-cache                  Remove downloaded packages from system cache
 
-Supports: apt (Debian & Derivatives), pacman (Arch & Derivatives)
+Backends: apt (Debian & Derivatives), pacman (Arch & Derivatives; experimental)
 
 Installed Software -----------------------------------
 
@@ -57,8 +58,8 @@ Options (--backup-packages):
   --exclude-pkg-themes           Exclude theme packages (included by default)
   --exclude-pkg-fonts            Exclude font packages (included by default)
 
-Supports: apt (Debian & Derivatives), pacman (Arch & Derivatives),
-dnf/yum (Fedora & Derivatives)
+Backends: apt (Debian & Derivatives), pacman (Arch & Derivatives; experimental),
+dnf/yum (Fedora & Derivatives; experimental)
 
 User Accounts -----------------------------------
 
@@ -164,6 +165,7 @@ Options:
                                  (default: all users)
   --skip-repos                   Skip item: repos
   --skip-cache                   Skip item: cache
+  --data-only                    Skip repositories, package caches, packages and post-restore scripts
   --skip-packages                Skip item: packages
   --skip-fonts                   Skip item: fonts
   --skip-themes                  Skip item: themes
@@ -197,13 +199,15 @@ Common Options -----------------------------------
 
 Usage: `aptcarry --backup-all`
 
-This will backup all items listed in the sections below. Backups are saved in current directory unless `--basepath <path>` is specified.
+For non-package migration, add `--data-only` to combined backup and restore commands. This skips package repositories, caches, packages and post-restore scripts. Explicit category exclusions still apply. Combined non-package restoration does not require network connectivity. Dependencies for selected operations must be installed beforehand. The option is accepted with backup/restore-all and backup/restore-home; it does not exclude users, groups, mounts or other system settings. See [non-package migration](docs/USAGE.md#non-package-migration) for examples and the [experimental non-Debian guide](docs/NON-DEBIAN.md) for source builds and compatibility limits.
+
+This backs up selected categories listed below. Custom files require an explicit `--add <path>` (one path per invocation); previously archived custom files may remain in the backup directory. Backups are saved in the current directory unless an existing `--basepath <path>` is specified.
 
 #### Restore
 
 Usage: `aptcarry --restore-all`
 
-This will restore all items listed in the sections below. Backups are restored from current directory unless `--basepath <path>` is specified.
+This restores selected categories from the backup. Package categories can be skipped for local offline restoration; missing category backups may cause failures. Backups are restored from the current directory unless `--basepath <path>` is specified. Use a clean backup directory for each intended migration scope.
 
 #### Remove
 
@@ -243,7 +247,7 @@ Following actions are executed for restore:
    1. Missing Launchpad PPAs are added using `add-apt-repository` on Ubuntu-based systems only.
    2. Eligible scoped sources are restored from the manifest only on matching distribution releases with independently installed, matching vendor keys. Raw `.list` copying and global APT key import require explicit `--legacy-repos` opt-in and a system with `apt-key`.
    3. Package information is updated by running `apt update`.
-   4. Install AptCarry and its dependencies on the target before running a generated `restore-all.sh`. The script invokes the installed program, not the executable bundled in the backup.
+   4. Install AptCarry and its dependencies on the target before running a generated `restore-all.sh` (or a category-specific `restore-*.sh`). Review the script and the backup contents before running it. The script invokes the installed program, not the executable bundled in the backup.
 2. Fedora-based distros
    1. Restoring repos is not supported.
    2. Package information is updated by running `dnf check-update`
@@ -416,8 +420,8 @@ Usage: `aptcarry --restore-home`
 
 Following actions are executed for restore:
 
-1. For each user, the TAR file backup `<basepath>/home/files/<username>/data.tar.gz` is extracted to the user's home directory. Files are restored to original locations along with original permissions and timestamps.
-2. For each user, the ownership is updated for file and folders in user's home directory. This ensures that all files in home directory are owned by the user.
+1. For each matching target user, the TAR file backup `<basepath>/home/files/<username>/data.tar.gz` (or `.xz`) is validated and extracted into the existing home directory. Ordinary file modes and timestamps are restored subject to archive validation; group and other write bits are removed (for example, `0664` becomes `0644`). Reapply shared write access separately after review. ACLs, extended attributes, SELinux labels, unsupported links and special files are not guaranteed to be preserved.
+2. Ownership is recursively updated for the user's home directory, including existing contents. Failure is reported. Ensure the intended accounts already exist and retain an independent backup. For legacy eCryptfs archives, the target must have eCryptfs utilities installed beforehand.
 3. Backups can be restored for specific users with option `--users <user1,user2...>`. Specify a comma-separated list of user names without space.
 
 ### DConf Settings
@@ -508,7 +512,7 @@ Following actions are executed for restore:
 
 ### Files & Directories (Advanced)
 
-This option is for advanced users. It will simply backup files and directories and dump them on the target system during restore. Permissions, timestamps and other file properties will be preserved.
+This option is for advanced users. It will simply backup files and directories and dump them on the target system during restore. Ordinary file permissions and timestamps are retained subject to archive validation, except group and other write bits are removed (for example, `0664` becomes `0644`). Review and reapply shared write access separately. ACLs, extended attributes and security labels are not guaranteed to be preserved.
 
 #### Backup
 

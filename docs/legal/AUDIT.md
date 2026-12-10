@@ -2,6 +2,8 @@
 
 Audit date: 2026-12-10. Branch: `fix/donation-and-logs`. Immutable reviewed commit: [`fcadd9523580e95e47e0aeab1cab0ee1ac5736a8`](https://github.com/Sumon-Kayal/aptcarry/tree/fcadd9523580e95e47e0aeab1cab0ee1ac5736a8).
 
+> Current location: `docs/legal/AUDIT.md`. Historical inventory paths below refer to their original audited snapshot. The inherited LGPL text is now at `docs/legal/LGPL-3.0.txt`; the primary root GPL text and all existing permissions remain unchanged.
+
 **Disposition: open — not cleared for stable distribution.** This audit inventories the complete tracked tree and examines license evidence, rather than assuming all inherited materials are covered by the root GPL. It is not a legal opinion, a complete source similarity scan, or certification of license compliance.
 
 ## Scope and method
@@ -114,7 +116,7 @@ The new `tests/test_artwork.py` checks the expected icon set, individual license
 
 Evidence artifacts: [Noble](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48514254445/artifacts/16386498643), [Resolute](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48514254445/artifacts/16387288876), [Trixie](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48514254445/artifacts/16386878081). These may expire. Copyright blobs were indexed by SHA-256; the union includes build-only tools and separately installed libraries, not only deployed components. Free-form copyright texts exist, but their terms cannot be reduced safely to a single SPDX label. Package checksums and extracted file inventories were verified on all three package artifacts: two AptCarry ELF executables and 29 GPL-marked SVGs in each, no bundled third-party shared libraries. Package alternatives and future distro upgrades require fresh evidence. This completes evidence collection and dependency enumeration for these exact native builds, not a legal certification of every free-form notice or every possible target environment. A final interpretation/redistribution review remains necessary.
 
-**Feature validation:** see [REGRESSION-REVIEW.md](REGRESSION-REVIEW.md). The artwork-enabled build and existing 22 tests passed on all three targets; additional archive-helper checks were executed on the extracted Trixie package. No full migration success is claimed.
+**Feature validation:** see [REGRESSION-REVIEW.md](../../REGRESSION-REVIEW.md). The artwork-enabled build and existing 22 tests passed on all three targets; additional archive-helper checks were executed on the extracted Trixie package. No full migration success is claimed.
 
 ## Original application icon restored
 
@@ -127,6 +129,10 @@ The original inventory and evidence above remain tied to their reviewed commits.
 ## Legacy-file cleanup
 
 Nine obsolete files were removed from the dev3 branch: `NOTES`, `INSTALL`, `PACKAGE_INFO`, `build-deb.sh`, `build-installers.sh`, `build-source.sh`, `BUILD_CONFIG`, `src/gtk/aptcarry-gtk-uninstall` and `src/console/Utility/TeeJee.JsonHelper.vala`. The CLI copy of the JSON helper was outside the CLI compilation globs; the identical GTK copy and its original license notice remain. The native build and package-managed uninstall paths remain unchanged. Historical inventory entries below refer to the earlier audited snapshot, not the current tree.
+
+## Dev4 documentation follow-up
+
+The data-only implementation and six additional source-level checks modify existing AptCarry source and test files; no external implementation or artwork is introduced. The non-Debian source-build guide lists host-provided development and runtime packages. Their exact versions and copyright evidence have not been collected on Arch or Fedora; the native Debian dependency evidence above must not be interpreted as covering those distributions. The unresolved original icon provenance and exact-release dependency/license clearance remain open. The original dev3 inventory below is preserved as historical evidence.
 
 ## Stable-release checklist
 
@@ -298,3 +304,8 @@ The following 153 entries are the immutable audited snapshot, not the post-audit
 | `src/gtk/share/aptcarry-gtk/images/x-system-software-sources.svg` | `7cec623f99fd346038085813c0763381089f9880` | No explicit copyright/license in inspected metadata; provenance unresolved |
 | `src/gtk/share/pixmaps/aptcarry-gtk.svg` | `31c9eb7c7d717f3c653fc6b14a7a84378c7ac1a2` | AptCarry modernization commit; no explicit asset notice |
 | `tests/test_repositories.py` | `6b75ec7dbee2d84be87274ebb726fac303fda043` | AptCarry modernization test, no individual license header |
+
+
+## Donation removal follow-up — dev4
+
+The inherited donation dialog and unused donation artwork were removed from the current tree, leaving 27 replacement GPL-3.0-or-later UI SVGs plus the restored original application icon. Financial solicitation was removed; retained source copyright notices and upstream contributor attribution remain intact. The historical inventory and earlier artwork counts above remain unchanged as evidence of the reviewed snapshots. This does not resolve the outstanding original application icon or exact-release dependency license findings.

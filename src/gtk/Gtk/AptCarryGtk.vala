@@ -85,6 +85,7 @@ public class AptCarryGtk : GLib.Object {
 	public bool redist = false;
 
 	public MainWindow main_window;
+	public string ui_theme = "system";
 
 	public static int main (string[] args) {
 		
@@ -97,6 +98,7 @@ public class AptCarryGtk : GLib.Object {
 		}
 		Posix.umask(0077);
 		bool smoke_test = false;
+		int smoke_status = 1;
 		foreach (string arg in args){
 			if (arg == "--display-smoke-test"){ smoke_test = true; }
 		}
@@ -111,6 +113,8 @@ public class AptCarryGtk : GLib.Object {
 
 		App = new AptCarryGtk();
 		App.load_settings();
+		App.apply_host_capabilities();
+		App.apply_ui_theme();
 		App.parse_arguments(args);
 		
 		var window = new MainWindow();
@@ -122,7 +126,29 @@ public class AptCarryGtk : GLib.Object {
 		if (smoke_test){
 			Timeout.add(1500, () => {
 				stdout.printf("AptCarry display backend: %s\n", Gdk.Display.get_default().get_type().name());
-				window.destroy();
+				stdout.printf("AptCarry host family: %s\n", App.distro.dist_type);
+				bool capabilities = window.smoke_test_capabilities();
+				if (!capabilities || !window.smoke_start_command(true)){
+					window.destroy();
+					return false;
+				}
+				bool tested_failure = false;
+				int attempts = 0;
+				Timeout.add(200, ()=>{
+					int code = window.get_status();
+					if (code == -1 && attempts++ < 40){ return true; }
+					if (!tested_failure && code == 1){
+						tested_failure = true;
+						attempts = 0;
+						if (window.smoke_start_command(false)){ return true; }
+					}
+					else if (tested_failure && code == 0){
+						smoke_status = 0;
+					}
+					stdout.printf("GUI command status smoke: %s\n", smoke_status == 0 ? "OK" : "FAILED");
+					window.destroy();
+					return false;
+				});
 				return false;
 			});
 		}
@@ -133,12 +159,64 @@ public class AptCarryGtk : GLib.Object {
 
 		//App.exit_app();
 
-		return 0;
+		return smoke_test ? smoke_status : 0;
 	}
 
 	public AptCarryGtk(){
 		
 		distro = new LinuxDistro();
+	}
+
+	// Return the reason a category is unavailable, or an empty string.
+	public string unavailable_reason(string category){
+		if (category == "repos" && !distro.has_repo_backend()){ return _("Repository migration is unavailable on this host"); }
+		if (category == "packages"){
+			if (!distro.has_package_backend()){ return _("No supported package backend on this Linux host"); }
+		}
+		if (category == "cache" && !distro.has_cache_backend()){ return _("Package cache migration is unavailable on this host"); }
+		if (category == "installer" && (distro.dist_type != "debian" || !distro.has_package_backend() || !cmd_exists("aptcarry-gen"))){ return _("Optional installer generator is unavailable"); }
+		string[] tools = {};
+		switch (category){
+		case "cron": tools = {"crontab", "rsync"}; break;
+		case "dconf": tools = {"dconf", "su"}; break;
+		case "mounts": tools = {"mount", "umount", "lsblk"}; break;
+		case "fonts": tools = {"rsync", "fc-cache"}; break;
+		case "home": case "files": tools = {"tar", "gzip", "pv", "du"}; break;
+		case "themes": case "icons": tools = {"tar", "gzip"}; break;
+		case "users": tools = {"useradd", "usermod"}; break;
+		case "groups": tools = {"groupadd", "groupmod"}; break;
+		case "cache": tools = {"rsync"}; break;
+		}
+		foreach (string tool in tools){
+			if (!cmd_exists(tool)){ return _("Missing command") + ": " + tool; }
+		}
+		if (category == "home" || category == "files"){
+			if (!file_exists("/usr/bin/python3") || !file_exists("/usr/share/aptcarry/aptcarry-archives.py")){
+				return _("Installed archive helper or Python 3 is missing");
+			}
+		}
+		return "";
+	}
+
+	public bool category_available(string category){
+		return unavailable_reason(category).length == 0;
+	}
+
+	public void apply_host_capabilities(){
+		if (!category_available("repos")){ include_repos = false; }
+		if (!category_available("packages")){ include_packages = false; }
+		if (!category_available("cache")){ include_cache = false; }
+		if (!category_available("cron")){ include_cron = false; }
+		if (!category_available("dconf")){ include_dconf = false; }
+		if (!category_available("mounts")){ include_mounts = false; }
+		if (!category_available("fonts")){ include_fonts = false; }
+		if (!category_available("home")){ include_home = false; }
+		if (!category_available("files")){ include_files = false; }
+		if (!category_available("themes")){ include_themes = false; }
+		if (!category_available("icons")){ include_icons = false; }
+		if (!category_available("users")){ include_users = false; }
+		if (!category_available("groups")){ include_groups = false; }
+		if (!category_available("installer")){ redist = false; }
 	}
 
 	private static void set_locale() {
@@ -209,7 +287,15 @@ public class AptCarryGtk : GLib.Object {
 	
 	// settings ---------------------------------
 
+	public void apply_ui_theme(){
+		var settings = Gtk.Settings.get_default();
+		if (settings == null){ return; }
+		if (ui_theme == "system"){ settings.reset_property("gtk-application-prefer-dark-theme"); }
+		else { settings.gtk_application_prefer_dark_theme = ui_theme == "dark"; }
+	}
+
 	public void save_settings(){
+		save_param(ConfigParam.UI_THEME, ui_theme);
 
 		save_param(ConfigParam.BASEPATH, basepath);
 
@@ -254,10 +340,13 @@ public class AptCarryGtk : GLib.Object {
 	public void load_settings(){
 
 		basepath = load_param(ConfigParam.BASEPATH, "");
+		ui_theme = load_param(ConfigParam.UI_THEME, "system");
 
-		include_repos    = load_param_bool(ConfigParam.INC_REPOS,    true);
-		include_cache    = load_param_bool(ConfigParam.INC_CACHE,    true);
-		include_packages = load_param_bool(ConfigParam.INC_PACKAGES, true);
+		// Non-Debian package migration is opt-in; inherited backends are experimental.
+		bool default_packages = distro.dist_type == "debian";
+		include_repos    = load_param_bool(ConfigParam.INC_REPOS,    default_packages);
+		include_cache    = load_param_bool(ConfigParam.INC_CACHE,    default_packages);
+		include_packages = load_param_bool(ConfigParam.INC_PACKAGES, default_packages);
 		include_users    = load_param_bool(ConfigParam.INC_USERS,    true);
 		include_groups   = load_param_bool(ConfigParam.INC_GROUPS,   true);
 		include_home     = load_param_bool(ConfigParam.INC_HOME,     true);
@@ -268,7 +357,8 @@ public class AptCarryGtk : GLib.Object {
 		include_dconf    = load_param_bool(ConfigParam.INC_DCONF,    true);
 		include_cron     = load_param_bool(ConfigParam.INC_CRON,     true);
 		include_files    = load_param_bool(ConfigParam.INC_FILES,    true);
-		include_scripts  = load_param_bool(ConfigParam.INC_SCRIPTS, false);
+		// Execution consent is per session, never restored from a saved preference.
+		include_scripts = false;
 
 		exclude_pkg_icons   = load_param_bool(ConfigParam.EXC_PKG_ICONS,   false);
 		exclude_pkg_themes  = load_param_bool(ConfigParam.EXC_PKG_THEMES,  false);
@@ -339,6 +429,12 @@ public enum ConfigParam {
 	MODE,
 	GUIMODE,
 	REDIST,
-	MESSAGE_SHOWN
+	MESSAGE_SHOWN,
+	UI_THEME,
+	WINDOW_WIDTH,
+	WINDOW_HEIGHT,
+	WINDOW_X,
+	WINDOW_Y,
+	UI_HISTORY
 }
 

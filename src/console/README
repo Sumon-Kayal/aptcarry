@@ -2,4 +2,5 @@
 /Utility/Console/  -- Console helper classes and operation logging
 /share/            -- Installed Python repository/archive helpers and PolicyKit policy
 
-The CLI builds independently of the GTK frontend; both are installed by the aptcarry Debian package.
+The CLI builds independently of the GTK frontend. Both are installed by the native aptcarry Debian package or the experimental source-install procedure.
+APT is needed for Debian-specific package operations, not non-package migration. See ../../docs/NON-DEBIAN.md.

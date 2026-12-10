@@ -353,7 +353,28 @@ public class UserManager : BackupManager {
 
 	// backup ------------------------------
 	
-	public bool backup_users(){
+	private bool user_selected(string name, string userlist){
+		if (userlist.length == 0){ return true; }
+		foreach (string selected in userlist.split(",")){
+			if (selected.strip() == name){ return true; }
+		}
+		return false;
+	}
+
+	private bool validate_selected_users(string userlist, bool exclude_system){
+		if (userlist.length == 0){ return true; }
+		foreach (string selected in userlist.split(",")){
+			string name = selected.strip();
+			if (!users.has_key(name) || (exclude_system && users[name].is_system)){
+				log_error(_("Selected user not available") + ": " + name);
+				return false;
+			}
+		}
+		return true;
+	}
+
+	public bool backup_users(string userlist = ""){
+		if (!validate_selected_users(userlist, true)){ return false; }
 
 		log_msg(string.nfill(70,'-'));
 		log_msg("%s: %s".printf(_("Backup"), Messages.TASK_USERS));
@@ -367,7 +388,7 @@ public class UserManager : BackupManager {
 
 		foreach(var user in users_sorted){
 			
-			if (user.is_system) { continue; }
+			if (user.is_system || !user_selected(user.name, userlist)) { continue; }
 
 			if (exclude_list.contains(user.name)){ continue; }
 	
@@ -400,7 +421,7 @@ public class UserManager : BackupManager {
 
 	// restore ----------------------------------
 	
-	public bool restore_users(){
+	public bool restore_users(string userlist = ""){
 
 		log_msg(string.nfill(70,'-'));
 		log_msg("%s: %s".printf(_("Restore"), Messages.TASK_USERS));
@@ -412,20 +433,23 @@ public class UserManager : BackupManager {
 			return false;
 		}
 
+		var backup = new UserManager(distro, current_user, basepath, dry_run, redist, apply_selections);
+		backup.read_users_from_folder(files_path);
+		if (!backup.validate_selected_users(userlist, false)){ return false; }
 		read_selections();
 		
 		bool status = true, ok;
 		
-		ok = add_missing_users_from_backup(files_path);
+		ok = add_missing_users_from_backup(files_path, userlist);
 		if (!ok){ status = false; }
 		
-		ok = update_users_from_backup(files_path);
+		ok = update_users_from_backup(files_path, userlist);
 		if (!ok){ status = false; }
 
 		return status;
 	}
 	
-	private bool add_missing_users_from_backup(string files_path){
+	private bool add_missing_users_from_backup(string files_path, string userlist){
 
 		log_debug("add_missing_users_from_backup()");
 
@@ -438,7 +462,7 @@ public class UserManager : BackupManager {
 
 		foreach(var user in mgr.users_sorted){
 			
-			if (users.has_key(user.name)){ continue; }
+			if (users.has_key(user.name) || !user_selected(user.name, userlist)){ continue; }
 
 			if (exclude_list.contains(user.name)){ continue; }
 
@@ -457,7 +481,7 @@ public class UserManager : BackupManager {
 		return status;
 	}
 
-	private bool update_users_from_backup(string files_path){
+	private bool update_users_from_backup(string files_path, string userlist){
 
 		log_debug("update_users_from_backup()");
 
@@ -470,7 +494,7 @@ public class UserManager : BackupManager {
 		
 		foreach(var old_user in mgr.users_sorted){
 
-			if (!users.has_key(old_user.name)){ continue; }
+			if (!users.has_key(old_user.name) || !user_selected(old_user.name, userlist)){ continue; }
 
 			if (exclude_list.contains(old_user.name)){ continue; }
 			

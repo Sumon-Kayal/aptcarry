@@ -173,58 +173,78 @@ public class LinuxDistro : GLib.Object{
 		}
 	}
 
+	// Prefer native OS identity over the presence of a foreign package manager.
+	public static string classify_family(string id, string likes){
+		foreach (string name in (id.down() + " " + likes.down()).split(" ")){
+			switch (name){
+			case "debian": case "ubuntu": case "linuxmint": case "lmde": case "pop": case "zorin": case "elementary":
+				return "debian";
+			case "arch": case "archlinux": case "manjaro": case "endeavouros": case "garuda":
+				return "arch";
+			case "fedora": case "rhel": case "centos": case "rocky": case "almalinux": case "ol": case "nobara":
+				return "fedora";
+			}
+		}
+		return "unknown";
+	}
+
+	public bool has_package_backend(){
+		return package_manager != "unknown" && (dist_type == "debian" || dist_type == "arch" || dist_type == "fedora");
+	}
+
+	public bool has_repo_backend(){
+		return has_package_backend() && (dist_type == "debian" || dist_type == "arch");
+	}
+
+	public bool has_cache_backend(){
+		return has_package_backend() && (dist_type == "debian" || dist_type == "arch");
+	}
+
 	private void check_dist_type(){
-		
-		if (cmd_exists("dpkg")){
-			
-			dist_type = "debian";
-
-			if (cmd_exists("aptitude")){
-				package_manager = "aptitude";
-			}
-			else if (cmd_exists("apt-get")){
-				package_manager = "apt-get";
-			}
-			else if (cmd_exists("apt-fast")){
-				package_manager = "apt-fast";
-			}
-			else {
-				package_manager = "apt";
+		string id = dist_id;
+		string likes = "";
+		string os_release = "/etc/os-release";
+		if (!file_exists(os_release)){ os_release = "/usr/lib/os-release"; }
+		if (file_exists(os_release)){
+			foreach (string line in file_read(os_release).split("\n")){
+				string[] parts = line.split("=", 2);
+				if (parts.length != 2){ continue; }
+				string value = parts[1].strip();
+				if (value.length >= 2 && ((value.has_prefix("\"") && value.has_suffix("\"")) || (value.has_prefix("'") && value.has_suffix("'")))){
+					value = value.substring(1, value.length - 2);
+				}
+				if (parts[0] == "ID"){ id = value; }
+				if (parts[0] == "ID_LIKE"){ likes = value; }
 			}
 		}
-		else if (cmd_exists("dnf")){
-			dist_type = "fedora";
-			package_manager = "dnf";
+		dist_type = classify_family(id, likes);
+		package_manager = "unknown";
+		// Only fall back to executable detection when OS identity is absent.
+		if (id.length == 0 && likes.length == 0){
+			if (cmd_exists("dpkg")){ dist_type = "debian"; }
+			else if (cmd_exists("dnf") || cmd_exists("yum")){ dist_type = "fedora"; }
+			else if (cmd_exists("pacman")){ dist_type = "arch"; }
 		}
-		else if (cmd_exists("yum")){
-			dist_type = "fedora";
-			package_manager = "yum";
-		}
-		else if (cmd_exists("pacman")){
-			dist_type = "arch";
-			package_manager = "pacman";
-		}
-		else{
-			log_error(Messages.UNKNOWN_DISTRO);
-			dist_type = "unknown";
-			package_manager = "unknown";
-		}
-
-		switch(dist_type){
+		switch (dist_type){
 		case "debian":
 			dist_type_name = "Debian / Ubuntu";
+			if (cmd_exists("dpkg") && cmd_exists("apt-get")){
+				package_manager = cmd_exists("aptitude") ? "aptitude" : "apt-get";
+			}
 			break;
 		case "fedora":
-			dist_type_name = "Fedora / RedHat / Cent OS";
+			dist_type_name = "Fedora / RHEL";
+			if (cmd_exists("dnf")){ package_manager = "dnf"; }
+			else if (cmd_exists("yum")){ package_manager = "yum"; }
 			break;
 		case "arch":
 			dist_type_name = "Arch";
+			if (cmd_exists("pacman")){ package_manager = "pacman"; }
 			break;
 		default:
-			dist_type_name = "Unknown";
+			dist_type_name = "Other Linux";
 			break;
 		}
-
 		check_package_arch();
 	}
 

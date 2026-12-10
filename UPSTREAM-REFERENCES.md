@@ -32,6 +32,10 @@ Names are based on the supplied snapshots' AUTHORS, copyright, Cargo workspace m
 - GTK Logs page exports its displayed terminal scrollback through an explicit Save Logs action. Root operation files are separate and can be inspected by an administrator. No automatic upload; logs can still contain sensitive data and should be reviewed before sharing.
 - Home backup initialization preserves existing files. Ordinary home backup generations stage all selected users, verify compression, and use atomic directory exchange to publish the complete generation, retaining the prior generation separately. Redistribution mode uses per-archive publication. This is not a fully transactional whole-system backup engine; independent backups remain necessary.
 
+## Dev4 follow-up
+
+Non-package migration separates selected backup/restore categories from package repositories, caches and package selections, and suppresses the combined restore network precheck when those package operations are excluded. The inherited Pacman and DNF/YUM backends remain. No offline APT resolver or new third-party implementation has been imported; the non-Debian guide describes experimental source builds, not expanded release support.
+
 ## License review
 
 See the [Third-party licenses and notices subsection of Acknowledgements](docs/ACKNOWLEDGEMENTS.md#third-party-licenses-and-notices) for the consolidated license inventory, upstream copyright credits, Debark engine and GUI NOTICE links, and the retained Aptik LGPL text.

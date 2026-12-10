@@ -299,6 +299,7 @@ public class AptCarryConsole : GLib.Object {
 		string msg = "\n" + AppName + " v" + AppVersion + " by %s (%s)".printf(AppAuthor, AppAuthorEmail) + "\n\n";
 
 		msg += _("Usage") + ": aptcarry <command> [options]\n\n";
+		msg += _("Package operations require a supported host backend. Non-package migration does not; selected categories still require their own tools.") + "\n\n";
 
 		msg += fmt2.printf(Messages.TASK_REPOS);
 		
@@ -311,7 +312,7 @@ public class AptCarryConsole : GLib.Object {
 		msg += fmt.printf("", _("global apt key import and keyserver retrieval (trusts the backup)"));
 		msg += "\n";
 
-		msg += "%s: %s, %s,\n%s\n\n".printf(_("Supports"), "apt (Debian & Derivatives)", "pacman (Arch & Derivatives)", "dnf/yum (Fedora & Derivatives)");
+		msg += "%s: %s, %s\n\n".printf(_("Backends"), "apt (Debian & Derivatives)", "pacman (Arch & Derivatives; experimental)");
 		
 		msg += fmt2.printf(Messages.TASK_CACHE);
 
@@ -321,7 +322,7 @@ public class AptCarryConsole : GLib.Object {
 		msg += fmt.printf("--clear-cache", _("Remove downloaded packages from system cache"));
 		msg += "\n";
 
-		msg += "%s: %s, %s\n\n".printf(_("Supports"), "apt (Debian & Derivatives)", "pacman (Arch & Derivatives)");
+		msg += "%s: %s, %s\n\n".printf(_("Backends"), "apt (Debian & Derivatives)", "pacman (Arch & Derivatives; experimental)");
 
 		msg += fmt2.printf(Messages.TASK_PACKAGES);
 
@@ -342,7 +343,7 @@ public class AptCarryConsole : GLib.Object {
 		msg += fmt.printf("--exclude-pkg-fonts", _("Exclude font packages (included by default)"));
 		msg += "\n";
 
-		msg += "%s: %s, %s,\n%s\n\n".printf(_("Supports"), "apt (Debian & Derivatives)", "pacman (Arch & Derivatives)", "dnf/yum (Fedora & Derivatives)");
+		msg += "%s: %s, %s,\n%s\n\n".printf(_("Backends"), "apt (Debian & Derivatives)", "pacman (Arch & Derivatives; experimental)", "dnf/yum (Fedora & Derivatives; experimental)");
 
 		msg += fmt2.printf(Messages.TASK_USERS);
 
@@ -580,7 +581,13 @@ public class AptCarryConsole : GLib.Object {
 				
 			case "--users":
 				k++;
-				userlist = args[k];
+				if (k >= args.length){ log_error(_("Missing user selection")); return false; }
+				string[] selected_names = args[k].split(",");
+				for (int u = 0; u < selected_names.length; u++){
+					selected_names[u] = selected_names[u].strip();
+					if (selected_names[u].length == 0 || selected_names[u].has_prefix("-")){ log_error(_("Invalid user selection")); return false; }
+				}
+				userlist = string.joinv(",", selected_names);
 				break;
 
 			case "--exclude-from":
@@ -863,6 +870,27 @@ public class AptCarryConsole : GLib.Object {
 			skip_cache = true;
 			skip_packages = true;
 			skip_scripts = true;
+		}
+		bool combined = command == "--backup-all" || command == "--restore-all";
+		bool package_action = command.contains("-packages") || command.has_prefix("--list-installed") || command == "--list-available";
+		bool repo_action = command.contains("-repos") || command == "--import-missing-keys";
+		bool deb_action = command == "--download-deb" || command == "--unpack-ppa-theme" || command == "--unpack-pdo-theme";
+		bool cache_action = command.contains("-cache");
+		if (!distro.has_package_backend() && (package_action || (combined && !skip_packages))){
+			log_error(_("No supported package backend for this host. Use --data-only for combined migration."));
+			return false;
+		}
+		if (!distro.has_repo_backend() && (repo_action || (combined && !skip_repos))){
+			log_error(_("Repository migration is unavailable on this host. Use --skip-repos."));
+			return false;
+		}
+		if (deb_action && (distro.dist_type != "debian" || !distro.has_package_backend())){
+			log_error(_("This operation requires a Debian package backend."));
+			return false;
+		}
+		if (!distro.has_cache_backend() && (cache_action || (combined && !skip_cache))){
+			log_error(_("Package cache migration is unavailable on this host. Use --skip-cache."));
+			return false;
 		}
 		operation_command = command;
 
@@ -1785,7 +1813,7 @@ public class AptCarryConsole : GLib.Object {
 		var mgr = new PackageManager(distro, current_user, basepath, dry_run, redist, apply_selections);
 		bool ok = mgr.restore_packages(no_prompt);
 
-		if (ok && !dry_run){
+		if (ok && !dry_run && !skip_cache && distro.has_cache_backend()){
 			
 			var mgr2 = new PackageCacheManager(distro, current_user, basepath, dry_run, redist, apply_selections);
 
@@ -2006,7 +2034,7 @@ public class AptCarryConsole : GLib.Object {
 
 		var us_mgr = new UserManager(distro, current_user, basepath, dry_run, redist, apply_selections);
 		us_mgr.query_users(true);
-		bool ok = us_mgr.backup_users();
+		bool ok = us_mgr.backup_users(userlist);
 		if (!ok){ status = false; }
 
 		return status; 
@@ -2022,7 +2050,7 @@ public class AptCarryConsole : GLib.Object {
 		bool status = true, ok;
 		
 		var usr_mgr = new UserManager(distro, current_user, basepath, dry_run, redist, apply_selections);
-		ok = usr_mgr.restore_users();
+		ok = usr_mgr.restore_users(userlist);
 		if (!ok){ status = false; }
 		
 		return status;

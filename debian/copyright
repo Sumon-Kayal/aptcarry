@@ -4,12 +4,12 @@ Source: https://github.com/Sumon-Kayal/aptcarry
 Comment: The combined AptCarry application is distributed under GPL-3+
  because the inherited GPL-2+ code allows later versions and the repository
  migration helper requires GPL-3+. Existing upstream notices remain valid.
- The 28 replacement UI SVGs are GPL-3+; the original application icon
+ The 27 remaining replacement UI SVGs are GPL-3+; the original application icon
  is restored from main with unresolved individual provenance.
- See LICENSE-AUDIT.md.
+ See docs/legal/AUDIT.md.
  The historical blanket GPL-2+ notice below comes from Aptik. It is not
  proof of authorship or licensing for every newer or third-party file.
- See LICENSE-AUDIT.md for file-level evidence and outstanding review.
+ See docs/legal/AUDIT.md for file-level evidence and outstanding review.
  Stable-release license clearance is pending.
 
 Files: *
@@ -36,6 +36,16 @@ Files: src/console/share/aptcarry-repositories.py
  scripts/collect-license-evidence.py
  tests/test_repositories.py
  tests/test_backup_regressions.py
+ .github/workflows/linux-gui.yml
+ .github/workflows/release-assets.yml
+ scripts/regression-smoke.sh
+ scripts/build-appimage.sh
+ scripts/build-release-source.sh
+ scripts/assemble-release.sh
+ packaging/arch/PKGBUILD
+ packaging/fedora/aptcarry.spec
+ packaging/appimage/*
+ tests/test_installer.py
 Copyright: 2026 AptCarry contributors
 License: GPL-3+
  This file is free software; you can redistribute it and/or modify it
@@ -49,7 +59,7 @@ License: GPL-3+
  On Debian systems, the complete text of the GNU General Public License
  version 3 can be found in "/usr/share/common-licenses/GPL-3".
 
-Files: LICENSE licenses/LGPL-3.0.txt
+Files: LICENSE docs/legal/LGPL-3.0.txt
 Copyright: 2007 Free Software Foundation, Inc.
 License: FSF-license-document
  Everyone is permitted to copy and distribute verbatim copies
@@ -61,11 +71,11 @@ Copyright: 2026 AptCarry contributors
 License: GPL-3+
 Comment: Newly authored replacement artwork and regression tests.
  Historical images were removed or replaced rather than relicensed.
- See LICENSE-AUDIT.md for prior artwork provenance and credits.
+ See docs/legal/AUDIT.md for prior artwork provenance and credits.
 
 Files: src/gtk/share/pixmaps/aptcarry-gtk.svg
 Copyright: Original copyright holder not conclusively established
 License: unresolved
  Restored unchanged from AptCarry main, blob 31c9eb7c7d717f3c653fc6b14a7a84378c7ac1a2.
  Individual provenance and redistribution terms require confirmation.
- This entry does not grant new rights. See LICENSE-AUDIT.md.
+ This entry does not grant new rights. See docs/legal/AUDIT.md.

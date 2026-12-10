@@ -1,0 +1,98 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Experimental Linux packages and GUI smoke tests
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      family:
+        description: Experimental native package target
+        type: choice
+        default: all
+        options: [all, arch, fedora]
+  workflow_call:
+    inputs:
+      family:
+        type: string
+        default: all
+permissions:
+  contents: read
+# No shared Actions cache access in build or signing jobs.
+cache-mode: none
+jobs:
+  source-gui:
+    name: ${{ matrix.family }} package and X11 startup
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(inputs.family == 'arch' && '[{"family":"arch","image":"archlinux:base-devel"}]' || inputs.family == 'fedora' && '[{"family":"fedora","image":"fedora:45"}]' || '[{"family":"arch","image":"archlinux:base-devel"},{"family":"fedora","image":"fedora:45"}]') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and install native package; run regressions
+        env:
+          TEST_FAMILY: ${{ matrix.family }}
+          TEST_IMAGE: ${{ matrix.image }}
+        run: |
+          mkdir -p dist-linux
+          docker run --rm -i --network bridge -e TEST_FAMILY -v "$PWD:/source:ro" -v "$PWD/dist-linux:/output" "$TEST_IMAGE" bash -s <<'EOF'
+          set -euo pipefail
+          case "$TEST_FAMILY" in
+            arch)
+              pacman -Syu --noconfirm --needed base-devel vala glib2 libgee json-glib gtk3 vte3 python bash coreutils findutils grep gawk util-linux tar gzip xz pv rsync polkit librsvg fontconfig dconf cronie xorg-server-xvfb xorg-xauth dbus shadow ttf-dejavu which wget gnupg 7zip
+              ;;
+            fedora)
+              dnf install -y gcc make pkgconf-pkg-config vala glib2-devel libgee-devel json-glib-devel gtk3-devel vte291-devel python3 bash coreutils findutils grep gawk util-linux tar gzip xz pv rsync polkit librsvg2 fontconfig dconf cronie gtk-update-icon-cache shadow-utils xorg-x11-server-Xvfb xorg-x11-xauth dbus-daemon dejavu-sans-fonts which rpm-build wget gnupg2 7zip
+              ;;
+            *) exit 1 ;;
+          esac
+          version=$(sed -n '1s/.*(\([^)]*\)).*/\1/p' /source/debian/changelog)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(~(dev|alpha|beta|rc)[0-9]+)?$ ]]
+          useradd -m -s /bin/bash builder
+          mkdir -p /build/checkout
+          tar -C /source --exclude=.git --exclude=dist-linux --exclude=dist --exclude=dist-appimage -cf - . | tar -C /build/checkout -xf -
+          case "$TEST_FAMILY" in
+            arch)
+              cp /build/checkout/packaging/arch/PKGBUILD /build/PKGBUILD
+              sed -i "s/^pkgver=.*/pkgver=${version//~/.}/" /build/PKGBUILD
+              chown -R builder:builder /build
+              runuser -u builder -- bash -c 'cd /build && makepkg --clean --noconfirm'
+              pacman -U --noconfirm /build/aptcarry-*.pkg.tar.zst
+              cp /build/aptcarry-*.pkg.tar.zst /output/
+              ;;
+            fedora)
+              mkdir -p /build/rpm/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS}
+              tar -C /build --transform='s,^checkout,aptcarry-source,' -czf /build/rpm/SOURCES/aptcarry-source.tar.gz checkout
+              chown -R builder:builder /build
+              runuser -u builder -- rpmbuild -ba --define '_topdir /build/rpm' --define "aptcarry_version $version" /build/checkout/packaging/fedora/aptcarry.spec
+              dnf install -y /build/rpm/RPMS/x86_64/aptcarry-"$version"-*.x86_64.rpm
+              cp /build/rpm/RPMS/x86_64/aptcarry-"$version"-*.x86_64.rpm /output/
+              ;;
+          esac
+          test "$(aptcarry --version)" = "$version"
+          bash /build/checkout/scripts/regression-smoke.sh "$TEST_FAMILY" /output/gui.log
+          cd /output
+          case "$TEST_FAMILY" in
+            arch) sha256sum -- *.pkg.tar.zst > SHA256SUMS ;;
+            fedora) sha256sum -- *.rpm > SHA256SUMS ;;
+          esac
+          chmod a+r /output/*
+          EOF
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: linux-gui-${{ matrix.family }}
+          path: dist-linux/gui.log
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: aptcarry-${{ matrix.family }}-x86_64
+          path: |
+            dist-linux/*.pkg.tar.zst
+            dist-linux/*.rpm
+            dist-linux/SHA256SUMS
+          if-no-files-found: error

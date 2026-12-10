@@ -5,6 +5,19 @@ aptcarry (1.0.0~dev4) unstable; urgency=medium
   * Check dependencies by selected operation and preserve restore script scope.
   * Require preinstalled eCryptfs utilities for encrypted home restoration.
   * Retain existing OS targets and package backends.
+  * Recognize gzip and xz theme archives, report category failures and check home restore outcomes.
+  * Add six source-level checks for non-package migration and synchronize documentation.
+  * Document experimental non-Debian source builds, dependencies and migration limits.
+  * Add host-aware GTK category selection, unsupported backend guards and Arch zstd cache handling.
+  * Add experimental Arch/Fedora GUI smoke CI and five compatibility tests.
+  * Remove inherited donation UI, payment links and artwork; retain contributor attribution.
+  * Add a donation-free source regression check.
+  * Add installed CLI/GTK regression checks and manual multi-target build/release-candidate workflows.
+  * Synchronize host-dependent CLI help and documentation; native Debian dependencies remain unchanged.
+  * Add full test/public release bundles with three DEBs, Fedora 45 and Arch source archives, universal AMD64 installer and complete source archive.
+  * Add guided GTK profiles, review, searchable navigation, storage, history and progress.
+  * Fix empty history startup and preserve restore custom file selection.
+  * Native build/test and experimental Arch/Fedora GUI smoke workflows passed at 5220796; privileged migration remains unverified.
 
  -- Sumon Kayal <57747396+Sumon-Kayal@users.noreply.github.com>  Thu, 10 Dec 2026 10:15:00 +0000
 

@@ -429,7 +429,7 @@ public class UserHomeDataManager : BackupManager {
 		
 		// restore ----------------------------------------
 
-		bool ok = restore_home_tar(users);
+		bool ok = restore_home_tar(users, userlist);
 
 		if (!ok){ status = false; }
 		
@@ -443,9 +443,17 @@ public class UserHomeDataManager : BackupManager {
 		return status;
 	}
 
-	public bool restore_home_tar(Gee.ArrayList<User> users){
+	public bool restore_home_tar(Gee.ArrayList<User> users, string userlist){
 
 		bool status = true;
+		int restored = 0;
+		if (userlist.length > 0){
+			foreach (string name in userlist.split(",")){
+				bool found = false;
+				foreach (var user in users){ if (user.name == name && !user.is_system){ found = true; break; } }
+				if (!found){ log_error(_("Selected target user not found") + ": " + name); status = false; }
+			}
+		}
 
 		var grpmgr = new GroupManager(distro, current_user, basepath, dry_run, redist, apply_selections);
 		grpmgr.query_groups(false);
@@ -460,11 +468,6 @@ public class UserHomeDataManager : BackupManager {
 
 			log_msg("%s: %s ~ %s\n".printf(_("User"), user.name, user.full_name));
 			
-			if (!dir_exists(user.home_path)){
-				log_error("%s: %s".printf(Messages.DIR_MISSING, user.home_path));
-				log_msg(string.nfill(70,'-'));
-				continue;
-			}
 
 			if (redist){
 				backup_path_user = backup_path;
@@ -474,9 +477,15 @@ public class UserHomeDataManager : BackupManager {
 			}
 			
 			if (!dir_exists(backup_path_user)){
-				log_error("%s: %s".printf(Messages.DIR_MISSING, user.home_path));
-				log_error(_("No backup found for this user"));
+				if (userlist.length > 0 || redist){ status = false; }
+				log_msg(_("No backup found for this user") + ": " + user.name);
 				log_msg(string.nfill(70,'-'));
+				continue;
+			}
+
+			if (!dir_exists(user.home_path)){
+				log_error("%s: %s".printf(Messages.DIR_MISSING, user.home_path));
+				status = false;
 				continue;
 			}
 
@@ -511,6 +520,7 @@ public class UserHomeDataManager : BackupManager {
 					encrypted_home = true;
 				}
 				else{
+					status = false;
 					log_error(_("No backup found"));
 					log_msg(string.nfill(70,'-'));
 					continue;
@@ -535,11 +545,9 @@ public class UserHomeDataManager : BackupManager {
 				status = false;
 				continue;
 			}
+			restored++;
 			if (dry_run){ continue; }
-
-			// update ownership --------------------------
-
-			update_owner_for_directory_contents(user, grpmgr.groups_sorted);
+			if (!update_owner_for_directory_contents(user, grpmgr.groups_sorted)){ status = false; }
 
 
 			log_msg(string.nfill(70,'-'));
@@ -559,6 +567,10 @@ public class UserHomeDataManager : BackupManager {
 			}
 		}
 		
+		if (!redist && restored == 0){
+			log_error(_("No matching home archive was restored."));
+			return false;
+		}
 		return status;
 	}
 
@@ -640,7 +652,7 @@ public class UserHomeDataManager : BackupManager {
 		bool ok = true;
 		
 		if (!dry_run){
-			chown(user.home_path, user.name, usergroup);
+			ok = chown(user.home_path, user.name, usergroup);
 		}
 		
 		log_msg("%s: %s (%s,%s)".printf(_("Updated owner for home directory contents"), user.home_path, user.name, usergroup));

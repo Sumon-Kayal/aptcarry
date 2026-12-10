@@ -24,8 +24,11 @@ If applicable, add screenshots to help explain your problem.
  - Desktop environment (e.g. Cinnamon, MATE, Xfce)
  - AptCarry version (`aptcarry --version`)
  - Build or branch/commit, if known
+ - Installation method (native Debian package or experimental source build)
+ - Source and destination distribution/version for migration issues
+ - Selected backup/restore categories, data-only setting and relevant filesystem
 
 **Logs**
 Open the GTK **Logs** sidebar page, click **Refresh** and **Copy Logs**, then paste relevant output in a code block. For CLI issues, include the command and relevant output. Remove private paths, credentials and other sensitive data before posting.
 
-AptCarry is independently maintained. Donations to Tony George support the original Aptik developer and are not required for issue reporting or feature requests.
+AptCarry is independently maintained; use this issue tracker to report problems.
