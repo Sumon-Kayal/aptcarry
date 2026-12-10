@@ -152,6 +152,7 @@ aptcarry/
 │   └── workflows/
 ├── debian/
 ├── docs/
+│   └── legal/
 ├── scripts/
 ├── src/
 │   ├── console/
@@ -160,8 +161,6 @@ aptcarry/
 ├── AUTHORS
 ├── CHANGELOG.md
 ├── LICENSE
-├── LICENSE-AUDIT.md
-├── licenses/
 ├── MANUAL.md
 ├── README.md
 ├── REGRESSION-REVIEW.md
