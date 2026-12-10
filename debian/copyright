@@ -4,7 +4,7 @@ Source: https://github.com/Sumon-Kayal/aptcarry
 Comment: The combined AptCarry application is distributed under GPL-3+
  because the inherited GPL-2+ code allows later versions and the repository
  migration helper requires GPL-3+. Existing upstream notices remain valid.
- The 28 replacement UI SVGs are GPL-3+; the original application icon
+ The 27 remaining replacement UI SVGs are GPL-3+; the original application icon
  is restored from main with unresolved individual provenance.
  See docs/legal/AUDIT.md.
  The historical blanket GPL-2+ notice below comes from Aptik. It is not
