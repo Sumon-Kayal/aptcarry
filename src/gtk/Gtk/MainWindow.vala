@@ -535,6 +535,26 @@ public class MainWindow : Window {
 		}
 	}
 
+	// Exercise sidebar construction without starting privileged operations.
+	public bool smoke_test_capabilities(){
+		var previous = App.guimode;
+		App.guimode = GUIMode.EXPERT;
+		guimode_changed();
+		bool ok = true;
+		foreach (string page in new string[] {"general", "all", "repos", "cache", "packages", "users", "groups", "home", "mounts", "dconf", "cron", "icons", "themes", "fonts", "files", "scripts", "console", "logs"}){
+			bool expected = App.category_available(page);
+			if (App.redist && (page == "cache" || page == "users" || page == "groups")){ expected = false; }
+			if ((stack.get_child_by_name(page) != null) != expected){
+				stderr.printf("GUI capability mismatch: %s\n", page);
+				ok = false;
+			}
+		}
+		App.guimode = previous;
+		guimode_changed();
+		stdout.printf("GUI capability smoke: %s\n", ok ? "OK" : "FAILED");
+		return ok;
+	}
+
 	private void add_page(string page_name){
 		if (!App.category_available(page_name)){ return; }
 		

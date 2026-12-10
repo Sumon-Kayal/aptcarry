@@ -2,7 +2,7 @@
 
 [Back to README](../README.md) · [Build guide](BUILDING.md) · [Usage](USAGE.md)
 
-AptCarry's native distribution and CI matrix remains Ubuntu 24.04, Ubuntu 26.04 and Debian 13 (AMD64). The source includes inherited Pacman and DNF/YUM backends, but neither these backends nor source builds on non-Debian distributions are validated by the current CI. The instructions below are experimental, not a promise of runtime support.
+AptCarry's native distribution and CI matrix remains Ubuntu 24.04, Ubuntu 26.04 and Debian 13 (AMD64). The source includes inherited Pacman and DNF/YUM backends and a host-aware GTK interface. Separate experimental Arch and Fedora source-build/X11 startup tests have been added; these do not validate privileged backup/restore or expand the native release matrix. The instructions below are experimental, not a promise of runtime support.
 
 ## Distribution families
 
@@ -14,7 +14,7 @@ AptCarry's native distribution and CI matrix remains Ubuntu 24.04, Ubuntu 26.04 
 | Enterprise RPM | RHEL, Rocky Linux, AlmaLinux, CentOS Stream | DNF/YUM detection exists; build dependencies and versions vary; no tested support |
 | Other Linux | openSUSE, Gentoo, Void, Alpine, NixOS | No dedicated package backend or verified build/install procedure; source portability requires separate evaluation |
 
-Distribution detection is based on executable availability (dpkg, then DNF/YUM, then Pacman), not a comprehensive OS compatibility check. Do not install a foreign package manager to force recognition. No RPM, Arch package, Flatpak or other non-Debian release artifact is provided.
+Distribution detection prefers ID and ID_LIKE from os-release, with executable detection as a fallback only when OS identity is absent. Package tools must also exist. This avoids classifying a known non-Debian system as Debian simply because dpkg is installed. Do not install a foreign package manager to force recognition. No RPM, Arch package, Flatpak or other non-Debian release artifact is provided.
 
 ## Feature portability
 
@@ -31,7 +31,8 @@ The following is a source-level assessment, not a successful cross-distribution 
 | Cron | User crontabs and supported /etc/cron.* directories | Requires cron; systemd timers are not migrated by this category |
 | Mount entries | fstab/crypttab entries | Device identifiers, encryption and filesystem layouts must match; review before restore |
 | Custom files | Explicit paths, validated system archive restoration | System archives reject links and special files; restore can overwrite existing files |
-| Package selection, cache, repositories | Inherited family-specific backends only | No translation of package names, archives, keys or repositories between families; modern scoped APT handling is Debian/Ubuntu-specific |
+| Package selections | Inherited Pacman and DNF/YUM backends | Experimental and opt-in by default outside Debian; no package-name translation between families |
+| Package cache and repositories | Debian and Arch only | Fedora/RHEL cache and repository backends are incomplete and disabled; Arch recognizes gzip-independent legacy xz and modern zstd package archives; modern scoped APT handling is Debian/Ubuntu-specific |
 | Encrypted home | Legacy eCryptfs support | Utilities must be installed beforehand; no automatic package installation and no general LUKS/fscrypt migration guarantee |
 
 Home archives do not explicitly guarantee ACLs, extended attributes, SELinux labels or arbitrary link preservation. Do not copy live system configuration or package databases between distribution families. For Fedora, keep SELinux enforcing; test relabeling and permission behavior on a disposable system instead of disabling security controls.
@@ -119,8 +120,8 @@ sudo aptcarry --restore-home --users "$USER" --basepath /path/to/backup
 
 For a broader migration, use `--backup-all --data-only` and `--restore-all --data-only` with explicit `--skip-*` flags for unwanted categories. The combined mode skips packages, package caches, repositories and scripts, not accounts, mounts or system configuration. A conservative cross-family trial can skip users, groups, mounts, cron, dconf, fonts, icons, themes and custom files in addition to the data-only option. Use matching existing users and review archive compatibility before adding categories.
 
-In GTK, **Exclude package migration** deselects the three package categories; it does not deselect other categories or automatically guarantee scripts are disabled. The CLI is preferred for initial non-Debian trials, because graphical startup and inherited package enumeration have not been independently tested. Offline restore means the selected local restore path does not require AptCarry's network precheck; it does not mean dependencies are bundled or all application data is portable.
+In GTK, **General** displays the detected host and backend scope. **All Items** is available in Easy, Advanced and Expert modes. Missing tools and unavailable backends disable combined options and hide unsupported individual sidebar pages. **Exclude package migration** deselects the three package categories and scripts; other categories remain unchanged. Fedora/RHEL exposes the inherited package-selection page, not the unimplemented cache or repository pages. Other Linux hosts without a recognized backend can use the non-package GUI categories when prerequisites are present. The separate experimental workflow checks startup and sidebar capabilities, not actual package enumeration, authorization or migration. Offline restore means the selected local restore path does not require AptCarry's network precheck; it does not mean dependencies are bundled or all application data is portable.
 
 ## Validation boundary
 
-No non-Debian native package or successful privileged cross-family round-trip is claimed. The current Debian-family CI and version policy are unchanged. Report build and migration results with the exact commit, OS release, desktop, filesystem, category selections and sanitized logs. See [backup safety](SECURITY.md) and [regression review](../REGRESSION-REVIEW.md).
+No non-Debian native package or successful privileged cross-family round-trip is claimed. The Debian-family release CI and version policy are unchanged. See the [experimental source GUI workflow](../.github/workflows/linux-gui.yml) for startup test results. Report build and migration results with the exact commit, OS release, desktop, filesystem, category selections and sanitized logs. See [backup safety](SECURITY.md) and [regression review](../REGRESSION-REVIEW.md).

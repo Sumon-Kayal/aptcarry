@@ -36,7 +36,7 @@ For additional information, see the [User Manual](../MANUAL.md).
 
 ### Non-package migration
 
-In GTK, use **Exclude package migration** in the combined backup/restore options. This deselects repositories, package cache and packages without changing other category selections. Review all selected categories before starting, and leave scripts disabled unless explicitly required and inspected.
+In GTK, use **Exclude package migration** in the combined backup/restore options. This deselects repositories, package cache, packages and scripts without changing other category selections. General shows host/backend information; unavailable categories are disabled or hidden. The combined All Items page is accessible in all three interface modes. Review all selected categories before starting, and leave scripts disabled unless explicitly required and inspected.
 
 For the CLI, choose an existing backup directory on a suitable filesystem:
 

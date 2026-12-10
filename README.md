@@ -157,6 +157,7 @@ The project includes native package builds and automated regression tests. See [
 | [Build and test](.github/workflows/build.yml) | Native AMD64 builds, regression tests and license evidence |
 | [Release](.github/workflows/release.yml) | Version-tagged public releases |
 | [CodeQL](.github/workflows/codeql.yml) | Security analysis |
+| [Linux GUI smoke tests](.github/workflows/linux-gui.yml) | Experimental Arch/Fedora source builds and X11 startup |
 
 Development, alpha, beta and release-candidate tags are published as prereleases. Stable versions require exact-version approval and validation. See the [build guide](docs/BUILDING.md) and [release policy](RELEASES.md).
 
@@ -203,7 +204,7 @@ See [Project Status](docs/STATUS.md), [Regression Review](REGRESSION-REVIEW.md) 
 | --- | --- |
 | [Installation](docs/INSTALLATION.md) | Compatibility, packages and removal |
 | [Usage](docs/USAGE.md) | GTK, CLI and operation logs |
-| [Non-Debian Linux](docs/NON-DEBIAN.md) | Experimental Arch/Fedora source builds and feature portability |
+| [Non-Debian Linux](docs/NON-DEBIAN.md) | Host-aware GUI, experimental Arch/Fedora builds and feature portability |
 | [User Manual](MANUAL.md) | Detailed backup and restore commands |
 | [Building from Source](docs/BUILDING.md) | Build dependencies, tests and CI |
 | [Backup Safety](docs/SECURITY.md) | Safeguards and limitations |

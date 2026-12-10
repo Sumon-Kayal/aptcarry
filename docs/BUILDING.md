@@ -78,21 +78,22 @@ sudo apt install ./aptcarry_*.deb
 python3 -m unittest discover -s tests -v
 ```
 
-The regression suite includes 35 test methods: 20 repository tests, three artwork tests, six backup/log tests and six data-only source-level checks. The bounded-log test requires the Vala compiler. It covers repository migration, artwork, atomic home generation publication, restore category checks and bounded operation logs. The suite does not replace end-to-end system migration testing.
+The regression suite includes 39 test methods: 20 repository tests, three artwork tests, six backup/log tests, six data-only checks and four Linux GUI compatibility checks. The bounded-log test requires the Vala compiler. It covers repository migration, artwork, atomic home generation publication, restore category checks and bounded operation logs. The suite does not replace end-to-end system migration testing.
 
 ## Experimental non-Debian source builds
 
-The GNU makefiles compile and install the CLI, GTK frontend, Python helpers and PolicyKit policy independently of Debian packaging. See [Non-Debian Linux](NON-DEBIAN.md) for Arch/Pacman and Fedora/DNF dependency recipes, staged installation, source uninstallation and feature limitations. These recipes have not been executed on non-Debian hosts. The native package builder remains Debian-specific; no RPM or Arch package is generated.
+The GNU makefiles compile and install the CLI, GTK frontend, Python helpers and PolicyKit policy independently of Debian packaging. See [Non-Debian Linux](NON-DEBIAN.md) for Arch/Pacman and Fedora/DNF dependency recipes, staged installation, source uninstallation and feature limitations. The separate experimental container workflow exercises related dependency recipes, compilation and X11 startup; check the actual workflow results before claiming success. The native package builder remains Debian-specific; no RPM or Arch package is generated.
 
 ## GitHub Actions
 
-AptCarry uses three GitHub Actions workflows for automated compilation, package verification, regression testing, and security analysis. External actions are pinned to exact release commits and use Node.js 24.
+AptCarry uses four GitHub Actions workflows for automated compilation, package verification, regression testing, experimental GUI startup tests and security analysis. External actions are pinned to exact release commits and use Node.js 24.
 
 | Workflow | Purpose |
 | --- | --- |
 | `build.yml` | Automatic CI, manual AMD64 package/debug builds, and reusable native builds |
 | `release.yml` | Tagged public releases |
 | `codeql.yml` | Automated workflow security analysis |
+| `linux-gui.yml` | Separate experimental Arch and Fedora source builds, regression checks and X11 sidebar startup smoke tests |
 
 ### Manual Test Release
 

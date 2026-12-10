@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Experimental Linux GUI smoke tests
+
+on:
+  push:
+    branches: [main, updatea]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-gui:
+    name: ${{ matrix.family }} source build and X11 startup
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - family: arch
+            image: archlinux:base-devel
+          - family: fedora
+            image: fedora:44
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compile, test and launch GTK as a regular user
+        env:
+          TEST_FAMILY: ${{ matrix.family }}
+          TEST_IMAGE: ${{ matrix.image }}
+        run: |
+          docker run --rm -i --network bridge -e TEST_FAMILY -v "$PWD:/source:ro" "$TEST_IMAGE" bash -s <<'EOF'
+          set -euo pipefail
+          case "$TEST_FAMILY" in
+            arch)
+              pacman -Syu --noconfirm --needed base-devel vala glib2 libgee json-glib gtk3 vte3 python bash coreutils findutils grep gawk util-linux tar gzip xz pv rsync polkit librsvg fontconfig dconf cronie xorg-server-xvfb xorg-xauth dbus shadow ttf-dejavu which
+              ;;
+            fedora)
+              dnf install -y gcc make pkgconf-pkg-config vala glib2-devel libgee-devel json-glib-devel gtk3-devel vte291-devel python3 bash coreutils findutils grep gawk util-linux tar gzip xz pv rsync polkit librsvg2 fontconfig dconf cronie gtk-update-icon-cache shadow-utils xorg-x11-server-Xvfb xorg-x11-xauth dbus-daemon dejavu-sans-fonts which
+              ;;
+            *) exit 1 ;;
+          esac
+          mkdir /build
+          cp -a /source/. /build/
+          cd /build
+          make
+          python3 -m unittest discover -s tests -v
+          make install
+          test "$(aptcarry --version)" = '1.0.0~dev4' || test "$(aptcarry --version)" = "$(sed -n '1s/.*(\([^)]*\)).*/\1/p' debian/changelog)"
+          useradd -m -s /bin/bash aptcarry-smoke
+          cd /home/aptcarry-smoke
+          runuser -u aptcarry-smoke -- env HOME=/home/aptcarry-smoke GDK_BACKEND=x11 dbus-run-session -- xvfb-run -a timeout 30s /usr/bin/aptcarry-gtk --display-smoke-test | tee /tmp/aptcarry-gui.log
+          grep -Fx "AptCarry host family: $TEST_FAMILY" /tmp/aptcarry-gui.log
+          grep -Fx "GUI capability smoke: OK" /tmp/aptcarry-gui.log
+          EOF

@@ -97,6 +97,7 @@ public class AptCarryGtk : GLib.Object {
 		}
 		Posix.umask(0077);
 		bool smoke_test = false;
+		int smoke_status = 1;
 		foreach (string arg in args){
 			if (arg == "--display-smoke-test"){ smoke_test = true; }
 		}
@@ -123,6 +124,8 @@ public class AptCarryGtk : GLib.Object {
 		if (smoke_test){
 			Timeout.add(1500, () => {
 				stdout.printf("AptCarry display backend: %s\n", Gdk.Display.get_default().get_type().name());
+				stdout.printf("AptCarry host family: %s\n", App.distro.dist_type);
+				smoke_status = window.smoke_test_capabilities() ? 0 : 1;
 				window.destroy();
 				return false;
 			});
@@ -134,7 +137,7 @@ public class AptCarryGtk : GLib.Object {
 
 		//App.exit_app();
 
-		return 0;
+		return smoke_test ? smoke_status : 0;
 	}
 
 	public AptCarryGtk(){

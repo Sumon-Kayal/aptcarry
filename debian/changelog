@@ -8,6 +8,8 @@ aptcarry (1.0.0~dev4) unstable; urgency=medium
   * Recognize gzip and xz theme archives, report category failures and check home restore outcomes.
   * Add six source-level checks for non-package migration and synchronize documentation.
   * Document experimental non-Debian source builds, dependencies and migration limits.
+  * Add host-aware GTK category selection, unsupported backend guards and Arch zstd cache handling.
+  * Add experimental Arch/Fedora GUI smoke CI and four compatibility tests.
 
  -- Sumon Kayal <57747396+Sumon-Kayal@users.noreply.github.com>  Thu, 10 Dec 2026 10:15:00 +0000
 
