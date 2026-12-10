@@ -3,8 +3,10 @@ name: Experimental Linux GUI smoke tests
 
 on:
   push:
-    branches: [main, updatea]
+    branches: ['**']
+  pull_request:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -49,9 +51,5 @@ jobs:
           python3 -m unittest discover -s tests -v
           make install
           test "$(aptcarry --version)" = "$(sed -n '1s/.*(\([^)]*\)).*/\1/p' debian/changelog)"
-          useradd -m -s /bin/bash aptcarry-smoke
-          cd /home/aptcarry-smoke
-          runuser -u aptcarry-smoke -- env HOME=/home/aptcarry-smoke GDK_BACKEND=x11 dbus-run-session -- xvfb-run -a timeout 30s /usr/bin/aptcarry-gtk --display-smoke-test | tee /tmp/aptcarry-gui.log
-          grep -Fx "AptCarry host family: $TEST_FAMILY" /tmp/aptcarry-gui.log
-          grep -Fx "GUI capability smoke: OK" /tmp/aptcarry-gui.log
+          bash scripts/regression-smoke.sh "$TEST_FAMILY" /tmp/aptcarry-gui.log
           EOF
