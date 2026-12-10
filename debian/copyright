@@ -5,6 +5,10 @@ Comment: The combined AptCarry application is distributed under GPL-3+
  because the inherited GPL-2+ code allows later versions and the repository
  migration helper requires GPL-3+. Existing upstream notices remain valid.
  Inherited artwork may have additional terms; see licenses/README.md.
+ The historical blanket GPL-2+ notice below comes from Aptik. It is not
+ proof of authorship or licensing for every newer or third-party file.
+ See LICENSE-AUDIT.md for file-level evidence and outstanding review.
+ Stable-release license clearance is pending.
 
 Files: *
 Copyright: 2013 Tony George <tony.george.kol@gmail.com>
@@ -26,6 +30,7 @@ License: GPL-2+
  Public License version 2 can be found in "/usr/share/common-licenses/GPL-2".
 
 Files: src/console/share/aptcarry-repositories.py
+ src/console/share/aptcarry-archives.py
 Copyright: 2026 AptCarry contributors
 License: GPL-3+
  This file is free software; you can redistribute it and/or modify it
@@ -38,3 +43,20 @@ License: GPL-3+
  .
  On Debian systems, the complete text of the GNU General Public License
  version 3 can be found in "/usr/share/common-licenses/GPL-3".
+
+Files: LICENSE licenses/LGPL-3.0.txt
+Copyright: 2007 Free Software Foundation, Inc.
+License: FSF-license-document
+ Everyone is permitted to copy and distribute verbatim copies
+ of this license document, but changing it is not allowed.
+
+Files: images/*.png
+ src/gtk/share/aptcarry-gtk/images/*.png
+ src/gtk/share/aptcarry-gtk/images/*.svg
+ src/gtk/share/pixmaps/aptcarry-gtk.svg
+Copyright: Original copyright holders; individual attribution incomplete
+License: unresolved
+ Individual artwork license terms have not been established for every
+ file. This entry records uncertainty and does not grant redistribution
+ rights or replace any original license. See LICENSE-AUDIT.md for
+ exact Timeshift matches, elementary metadata, and other provenance.
