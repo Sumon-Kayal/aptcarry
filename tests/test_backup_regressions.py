@@ -203,3 +203,16 @@ class LinuxGuiCompatibilityTests(unittest.TestCase):
         self.assertNotIn('"/root"', body)
         self.assertNotIn('"/tmp/aptcarry-last-status"', terminal)
         self.assertNotIn("exit(1)", window.split("private void on_term_shell_exited(){", 1)[1].split("private void ", 1)[0])
+
+
+class DonationFreeTests(unittest.TestCase):
+    def test_no_donation_ui_or_payment_links(self):
+        root = Path(__file__).resolve().parents[1]
+        gtk = root / "src" / "gtk"
+        self.assertFalse((gtk / "Utility/Gtk/DonationWindow.vala").exists())
+        self.assertFalse((gtk / "share/aptcarry-gtk/images/donate.svg").exists())
+        for path in gtk.rglob("*.vala"):
+            with self.subTest(path=path.relative_to(root)):
+                source = path.read_text(encoding="utf-8").casefold()
+                for marker in ("donationwindow", "paypal.com", "patreon.com", "buy %s a coffee", "donation features", "_donations", "donate with paypal"):
+                    self.assertNotIn(marker, source)
