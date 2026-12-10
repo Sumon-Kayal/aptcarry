@@ -1,7 +1,17 @@
 ## AptCarry User Manual
 
+AptCarry is an independently maintained fork of Tony George's Aptik. The supported build targets are Debian-based AMD64 systems; references to other package managers below describe inherited functionality, not validated support. Run `aptcarry --help` for the exact options in your installed build.
+
+### Graphical Interface and Logs
+
+Launch `aptcarry-gtk`. Select **Logs** in the sidebar in Easy, Advanced or Expert mode. No backup directory is required. The read-only page displays the current terminal scrollback, including backup and restore output. It refreshes on entry; use **Refresh** to reload and **Copy Logs** to copy the displayed text. Logs are session-only, bounded by terminal scrollback, and may contain sensitive paths or other personal information. Review before sharing.
+
+The **Buy Tony George a coffee** link and associated donation window support the original Aptik developer, not the independent fork maintainer.
+
+### Command Reference
+
 ```
-AptCarry v18.5 by Tony George (teejeetech@gmail.com)
+AptCarry v1.0.0~dev2 by Tony George (teejeetech@gmail.com)
 
 Usage: aptcarry <command> [options]
 
@@ -11,7 +21,8 @@ Commands:
   --list-repos                   List software repositories
   --backup-repos                 Save list of software repositories
   --restore-repos                Add missing software repositories from backup
-  --import-missing-keys          Find and import missing keys for apt repos
+  --import-missing-keys          Find and import missing keys for apt repos (requires --legacy-repos)
+  --legacy-repos                 Opt in to legacy unscoped repository restoration
 
 Supports: apt (Debian & Derivatives), pacman (Arch & Derivatives),
 dnf/yum (Fedora & Derivatives)
@@ -160,7 +171,8 @@ Options:
   --skip-dconf                   Skip item: dconf
   --skip-cron                    Skip item: cron
   --skip-files                   Skip copying files in $basepath/files
-  --skip-scripts                 Skip execution of post-restore scripts in $basepath/scripts
+  --skip-scripts                 Skip post-restore scripts (default)
+  --allow-scripts                Explicitly trust and execute backup scripts
 
 Note: Options for individual items listed in previous sections can also be used
 
@@ -168,14 +180,14 @@ Common Options -----------------------------------
 
   --basepath <dir>               Backup directory (default: current directory)
   --scripted                     Run in non-interactive mode
-  --dry-run                      Simulate actions for --restore commands
+  --dry-run                      Validate custom archives or list scripts without execution
   --version                      Show version and exit
   --help                         Show all options
 ```
 
 ### Backup & Restore All Items
 
-`sudo aptcarry --backup-all` and `sudo aptcarry --restore-all` are one-line commands for taking a backup of your system and restoring it on a new system. You can safely use these 2 commands and skip the rest of this document, if you are not interested in knowing the details of each step.
+`sudo aptcarry --backup-all` and `sudo aptcarry --restore-all` run the combined backup and restore operations. Review the selected items and use a non-critical test system before restoring. Keep independent copies of important data; successful backup output does not prove a complete migration.
 
 #### Backup
 
@@ -272,15 +284,15 @@ Following actions are executed for backup:
 
    *  Kernel packages - `linux-headers*`, `linux-signed*`, `linux-tools*`, `linux-image*`
    *  Library packages - `lib*` - These are usually dependencies for other software and will be installed automatically if needed.
-   *  Non-native (foreign) packages. For example,  `i386` packages on an `amd64` system. Can be included in list with option `--include-foreign` but not recommended to include.
-   *  Theme packages - `*-theme` are excluded if option `--exclude-themes` is specified. You can use this option if you restore themes using command `--restore-themes`, and do not wish to receive updates for the packages.
-   *  Icon theme packages - `*-icon-theme` are excluded if option `--exclude-icons` is specified. You can use this option if you restore icon themes using command `--restore-icons`, and do not wish to receive updates for the packages.
-   *  Font packages - `fonts-*` are excluded if option `--exclude-fonts` is specified. You can use this option if you restore fonts using command `--restore-fonts`, and do not wish to receive updates for the packages.
+   *  Non-native (foreign) packages. For example,  `i386` packages on an `amd64` system. Can be included in list with option `--include-pkg-foreign` but not recommended to include.
+   *  Theme packages - `*-theme` are excluded if option `--exclude-pkg-themes` is specified. You can use this option if you restore themes using command `--restore-themes`, and do not wish to receive updates for the packages.
+   *  Icon theme packages - `*-icon-theme` are excluded if option `--exclude-pkg-icons` is specified. You can use this option if you restore icon themes using command `--restore-icons`, and do not wish to receive updates for the packages.
+   *  Font packages - `fonts-*` are excluded if option `--exclude-pkg-fonts` is specified. You can use this option if you restore fonts using command `--restore-fonts`, and do not wish to receive updates for the packages.
    *  Packages that were auto-installed as dependencies for other packages. 
       * *Debian-based distros* - Determined using `aptitude` and will be filtered out
       * *Other distros* - Cannot be determined and will not be filtered out
    *  Packages that are part of the Linux distribution base.
-      * *Debian-based* - Determined by reading `/var/log/installer/initial-status.gz` and will be filtered out. Cannot be determined if this file is missing on the system.
+      * *Debian-based* - Read `/var/log/installer/initial-status.gz`, falling back to `/var/log/installer/initial-status` when the compressed file is absent. If installer history is absent or unreadable, a warning is reported and distribution-package filtering is skipped; other selection rules still apply. Review `selected.list` before restore.
       * *Other distros* - Cannot be determined and will not be filtered out
 
 3. List of filtered packages are saved to `<basepath>/packages/selected.list`. This file can be further edited to comment-out or remove lines for unwanted packages.
@@ -354,7 +366,7 @@ Usage: `aptcarry --backup-home`
 
 Following actions are executed for backup:
 
-1. For each user, the contents of home directory are archived using TAR + GZIP/XZ and saved to file  `<basepath>/home/<username>/data.tar.gz`. Full backup is created every time.
+1. For each user, the contents of home directory are archived using TAR + GZIP/XZ and saved to file  `<basepath>/home/files/<username>/data.tar.gz`. A full backup is created every time (the extension is `.xz` when XZ compression is selected). The pipeline status and compressed archive integrity are checked before publishing the temporary archive. Close browsers and other applications writing to the home directory before backup. If `tar` reports changed files and exits unsuccessfully, the backup is marked failed. Unix sockets may still be skipped with a warning. Use a separate backup directory for important backups: the shared initializer may delete previous home archives before archiving starts.
 
 2. Backups can be created for specific users with option `--users <user1,user2...>`. Specify a comma-separated list of user logins without space.
 
@@ -369,10 +381,13 @@ Following actions are executed for backup:
    ~/.local/share/Trash
    ~/.local/share/trash
    ~/.mozilla/firefox/*.default/Cache
+   ~/.mozilla/firefox/*.default/Cache2
    ~/.mozilla/firefox/*.default/OfflineCache
+   ~/.mozilla/firefox/*.default/startupCache
    ~/.opera/cache
    ~/.kde/share/apps/kio_http/cache
    ~/.kde/share/cache/http
+   ~/.gksu.lock
    ~/.temp
    ~/.xsession-errors*
    ~/.Xauthority
@@ -389,7 +404,7 @@ Following actions are executed for backup:
   ```
   Paths should be relative to user's home directory. It will be applied to every user's home directory. Do not specify full paths, or paths specific to a user.
 
-5. Hidden files and folders (with names starting with a dot) can be excluded with option `--exclude-hidden` . These files and folders contain *user-specific application and system settings*. These can be excluded if you wish to only migrate your data, without migrating your application settings. Its recommended to keep these files and folders since they contain configuration changes that users have made to different applications.
+5. Hidden files and folders (with names starting with a dot) can be excluded with option `--exclude-home-hidden` . These files and folders contain *user-specific application and system settings*. These can be excluded if you wish to only migrate your data, without migrating your application settings. Its recommended to keep these files and folders since they contain configuration changes that users have made to different applications.
 
 #### Restore
 
@@ -397,7 +412,7 @@ Usage: `aptcarry --restore-home`
 
 Following actions are executed for restore:
 
-1. For each user, the TAR file backup `<basepath>/home/<username>/data.tar.gz` is extracted to the user's home directory. Files are restored to original locations along with original permissions and timestamps.
+1. For each user, the TAR file backup `<basepath>/home/files/<username>/data.tar.gz` is extracted to the user's home directory. Files are restored to original locations along with original permissions and timestamps.
 2. For each user, the ownership is updated for file and folders in user's home directory. This ensures that all files in home directory are owned by the user.
 3. Backups can be restored for specific users with option `--users <user1,user2...>`. Specify a comma-separated list of user names without space.
 
@@ -511,11 +526,11 @@ Usage: `aptcarry --restore-files`
 
 Following actions are executed for restore:
 
-1. All TAR files in backup folder  `<basepath>/files/data` will be extracted to the root of the filesystem (`/`). Existing files will be overwritten without any warnings.
+1. Custom archives are validated before extraction to the root filesystem (`/`). Unsafe member paths, links in system archives, unsupported special files and unsafe existing destination paths are rejected. Valid archives may overwrite existing regular files; review their contents and test before restoring. Use `aptcarry --restore-files --dry-run` to validate without extracting.
 
 ### Post-Restore Scripts (Advanced)
 
-Scripts can be placed in `<basepath>/scripts` for any actions that need to be executed after restore is complete. These scripts are executed by commands `--restore-all` and `--restore-scripts`.
+Scripts can be placed in `<basepath>/scripts` for post-restore actions. They are disabled by default because they can execute arbitrary code. Review every script, then explicitly opt in with `aptcarry --restore-all --allow-scripts` or `aptcarry --exec-scripts --allow-scripts`. Use `--dry-run` to list scripts without executing them.
 
 Scripts will be sorted alphanumerically on file name and executed one by one. Scripts should be numbered or named in the order in which they need to be executed.
 
