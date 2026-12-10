@@ -21,6 +21,8 @@
 
 - Add installed CLI feature contracts, GTK workspace/navigation smoke coverage in Easy, Advanced and Expert modes, critical-error detection, diagnostic logs and a fail-closed CI regression gate. Manual build dispatch supports individual native targets, pairs or all, with packages/debug/both; release dispatch supports test artifacts and gated full-matrix publication.
 
+- Synchronize system requirements, installation and source-build instructions, CLI help and manual with host-dependent package backends. Clarify that APT is not required for non-package migration and that Fedora/RPM repository/cache operations are unavailable.
+
 ## 1.0.0-dev3 — development (2026-12-10)
 
 - Remove nine obsolete packaging, metadata and helper files; retain the native Debian builder, APT-managed uninstallation and the GTK JSON helper.
