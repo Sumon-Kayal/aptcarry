@@ -471,6 +471,25 @@ Thanks also to the ReAptik, GTK, Vala, Debian, Ubuntu and Linux Mint communities
 
 AptCarry is independently maintained by [Sumon Kayal](https://github.com/Sumon-Kayal).
 
+### Third-party licenses and notices
+
+The following licensing information is based on the upstream source archives reviewed for AptCarry. These acknowledgements do not change AptCarry's GPL-3.0-or-later application license or relicense any upstream work.
+
+| Project or material | Original license / notice | Scope in AptCarry |
+| --- | --- | --- |
+| Restic | [BSD-2-Clause](https://github.com/restic/restic/blob/master/LICENSE); Copyright (c) 2014, Alexander Neumann. All rights reserved. | Reference for backup verification and failure handling; no Restic source or binaries bundled. |
+| Debark and debark-gui | [Apache-2.0](https://github.com/inferops/debark/blob/main/LICENSE); Copyright 2026 The debark Authors; [engine NOTICE](https://github.com/inferops/debark/blob/main/NOTICE), [GUI LICENSE](https://github.com/inferops/debark/blob/main/gui/LICENSE) and [GUI NOTICE](https://github.com/inferops/debark/blob/main/gui/NOTICE). | References for operation evidence, manifests and offline package design; neither engine nor GUI is bundled. |
+| Inherited Aptik supplemental license | [LGPL-3.0 text](licenses/LGPL-3.0.txt), originally supplied as Aptik's LICENSE.md. | Retained unchanged for provenance; no specific LGPL-covered inherited component has yet been identified conclusively. |
+| External libraries, tools and inherited artwork | Their respective original licenses, copyright notices and asset-specific terms. | Distribution-provided dependencies are not relicensed by AptCarry. Inherited artwork remains subject to its own terms; its licensing audit is incomplete. |
+
+**Restic acknowledgement:** BSD 2-Clause License, Copyright (c) 2014, Alexander Neumann. All rights reserved. Direct redistribution of Restic code must retain the upstream copyright, conditions and warranty disclaimer in source and/or binary documentation as required by its license.
+
+**Debark acknowledgement:** Copyright 2026 The debark Authors (https://github.com/inferops/debark). The upstream engine and GUI are both licensed under Apache License, Version 2.0. Any future redistribution of Apache-licensed material must include the applicable license, retain required attribution and NOTICE content, and identify modified files as required by that license. The upstream NOTICE files describe Debark itself, not software currently included in AptCarry.
+
+The remaining reviewed projects have GPL-family licensing: Aptik and Timeshift's inherited/reference Vala notices and MintBackup's Debian copyright use GPL-2.0-or-later; Pika Backup declares GPL-3.0-only in its workspace metadata; APT Offline supplies the GPL version 3 text (the applicable version-or-later permission should be checked at file level before a direct port).
+
+For inherited notices, preserved license texts, and detailed adaptation scope, see [supplemental licensing information](licenses/README.md) and [UPSTREAM-REFERENCES.md](UPSTREAM-REFERENCES.md). These references are not an exhaustive audit of every upstream dependency. If third-party code is incorporated later, retain its exact applicable license and notices alongside the distributed code, and update Debian copyright metadata. Credits alone do not replace those obligations.
+
 ## License
 
 AptCarry's combined application is distributed under the GNU General Public License, version 3 or later (GPL-3.0-or-later). The inherited source files retain their original GPL-2.0-or-later notices; those permissions and original copyright notices are unchanged. The repository migration helper is GPL-3.0-or-later.
