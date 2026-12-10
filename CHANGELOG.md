@@ -28,6 +28,7 @@
 - Add manual existing-tag selection, immutable source checkout across all release jobs, tag revalidation and GPG signing of the seven-asset checksum manifest using isolated GitHub Actions signing secrets. Test releases remain unsigned.
 
 - Harden release trust boundaries: remove caller-controlled checkout refs, bind builds to the triggering commit, disable Actions caches, and require tag-only publication from default-branch history.
+- Retire the legacy Jammy development build and fix experimental Fedora RPM packaging by disabling empty debug subpackages. Keep the three supported DEB targets and all regression gates.
 - Standardize all GitHub-hosted jobs on `ubuntu-latest` and isolate each native DEB and debug build in its matching distribution container; preserve release targets, regression gates and signing.
 
 ## 1.0.0-dev3 — development (2026-12-10)
