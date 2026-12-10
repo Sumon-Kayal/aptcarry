@@ -5,216 +5,60 @@ on:
       - 'v*'
   workflow_dispatch:
     inputs:
-      distribution:
-        description: Package target (AppImage bundles all five; publishing requires all)
-        required: true
-        type: choice
-        default: all
-        options:
-          - all
-          - arch
-          - fedora
-          - non-debian
-          - appimage
-          - ubuntu-24.04
-          - ubuntu-26.04
-          - debian-13
-          - ubuntu-24.04,ubuntu-26.04
-          - ubuntu-24.04,debian-13
-          - ubuntu-26.04,debian-13
       release_mode:
-        description: Build test artifacts only or publish an existing version tag
+        description: Build full test bundle or publish existing version tag
         required: true
         type: choice
         default: test-artifacts
-        options:
-          - test-artifacts
-          - publish
+        options: [test-artifacts, publish]
 permissions:
   contents: read
 jobs:
-  build:
-    needs: source
-    if: needs.source.outputs.native != 'none'
-    uses: ./.github/workflows/build.yml
-    with:
-      distribution: ${{ needs.source.outputs.native }}
-      build_type: packages
-  experimental-gui:
-    needs: source
-    if: needs.source.outputs.experimental != 'none'
-    uses: ./.github/workflows/linux-gui.yml
-    with:
-      family: ${{ needs.source.outputs.experimental }}
-  source:
+  validate:
     runs-on: ubuntu-24.04
     outputs:
-      distribution: ${{ steps.plan.outputs.distribution }}
       publish: ${{ steps.plan.outputs.publish }}
-      native: ${{ steps.plan.outputs.native }}
-      experimental: ${{ steps.plan.outputs.experimental }}
-      appimage: ${{ steps.plan.outputs.appimage }}
     steps:
-      - name: Validate release selection
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Validate release version and publication request
         id: plan
-        shell: bash
         env:
-          DISTRIBUTION: ${{ inputs.distribution || 'all' }}
           RELEASE_MODE: ${{ inputs.release_mode || 'publish' }}
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          case "$DISTRIBUTION" in
-            all|appimage) native=all; experimental=all; appimage=true ;;
-            arch|fedora) native=none; experimental="$DISTRIBUTION"; appimage=false ;;
-            non-debian) native=none; experimental=all; appimage=false ;;
-            ubuntu-24.04|ubuntu-26.04|debian-13|ubuntu-24.04,ubuntu-26.04|ubuntu-24.04,debian-13|ubuntu-26.04,debian-13) native="$DISTRIBUTION"; experimental=none; appimage=false ;;
-            *) echo "::error::Invalid distribution selection"; exit 1 ;;
-          esac
+          VERSION=$(dpkg-parsechangelog --show-field Version)
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(~(dev|alpha|beta|rc)[0-9]+)?$ ]]
           case "$RELEASE_MODE" in
+            test-artifacts) echo 'publish=false' >> "$GITHUB_OUTPUT" ;;
             publish)
-              if [[ "$DISTRIBUTION" != all || "$REF_TYPE" != tag || "$REF_NAME" != v* ]]; then
-                echo "::error::Publishing requires all five package targets, the installer, and an existing version tag."
+              [[ "$REF_TYPE" == tag && "$REF_NAME" == "v${VERSION//\~/-}" ]] || { echo "::error::Select an existing matching version tag."; exit 1; }
+              if [[ "$VERSION" != *~* ]] && ! grep -Fxq "Approved stable version: $VERSION" RELEASES.md; then
+                echo '::error::Stable release requires version-specific maintainer approval and validation evidence.'
                 exit 1
               fi
               echo 'publish=true' >> "$GITHUB_OUTPUT"
               ;;
-            test-artifacts) echo 'publish=false' >> "$GITHUB_OUTPUT" ;;
             *) exit 1 ;;
           esac
-          printf 'distribution=%s\nnative=%s\nexperimental=%s\nappimage=%s\n' "$DISTRIBUTION" "$native" "$experimental" "$appimage" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Create source archive
-        if: steps.plan.outputs.publish == 'true'
-        env:
-          RELEASE_TAG: ${{ github.ref_name }}
-        run: |
-          set -euo pipefail
-          [[ "$RELEASE_TAG" =~ ^v[0-9][0-9A-Za-z._+-]*$ ]]
-          VERSION=$(dpkg-parsechangelog --show-field Version)
-          # Git forbids tildes in refs; Debian prereleases use them.
-          EXPECTED_TAG="v${VERSION//\~/-}"
-          if [[ "$RELEASE_TAG" != "$EXPECTED_TAG" ]]; then
-            printf '::error::Release tag %s does not match package version %s (expected %s)\n' "$RELEASE_TAG" "$VERSION" "$EXPECTED_TAG"
-            exit 1
-          fi
-          # Native package versions have no Debian revision suffix.
-          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(~(dev|alpha|beta|rc)[0-9]+)?$ ]]; then
-            echo '::error::Unsupported native release version'
-            exit 1
-          fi
-          if [[ "$VERSION" != *~* ]] && ! grep -Fxq "Approved stable version: $VERSION" RELEASES.md; then
-            echo '::error::Stable release requires version-specific maintainer approval and validation evidence in RELEASES.md'
-            exit 1
-          fi
-          mkdir source-artifact
-          git archive --format=tar.gz --prefix="aptcarry-$VERSION/" HEAD > "source-artifact/aptcarry-$VERSION.tar.gz"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: steps.plan.outputs.publish == 'true'
-        with:
-          name: aptcarry-release-source
-          path: source-artifact/*.tar.gz
-          if-no-files-found: error
-  appimage:
-    needs: [source, build, experimental-gui]
-    if: needs.source.outputs.appimage == 'true'
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          pattern: aptcarry-*-*
-          path: packages
-      - name: Fetch versioned AppImage tools and verify release asset digests
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/appimage-tools/notices"
-          cd "$RUNNER_TEMP/appimage-tools"
-          fetch_asset() {
-            local repo="$1" tag="$2" name="$3" metadata url digest
-            metadata=$(curl --fail --silent --show-error --location "https://api.github.com/repos/$repo/releases/tags/$tag")
-            url=$(jq -er --arg name "$name" '.assets[] | select(.name == $name) | .browser_download_url' <<< "$metadata")
-            digest=$(jq -er --arg name "$name" '.assets[] | select(.name == $name) | .digest' <<< "$metadata")
-            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
-            curl --fail --silent --show-error --location "$url" -o "$name"
-            printf '%s  %s\n' "${digest#sha256:}" "$name" | sha256sum -c -
-            printf '%s %s %s %s\n' "$repo" "$tag" "$name" "$digest" >> notices/ASSET-DIGESTS.txt
-          }
-          fetch_asset AppImage/appimagetool 1.9.1 appimagetool-x86_64.AppImage
-          fetch_asset AppImage/type2-runtime 20251108 runtime-x86_64
-          curl --fail --silent --show-error --location https://github.com/AppImage/type2-runtime/archive/refs/tags/20251108.tar.gz -o type2-runtime-20251108.tar.gz
-          tar -xOf type2-runtime-20251108.tar.gz type2-runtime-20251108/LICENSE > notices/RUNTIME-LICENSE.txt
-          chmod 755 appimagetool-x86_64.AppImage runtime-x86_64
-          cat > notices/SOURCES.txt <<'NOTICE'
-          AppImage type2 runtime: https://github.com/AppImage/type2-runtime/tree/20251108
-          Runtime build recipes and corresponding upstream source: included archive.
-          Embedded dependencies and their source/license references are identified
-          by the runtime's --appimage-license option. Review the exact static
-          dependency source and redistribution obligations before release approval.
-          NOTICE
-          {
-            echo "APPIMAGETOOL=$PWD/appimagetool-x86_64.AppImage"
-            echo "APPIMAGE_RUNTIME=$PWD/runtime-x86_64"
-            echo "APPIMAGE_RUNTIME_SOURCE=$PWD/type2-runtime-20251108.tar.gz"
-            echo "APPIMAGE_RUNTIME_NOTICES=$PWD/notices"
-          } >> "$GITHUB_ENV"
-      - name: Assemble and smoke-check universal installer
-        run: bash scripts/build-appimage.sh packages
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: aptcarry-universal-appimage
-          path: |
-            dist-appimage/*.AppImage
-            dist-appimage/SHA256SUMS
-          if-no-files-found: error
+  assets:
+    needs: validate
+    uses: ./.github/workflows/release-assets.yml
   publish:
-    needs: [build, source, experimental-gui, appimage]
-    if: needs.source.outputs.publish == 'true'
+    needs: [validate, assets]
+    if: needs.validate.outputs.publish == 'true'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          pattern: aptcarry-*-*
-          path: packages
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: aptcarry-release-source
-          path: source-artifact
-      - name: Prepare release assets
-        run: |
-          set -euo pipefail
-          mkdir release-artifacts
-          for target in noble resolute trixie; do
-            dir="packages/aptcarry-$target-amd64"
-            (
-              cd "$dir"
-              sha256sum -c SHA256SUMS
-            )
-            for package in "$dir"/aptcarry_*.deb; do
-              cp -- "$package" "release-artifacts/$target-$(basename "$package")"
-            done
-          done
-          for target in arch fedora; do
-            dir="packages/aptcarry-$target-x86_64"
-            (cd "$dir" && sha256sum -c SHA256SUMS)
-            if [[ "$target" == arch ]]; then
-              cp -- "$dir"/*.pkg.tar.zst release-artifacts/
-            else
-              cp -- "$dir"/*.rpm release-artifacts/
-            fi
-          done
-          (cd packages/aptcarry-universal-appimage && sha256sum -c SHA256SUMS)
-          cp -- packages/aptcarry-universal-appimage/*.AppImage release-artifacts/
-          cp -- source-artifact/*.tar.gz release-artifacts/
-          (cd release-artifacts && sha256sum -- * > SHA256SUMS)
-      - name: Publish tagged release
+          name: AptCarry-release-bundle-amd64
+          path: release-artifacts
+      - name: Verify bundle and publish tagged release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -222,6 +66,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$RELEASE_TAG" =~ ^v[0-9][0-9A-Za-z._+-]*$ ]]
+          (cd release-artifacts && sha256sum -c SHA256SUMS)
           release_flags=()
           if [[ "$RELEASE_TAG" =~ -(dev|alpha|beta|rc)[0-9]+$ ]]; then
             release_flags+=(--prerelease --latest=false)
