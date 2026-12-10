@@ -81,3 +81,8 @@ The workspace adds grouped searchable navigation, host and storage summaries, pr
 ## Donation removal — dev4
 
 The inherited terminal donation button, dialog and PayPal/Patreon links, unused About donations field and donation SVG have been removed. The release-information dialog, original contributor attribution and existing license notices are retained. The current artwork inventory contains 27 replacement UI SVGs plus the original application icon. A source-level regression test checks for the removed dialog, icon and payment-link markers, bringing the suite to 41 methods. Earlier test evidence and artwork counts refer to their reviewed snapshots; this change requires fresh build and GUI validation.
+
+
+## Regression gate and platform documentation — dev4
+
+The new native regression gate requires every selected build to pass its configured checks. Installed-package jobs and experimental Arch/Fedora source-install jobs check CLI command availability and real GTK X11 startup, profiles, navigation, search and terminal exit status. Debug-only jobs run the source/helper suite and compile binaries; they do not run the installed GUI smoke contract. The expanded checks have not yet been validated by completed CI. Public releases require all three native targets, both experimental GUI jobs and the existing tag/version approval checks. Manual candidate builds can select any native target or pair without publishing. Repository branch protection is separate and remains to be configured. The CLI help and manuals now distinguish experimental package-selection backends from repository/cache support; no migration behavior was changed by the documentation synchronization.
