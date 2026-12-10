@@ -510,22 +510,10 @@ public class GeneralBox : Gtk.Box {
 		//hbox.margin_right = 6; 
 		vbox_main.add(hbox);
 
-		// donate link
-
 		var bbox = add_link_box();
-		
-		//var button = new Gtk.LinkButton.with_label("", _("Donate")); 
-		//bbox.add(button);
-    
-		//button.clicked.connect(() => {
-		//	var win = new DonationWindow(window); 
-		//	win.show(); 
-		//});
-	
+
 		// user manual
 
-		//bbox = add_link_box();
-		
 		var button = new Gtk.LinkButton.with_label("", _("User Manual")); 
 		bbox.add(button);
 
