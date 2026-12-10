@@ -1,25 +1,89 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
+# One-file installer: install native packages, never run mounted GUI as root.
 set -eu
-APPDIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
-if [ "$(id -u)" = 0 ]; then
-    echo 'Run AptCarry AppImage as your desktop user, never as root.' >&2
-    exit 1
-fi
-expected="$(cat "$APPDIR/usr/share/aptcarry-appimage/version")"
-if [ ! -x /usr/bin/aptcarry ] || [ ! -x /usr/bin/pkexec ] ||
-   [ ! -f /usr/share/polkit-1/actions/org.aptcarry.pkexec.policy ] ||
-   [ ! -f /usr/share/aptcarry/aptcarry-archives.py ] ||
-   [ ! -f /usr/share/aptcarry/aptcarry-repositories.py ]; then
-    echo 'Install the matching AptCarry host package or trusted source installation and PolicyKit first.' >&2
-    exit 1
-fi
-if [ "$(/usr/bin/aptcarry --version)" != "$expected" ]; then
-    echo "AptCarry backend version mismatch; install version $expected first." >&2
-    exit 1
-fi
-# Keep host command lookup independent from the AppImage payload. Never
-# export bundled library paths to the shell or privileged host tools.
-PATH=/usr/bin:/bin
+PATH=/usr/bin:/bin:/usr/sbin:/sbin
 export PATH
-exec "$APPDIR/usr/bin/aptcarry-gtk" "$@"
+APPDIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+fail() {
+    printf '%s\n' "$*" >&2
+    if command -v zenity >/dev/null 2>&1 && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+        zenity --error --title="AptCarry Installer" --text="$*" || :
+    fi
+    exit 1
+}
+[ "$(uname -m)" = x86_64 ] || fail "This installer supports x86-64 Linux only."
+[ "$(id -u)" != 0 ] || fail "Run the AppImage as your normal desktop user."
+[ -r /etc/os-release ] || fail "Cannot identify this Linux distribution."
+# os-release is system-owned distribution metadata.
+. /etc/os-release
+family=" ${ID:-} ${ID_LIKE:-} "
+case "$family" in
+    *" arch "*) target=arch; manager=pacman; suffix=.pkg.tar.zst ;;
+    *" fedora "*)
+        [ "${VERSION_ID:-}" = 44 ] || fail "This release contains a Fedora 44 package only."
+        target=fedora; manager=dnf; suffix=.x86_64.rpm ;;
+    *" ubuntu "*|*" debian "*|*" linuxmint "*)
+        codename="${UBUNTU_CODENAME:-${DEBIAN_CODENAME:-${VERSION_CODENAME:-}}}"
+        case "$codename" in
+            noble|resolute|trixie) target="$codename" ;;
+            *)
+                case "${ID:-}:${VERSION_ID:-}" in
+                    ubuntu:24.04) target=noble ;;
+                    ubuntu:26.04) target=resolute ;;
+                    debian:13) target=trixie ;;
+                    linuxmint:7|lmde:7) target=trixie ;;
+                    *) fail "No matching native package for this Debian-family release." ;;
+                esac ;;
+        esac
+        manager=apt-get; suffix=.deb ;;
+    *) fail "No matching installer package for this Linux family. This release supports Ubuntu 24.04/26.04, Debian 13, Arch and Fedora 44." ;;
+esac
+payload="$APPDIR/packages/$target"
+[ -d "$payload" ] || fail "Matching package is missing from the installer."
+(cd "$payload" && sha256sum -c SHA256SUMS) || fail "Bundled package integrity check failed."
+set -- "$payload"/*"$suffix"
+[ "$#" = 1 ] && [ -f "$1" ] || fail "Expected exactly one matching binary package."
+package="$1"
+version="$(cat "$APPDIR/version")"
+if [ "${APTCARRY_INSTALLER_CHECK_ONLY:-0}" = 1 ]; then
+    printf 'Installer target: %s\nInstaller package: %s\n' "$target" "$(basename "$package")"
+    exit 0
+fi
+# If the exact release is already installed, simply open it.
+if [ -x /usr/bin/aptcarry ] && [ -x /usr/bin/aptcarry-gtk ] &&
+   [ -f /usr/share/polkit-1/actions/org.aptcarry.pkexec.policy ] &&
+   [ -f /usr/share/aptcarry/aptcarry-archives.py ] &&
+   [ -f /usr/share/aptcarry/aptcarry-repositories.py ] &&
+   [ "$(/usr/bin/aptcarry --version)" = "$version" ]; then
+    exec /usr/bin/aptcarry-gtk
+fi
+[ -x "/usr/bin/$manager" ] || fail "Host package manager $manager is missing."
+# A FUSE mount may be inaccessible to root; stage only the selected package.
+stage="$(mktemp -d /tmp/aptcarry-installer.XXXXXXXX)"
+trap 'rm -rf -- "$stage"' EXIT HUP INT TERM
+chmod 755 "$stage"
+cp -- "$package" "$stage/"
+local_package="$stage/$(basename "$package")"
+chmod 644 "$local_package"
+(cd "$stage" && sha256sum -c "$payload/SHA256SUMS") || fail "Staged package integrity check failed."
+if command -v zenity >/dev/null 2>&1 && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+    zenity --question --title="AptCarry Installer" --text="Install AptCarry $version for $target? Your system package manager may download dependencies." || exit 1
+fi
+# Use host authentication and package trust policies; no signature bypass.
+if [ -x /usr/bin/pkexec ]; then
+    auth=/usr/bin/pkexec
+elif [ -t 0 ] && [ -x /usr/bin/sudo ]; then
+    auth=/usr/bin/sudo
+else
+    fail "A working PolicyKit authentication agent (or terminal sudo) is required."
+fi
+case "$manager" in
+    apt-get) "$auth" /usr/bin/apt-get -y install "$local_package" ;;
+    pacman) "$auth" /usr/bin/pacman -U --noconfirm "$local_package" ;;
+    dnf) "$auth" /usr/bin/dnf -y install "$local_package" ;;
+esac || fail "Installation failed or was cancelled. Check the package manager output."
+[ -x /usr/bin/aptcarry-gtk ] && [ "$(/usr/bin/aptcarry --version)" = "$version" ] || fail "Installed version does not match the installer."
+rm -rf -- "$stage"
+trap - EXIT HUP INT TERM
+exec /usr/bin/aptcarry-gtk
