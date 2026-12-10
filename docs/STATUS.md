@@ -23,4 +23,4 @@ AptCarry is currently at the development stage (`1.0.0~dev4`). Partial backup fu
 | Other Linux | Non-package GUI capability fallback; no native package backend or validated runtime support |
 | Full migration | Not verified |
 
-See [release policy](../RELEASES.md), [regression review](../REGRESSION-REVIEW.md), [license audit](../LICENSE-AUDIT.md) and [current CI](https://github.com/Sumon-Kayal/aptcarry/actions) for evidence and planned milestones. The older reports describe the commits they reviewed, not a certification of this branch.
+See [release policy](../RELEASES.md), [regression review](../REGRESSION-REVIEW.md), [license audit](legal/AUDIT.md) and [current CI](https://github.com/Sumon-Kayal/aptcarry/actions) for evidence and planned milestones. The older reports describe the commits they reviewed, not a certification of this branch.
