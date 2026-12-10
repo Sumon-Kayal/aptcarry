@@ -1419,6 +1419,9 @@ public class AptCarryConsole : GLib.Object {
 		case BackupType.HOME:
 			backup_path = path_combine(basepath, "home");
 			break;
+		case BackupType.DCONF:
+			backup_path = path_combine(basepath, "dconf");
+			break;
 		case BackupType.CRON:
 			backup_path = path_combine(basepath, "cron");
 			break;
@@ -1906,7 +1909,7 @@ public class AptCarryConsole : GLib.Object {
 		check_admin_access();
 		
 		check_basepath();
-		if (!check_backup_dir_exists(BackupType.ICONS)) { return false; }
+		if (!check_backup_dir_exists(BackupType.FONTS)) { return false; }
 		
 		var mgr = new FontManager(distro, current_user, basepath, dry_run, redist, apply_selections);
 		return mgr.restore_fonts();
@@ -2221,7 +2224,7 @@ public class AptCarryConsole : GLib.Object {
 		check_admin_access();
 		
 		check_basepath();
-		if (!check_backup_dir_exists(BackupType.MOUNTS)) { return false; }
+		if (!check_backup_dir_exists(BackupType.DCONF)) { return false; }
 
 		bool status = true;
 		

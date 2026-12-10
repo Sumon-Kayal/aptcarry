@@ -38,6 +38,9 @@ namespace TeeJee.Logging{
 	private size_t operation_log_bytes = 0;
 	private const size_t OPERATION_LOG_LIMIT = 2 * 1024 * 1024;
 	private Mutex operation_log_lock;
+	private const size_t OPERATION_LOG_FINAL_RESERVE = 256;
+	private bool operation_log_truncated = false;
+	private const string OPERATION_LOG_TRUNCATION = "[WARNING] Operation log size limit reached\n";
 
 	// Adapted from the inherited Aptik file logger; see UPSTREAM-REFERENCES.md.
 	// Root-only location, exclusive creation and bounded per-operation output.
@@ -60,6 +63,7 @@ namespace TeeJee.Logging{
 				new DateTime.now_utc().format("%Y%m%dT%H%M%SZ"), Uuid.string_random());
 			dos_log = new DataOutputStream(directory.get_child(name).create(FileCreateFlags.PRIVATE));
 			operation_log_bytes = 0;
+			operation_log_truncated = false;
 			write_operation_log("INFO", "Operation started: " + command);
 		}
 		catch (Error e){
@@ -67,17 +71,23 @@ namespace TeeJee.Logging{
 		}
 	}
 
+	private string operation_log_record(string severity, string message){
+		return "[%s] %s %s\n".printf(
+			new DateTime.now_utc().format("%Y-%m-%dT%H:%M:%SZ"),
+			severity, message.escape());
+	}
+
 	private void write_operation_log(string severity, string message){
 		operation_log_lock.lock();
 		try {
-			if (dos_log != null && operation_log_bytes < OPERATION_LOG_LIMIT){
-				// Escape line breaks to prevent forged severity/timestamp records.
-				string record = "[%s] %s %s\n".printf(
-					new DateTime.now_utc().format("%Y-%m-%dT%H:%M:%SZ"),
-					severity, message.escape());
-				if (record.length > OPERATION_LOG_LIMIT - operation_log_bytes){
-					dos_log.put_string("[WARNING] Operation log size limit reached\n");
-					operation_log_bytes = OPERATION_LOG_LIMIT;
+			if (dos_log != null && !operation_log_truncated){
+				string record = operation_log_record(severity, message);
+				size_t budget = OPERATION_LOG_LIMIT - OPERATION_LOG_FINAL_RESERVE
+					- OPERATION_LOG_TRUNCATION.length;
+				if (operation_log_bytes > budget || record.length > budget - operation_log_bytes){
+					dos_log.put_string(OPERATION_LOG_TRUNCATION);
+					operation_log_bytes += OPERATION_LOG_TRUNCATION.length;
+					operation_log_truncated = true;
 				}
 				else {
 					dos_log.put_string(record);
@@ -94,11 +104,17 @@ namespace TeeJee.Logging{
 	}
 
 	public void finish_operation_log(bool success){
-		write_operation_log(success ? "INFO" : "ERROR",
-			success ? "Operation returned success" : "Operation returned failure");
 		operation_log_lock.lock();
 		try {
-			if (dos_log != null){ dos_log.close(); }
+			if (dos_log != null){
+				string record = operation_log_record(success ? "INFO" : "ERROR",
+					success ? "Operation returned success" : "Operation returned failure");
+				if (record.length <= OPERATION_LOG_LIMIT - operation_log_bytes){
+					dos_log.put_string(record);
+					operation_log_bytes += record.length;
+				}
+				dos_log.close();
+			}
 		}
 		catch (Error e){ stderr.printf("AptCarry: log close failed: %s\n", e.message); }
 		finally {
@@ -203,6 +219,8 @@ namespace TeeJee.Logging{
 			}
 
 			dos_log = new DataOutputStream (file.create(FileCreateFlags.REPLACE_DESTINATION));
+			operation_log_bytes = 0;
+			operation_log_truncated = false;
 			if (LOG_DEBUG){
 				log_debug(_("Session log file") + ": %s".printf(log_file));
 			}
