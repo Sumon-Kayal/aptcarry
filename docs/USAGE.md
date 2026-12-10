@@ -2,7 +2,7 @@
 
 [Back to README](../README.md)
 
-AptCarry provides both a GTK interface and a command-line interface in the same Debian package.
+AptCarry provides both a GTK interface and a command-line interface, distributed together in native Debian packages and installed from source on experimental Arch/Fedora hosts. See [Installation](INSTALLATION.md) and [Non-Debian Linux](NON-DEBIAN.md).
 
 ### Graphical Interface
 
@@ -48,7 +48,7 @@ For additional information, see the [User Manual](../MANUAL.md).
 
 ### Non-package migration
 
-In GTK, use **Exclude package migration** in the combined backup/restore options. This deselects repositories, package cache, packages and scripts without changing other category selections. General shows host/backend information; unavailable categories are disabled or hidden. The combined All Items page is accessible in all three interface modes. Review all selected categories before starting, and leave scripts disabled unless explicitly required and inspected.
+In GTK, use **Exclude package migration** in the combined backup/restore options. This deselects repositories, package cache, packages and scripts without changing other category selections. Overview and Preferences show host/backend information; unavailable categories are disabled or hidden. Guided Backup and Restore open the selected-categories page in all three interface modes. APT is not required for non-package migration. Review all selected categories before starting, and leave scripts disabled unless explicitly required and inspected.
 
 For the CLI, choose an existing backup directory on a suitable filesystem:
 
