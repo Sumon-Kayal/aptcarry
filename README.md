@@ -24,9 +24,9 @@
 
 ## About
 
-I maintain AptCarry as a free and open-source continuation of Tony George's Aptik and Aptik GTK, through ReAptik. My goal is to make moving applications, configurations and personal data to a fresh Debian-based Linux installation easier.
+AptCarry is a free and open-source continuation of Tony George's Aptik and Aptik GTK, through ReAptik. It simplifies the migration of applications, configurations and personal data to a fresh Debian-based Linux installation.
 
-I maintain the native Vala command-line interface and GTK3 frontend together, with modern APT repository handling and safer backup workflows, distributed as a single Debian package.
+The project combines a native Vala command-line interface and GTK3 frontend in a single Debian package, with modern APT repository handling and safer backup workflows.
 
 > [!IMPORTANT]
 > AptCarry is currently at `1.0.0~dev3`. Native package builds have passed, but complete backup and restoration testing remains outstanding. Keep independent backups and test restoration in a disposable environment.
@@ -88,7 +88,7 @@ I maintain the native Vala command-line interface and GTK3 frontend together, wi
 | LMDE | 7 | AMD64 | Targeted |
 | Ubuntu Cinnamon | 24.04 / 26.04 | AMD64 | Targeted |
 
-I build the Ubuntu and Debian packages independently. Complete migration testing on these and derivative distributions is still required. See the [installation and compatibility guide](docs/INSTALLATION.md).
+Ubuntu and Debian packages are built independently in their native environments. Complete migration testing on these and derivative distributions is still required. See the [installation and compatibility guide](docs/INSTALLATION.md).
 
 ## System Requirements
 
@@ -146,7 +146,7 @@ cd aptcarry
 ./build-packages.sh --install-deps
 ```
 
-I maintain native package builds and regression tests. See [Building from Source](docs/BUILDING.md) for dependencies, compilation, checksums and test commands. To build an unreleased branch, check out that branch before building.
+The project includes native package builds and automated regression tests. See [Building from Source](docs/BUILDING.md) for dependencies, compilation, checksums and test commands. To build an unreleased branch, check out that branch before building.
 
 ## GitHub Actions
 
@@ -156,7 +156,7 @@ I maintain native package builds and regression tests. See [Building from Source
 | [Release](.github/workflows/release.yml) | Version-tagged public releases |
 | [CodeQL](.github/workflows/codeql.yml) | Security analysis |
 
-I publish development, alpha, beta and release-candidate tags as prereleases. Stable versions require exact-version approval and validation. See the [build guide](docs/BUILDING.md) and [release policy](RELEASES.md).
+Development, alpha, beta and release-candidate tags are published as prereleases. Stable versions require exact-version approval and validation. See the [build guide](docs/BUILDING.md) and [release policy](RELEASES.md).
 
 ## Project Structure
 
@@ -192,7 +192,7 @@ Ordinary home backups use atomic directory exchange where the filesystem support
 
 ## Project Status
 
-I am developing AptCarry at `1.0.0~dev3`. The [successful native build before the documentation and icon update](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48517815556) passed on Noble, Resolute and Trixie. Compilation and automated tests do not guarantee complete migration compatibility.
+AptCarry is currently under active development at `1.0.0~dev3`. The [successful native build before the documentation and icon update](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48517815556) passed on Noble, Resolute and Trixie. Compilation and automated tests do not guarantee complete migration compatibility.
 
 See [Project Status](docs/STATUS.md), [Regression Review](REGRESSION-REVIEW.md) and [Release Policy](RELEASES.md) for evidence and remaining work.
 
@@ -214,25 +214,25 @@ See [Project Status](docs/STATUS.md), [Regression Review](REGRESSION-REVIEW.md) 
 
 ## Contributing
 
-I welcome bug reports, compatibility fixes, translations, documentation and focused regression tests. Please open an [issue](https://github.com/Sumon-Kayal/aptcarry/issues) or submit a [pull request](https://github.com/Sumon-Kayal/aptcarry/pulls). Preserve original attribution and keep changes focused.
+Contributions are welcome, including bug reports, compatibility fixes, translations, documentation and focused regression tests. Please open an [issue](https://github.com/Sumon-Kayal/aptcarry/issues) or submit a [pull request](https://github.com/Sumon-Kayal/aptcarry/pulls). Preserve original attribution and keep changes focused.
 
 ## Acknowledgements
 
-I thank **Tony George**, the original Aptik and Aptik GTK developer, and the Aptik, ReAptik, Timeshift, MintBackup, Restic, Pika Backup, Debark and APT Offline contributors for their work and reference designs. I also thank the GTK, Vala, Debian, Ubuntu and Linux Mint communities.
+AptCarry acknowledges **Tony George**, the original Aptik and Aptik GTK developer, and the Aptik, ReAptik, Timeshift, MintBackup, Restic, Pika Backup, Debark and APT Offline contributors for their work and reference designs. Additional thanks go to the GTK, Vala, Debian, Ubuntu and Linux Mint communities.
 
-The donation links support Tony George, not me.
+The donation links support Tony George, not the AptCarry maintainer.
 
 Original project: [teejee2008/aptik](https://github.com/teejee2008/aptik)
 
-I independently maintain AptCarry as [Sumon Kayal](https://github.com/Sumon-Kayal).
+AptCarry is independently maintained by [Sumon Kayal](https://github.com/Sumon-Kayal).
 
 ### Third-party licenses and notices
 
-I preserve the detailed upstream credits, non-GPL licenses, copyright statements and NOTICE references in [Acknowledgements](docs/ACKNOWLEDGEMENTS.md#third-party-licenses-and-notices). Reference projects are distinguished from bundled code.
+Detailed upstream credits, non-GPL licenses, copyright statements and NOTICE references are preserved in [Acknowledgements](docs/ACKNOWLEDGEMENTS.md#third-party-licenses-and-notices). Reference projects are distinguished from bundled code.
 
 ## License
 
-I distribute the combined application under GPL-3.0-or-later, preserving the original GPL-2.0-or-later permissions and other applicable component-specific terms.
+The combined application is distributed under GPL-3.0-or-later, preserving the original GPL-2.0-or-later permissions and other applicable component-specific terms.
 
 - [LICENSE](LICENSE) — primary GPL version 3 text.
 - [Supplemental licensing information](licenses/README.md) — inherited licenses and scope.
