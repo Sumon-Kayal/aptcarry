@@ -4,7 +4,7 @@ AptCarry follows a fixed, Debian-native release cycle. Dates are targets, not pe
 
 ## Current status
 
-Development version: **1.0.0~dev3**. Initial backup operations have been observed to work partially on Linux Mint. Complete backup and restoration, persistent logging, and reliable retention of previous home archives remain outstanding. Development builds are for testing only.
+Development version: **1.0.0~dev3**. Initial backup operations have been observed to work partially on Linux Mint. Private CLI operation logging, GTK export and home archive retention improvements are implemented but require CI and runtime validation. Complete backup and restoration, log rotation and transaction-wide failure recovery remain outstanding. Development builds are for testing only.
 
 Approved stable version: none
 
