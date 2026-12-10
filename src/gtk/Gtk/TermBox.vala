@@ -218,7 +218,7 @@ public class TermBox : Gtk.Box {
 				pending_status_path = status_path;
 				cmd = command.strip();
 				if (!cmd.has_suffix(";")){ cmd += ";"; }
-				cmd = "{ " + cmd + " }; printf '%s\\n' \"$?\" > " + Shell.quote(status_path);
+				cmd = "{ " + cmd + " }; printf '%s\\n' \"$?\" >| " + Shell.quote(status_path);
 			} catch (Error e){ log_error(e.message); child_exited(); return; }
 		}
 
