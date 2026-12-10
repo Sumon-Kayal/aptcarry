@@ -18,7 +18,7 @@ mkdir -p "$app/packages"
 install -Dm755 packaging/appimage/AppRun "$app/AppRun"
 install -Dm755 packaging/appimage/select-target.sh "$app/select-target.sh"
 install -Dm644 src/gtk/aptcarry-gtk.desktop "$app/aptcarry-gtk.desktop"
-sed -i -e 's/^Exec=.*/Exec=AppRun/' -e 's/^Terminal=.*/Terminal=true/' "$app/aptcarry-gtk.desktop"
+sed -i -e 's/^Exec=.*/Exec=aptcarry-gtk/' -e 's/^Terminal=.*/Terminal=true/' "$app/aptcarry-gtk.desktop"
 install -Dm644 src/gtk/share/pixmaps/aptcarry-gtk.svg "$app/aptcarry-gtk.svg"
 install -Dm644 LICENSE "$app/usr/share/doc/aptcarry-installer/LICENSE"
 install -Dm644 AUTHORS "$app/usr/share/doc/aptcarry-installer/AUTHORS"
@@ -42,7 +42,7 @@ for target in noble resolute trixie arch fedora; do
     (cd "$app/packages/$target" && sha256sum -- * > SHA256SUMS)
 done
 mkdir -p dist-appimage
-output="$PWD/dist-appimage/AptCarry-Installer-${version//~/-}-x86_64.AppImage"
+output="$PWD/dist-appimage/AptCarry-Universal-AMD64.AppImage"
 ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "$APPIMAGETOOL" --runtime-file "$APPIMAGE_RUNTIME" "$app" "$output"
 chmod 755 "$output"
 (cd dist-appimage && sha256sum -- *.AppImage > SHA256SUMS)
