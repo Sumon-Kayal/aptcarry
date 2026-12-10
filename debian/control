@@ -9,7 +9,7 @@ Rules-Requires-Root: no
 
 Package: aptcarry
 Architecture: any
-Depends: ${shlibs:Depends}, ${misc:Depends}, python3, gnupg, apt, aptitude, dconf-cli, pv, wget, rsync, cron | cron-daemon, 7zip | p7zip-full, pkexec
+Depends: ${shlibs:Depends}, ${misc:Depends}, librsvg2-common, python3, gnupg, apt, aptitude, dconf-cli, pv, wget, rsync, cron | cron-daemon, 7zip | p7zip-full, pkexec
 Recommends: software-properties-common
 Description: AptCarry system migration utility with GTK frontend
  AptCarry is a Linux system migration utility for settings and data.

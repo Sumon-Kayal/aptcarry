@@ -1,3 +1,10 @@
+/*
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ * Inherited from aptik-gtk; see upstream debian/copyright (GPL-2+).
+ * Upstream copyright: Tony George and contributors, as recorded there.
+ * Source: https://github.com/teejee2008/aptik-gtk/blob/master/src/Messages.vala
+ * Existing upstream permissions are preserved. See LICENSE-AUDIT.md.
+ */
 
 public class Messages : GLib.Object {
 	

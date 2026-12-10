@@ -1,3 +1,22 @@
+aptcarry (1.0.0~dev3) unstable; urgency=medium
+
+  * Remove obsolete Xenial-era packaging scripts, redundant metadata, the unused manual GTK uninstaller and the uncompiled CLI JSON helper.
+  * Attribute donations to Tony George and add a GTK session Logs page.
+  * Correct theme and icon file-type enumeration and backup status reporting.
+  * Handle missing installer history and check home archive pipeline and compression status.
+  * Adopt a fixed Debian-native release cycle and stable publication gates.
+  * Publish development, alpha, beta and RC tags as GitHub prereleases.
+  * Add private operation logs and GTK log export; preserve previous home archives during initialization.
+  * Review upstream reference projects and document deferred adaptations.
+  * Publish selected-user home generations atomically on supported filesystems; retain previous generations separately.
+  * Correct font and dconf restore directory checks and reserve final status space in bounded logs.
+  * Use unique custom archive partial names and add backup/log regression tests.
+  * Ship 28 replacement GPL-3+ UI SVGs and the restored original application icon; add the SVG loader dependency.
+  * Restore inherited source notices, collect native dependency license evidence and include expanded documentation.
+  * Partial backup functionality observed; full migration and final license clearance remain pending.
+
+ -- Sumon Kayal <57747396+Sumon-Kayal@users.noreply.github.com>  Thu, 10 Dec 2026 08:30:00 +0000
+
 aptcarry (1.0.0~dev2) unstable; urgency=medium
 
   * Rebrand ReAptik as AptCarry and synchronize CLI/GTK application versions.

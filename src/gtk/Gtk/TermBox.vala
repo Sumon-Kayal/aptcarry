@@ -111,7 +111,12 @@ public class TermBox : Gtk.Box {
 		bbox.set_layout(Gtk.ButtonBoxStyle.CENTER);
 		this.add(bbox);
 
-		var lbtn = new Gtk.LinkButton.with_label("", _("Buy me a coffee"));
+		string donation_text = _("Buy %s a coffee");
+		var lbtn = new Gtk.LinkButton.with_label("", donation_text.printf("Tony George"));
+		var donation_label = lbtn.get_child() as Gtk.Label;
+		if (donation_label != null){
+			donation_label.set_markup(Markup.escape_text(donation_text).printf("<b>Tony George</b>"));
+		}
 		lbtn.set_tooltip_text("PayPal");
 		bbox.add(lbtn);
 
@@ -123,6 +128,20 @@ public class TermBox : Gtk.Box {
 		//lbtn.clicked.connect(() => {
 		//	xdg_open("https://www.paypal.com/cgi-bin/webscr?business=teejeetech@gmail.com&cmd=_xclick&currency_code=USD&amount=5&item_name=Aptik%20Donation", "");
 		//});
+	}
+
+	// Read the existing VTE scrollback without sending commands to the shell.
+	public string read_session_log() throws Error {
+		var stream = new MemoryOutputStream.resizable();
+		if (!term.write_contents_sync(stream, Vte.WriteFlags.DEFAULT, null)){
+			throw new IOError.FAILED(_("Could not read terminal output"));
+		}
+		// MemoryOutputStream is not automatically NUL-terminated.
+		uint8[] terminator = {0};
+		size_t written;
+		stream.write_all(terminator, out written);
+		stream.close();
+		return ((string) stream.get_data()).make_valid();
 	}
 
 	public void start_shell(bool _as_admin){

@@ -411,33 +411,35 @@ public class PackageManager : BackupManager {
 
 		int count = 0;
 
-		string file_initial_status_gz = "/var/log/installer/initial-status.gz";
+		dist_installed_known = false;
+		string initial_status;
 
-		string file_initial_status_list = path_combine(App.current_user.home_path, ".config/aptcarry/initial-status.list");
-		
 		log_debug("check_packages_apt_default()");
 
-		if (!file_exists(file_initial_status_gz)) {
-			log_error("%s: %s".printf(Messages.FILE_MISSING, file_initial_status_gz));
-			return;
-		}
-
 		var tmr = timer_start();
-
-		if (!file_exists(file_initial_status_list)){
-			string std_out, std_err;
-			string cmd = "gzip -dc '%s' > '%s'".printf(file_initial_status_gz, file_initial_status_list);
-			log_debug(cmd);
-			exec_script_sync(cmd, out std_out, out std_err);
-			chmod(file_initial_status_list, "a+rw");
+		try {
+			if (file_exists(DEF_PKG_LIST)){
+				string std_err;
+				int wait_status;
+				string[] argv = {"gzip", "-dc", "--", DEF_PKG_LIST};
+				Process.spawn_sync(null, argv, null, SpawnFlags.SEARCH_PATH,
+					null, out initial_status, out std_err, out wait_status);
+				Process.check_wait_status(wait_status);
+			}
+			else if (file_exists(DEF_PKG_LIST_UNPACKED)){
+				FileUtils.get_contents(DEF_PKG_LIST_UNPACKED, out initial_status);
+			}
+			else {
+				log_error(_("Installer package history is unavailable. Distribution packages cannot be distinguished; keeping the existing package selection rules."), false, true);
+				return;
+			}
 		}
-
-		if (!file_exists(file_initial_status_list)){
-			log_error("%s: %s".printf(Messages.FILE_MISSING, file_initial_status_list));
+		catch (Error e){
+			log_error(_("Could not read installer package history") + ": " + e.message, false, true);
 			return;
 		}
-		
-		foreach(string line in file_read(file_initial_status_list).split("\n")){
+
+		foreach(string line in initial_status.split("\n")){
 
 			if (line.strip().length == 0) { continue; }
 			if (line.index_of(":") == -1) { continue; }
@@ -484,12 +486,14 @@ public class PackageManager : BackupManager {
 
 		log_debug("time_taken: %s".printf(timer_elapsed_string(tmr)));
 
-		dist_installed_known = true;
+		dist_installed_known = (count > 0);
 
 		log_debug("dist_packages: %d".printf(count));
 	}
 
 	private void save_dist_file_list(){
+
+		if (!dist_installed_known){ return; }
 
 		string list_file = path_combine(App.current_user.home_path, ".config/aptcarry/initial-files.list");
 		string list_file_fonts = path_combine(App.current_user.home_path, ".config/aptcarry/initial-files-fonts.list");
@@ -505,6 +509,8 @@ public class PackageManager : BackupManager {
 				pkgs += " " + pkg.name;
 			}
 		}
+
+		if (pkgs.strip().length == 0){ return; }
 
 		string cmd = "dpkg-query -L %s > '%s'".printf(pkgs, escape_single_quote(list_file));
 

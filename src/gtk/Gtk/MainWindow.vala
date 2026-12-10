@@ -66,8 +66,10 @@ public class MainWindow : Window {
 	private FilesManager mgr_files;
 	private ScriptManager mgr_scripts;
 	private TermBox term;
+	private Gtk.Box logs_page;
+	private Gtk.TextView logs_view;
 	
-	private string pages = "general installer all repos cache packages users groups home mounts dconf cron icons themes fonts files scripts console";
+	private string pages = "general installer all repos cache packages users groups home mounts dconf cron icons themes fonts files scripts console logs";
 
 	public signal void mode_changed();
 
@@ -263,11 +265,93 @@ public class MainWindow : Window {
 
 		term = new TermBox(this);
 		term.expand = true;
+
+		init_logs_page();
+	}
+
+	private void init_logs_page(){
+		logs_page = new Gtk.Box(Orientation.VERTICAL, 6);
+		logs_page.margin = 12;
+
+		var description = new Gtk.Label(_("Current session output, including backup and restore commands. Logs may contain private information; review before sharing."));
+		description.wrap = true;
+		description.xalign = 0;
+		logs_page.pack_start(description, false, false, 0);
+
+		var buttons = new Gtk.Box(Orientation.HORIZONTAL, 6);
+		var refresh_button = new Gtk.Button.with_label(_("Refresh"));
+		refresh_button.clicked.connect(refresh_logs);
+		buttons.pack_start(refresh_button, false, false, 0);
+
+		var copy_button = new Gtk.Button.with_label(_("Copy Logs"));
+		copy_button.clicked.connect(() => {
+			Gtk.TextIter start, end;
+			logs_view.buffer.get_bounds(out start, out end);
+			Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(
+				logs_view.buffer.get_text(start, end, false), -1);
+		});
+		buttons.pack_start(copy_button, false, false, 0);
+
+		var save_button = new Gtk.Button.with_label(_("Save Logs"));
+		save_button.clicked.connect(save_displayed_logs);
+		buttons.pack_start(save_button, false, false, 0);
+		logs_page.pack_start(buttons, false, false, 0);
+
+		logs_view = new Gtk.TextView();
+		logs_view.editable = false;
+		logs_view.monospace = true;
+		logs_view.wrap_mode = Gtk.WrapMode.WORD_CHAR;
+		var scrolled = new Gtk.ScrolledWindow(null, null);
+		scrolled.add(logs_view);
+		logs_page.pack_start(scrolled, true, true, 0);
+
+		stack.notify["visible-child-name"].connect(() => {
+			if (stack.visible_child_name == "logs"){
+				refresh_logs();
+			}
+		});
+		logs_page.show_all();
+	}
+
+	private void save_displayed_logs(){
+		var dialog = new Gtk.FileChooserNative(_("Save Logs"), this,
+			Gtk.FileChooserAction.SAVE, _("Save"), _("Cancel"));
+		dialog.set_current_name("aptcarry-session.log");
+		dialog.set_do_overwrite_confirmation(true);
+		if (dialog.run() == Gtk.ResponseType.ACCEPT){
+			var destination = dialog.get_file();
+			if (destination != null){
+				Gtk.TextIter start, end;
+				logs_view.buffer.get_bounds(out start, out end);
+				string output = logs_view.buffer.get_text(start, end, false);
+				try {
+					string etag;
+					destination.replace_contents(output.data, null, false,
+						FileCreateFlags.PRIVATE | FileCreateFlags.REPLACE_DESTINATION, out etag);
+				}
+				catch (Error e){
+					gtk_messagebox(_("Could not save logs"), e.message, this, true);
+				}
+			}
+		}
+		dialog.destroy();
+	}
+
+	private void refresh_logs(){
+		try {
+			string output = term.read_session_log();
+			logs_view.buffer.set_text(output.strip().length > 0 ? output : _("No terminal output yet."));
+		}
+		catch (Error e){
+			logs_view.buffer.set_text(_("Could not read session logs") + ": " + e.message);
+		}
 	}
 
 	private bool sidebar_button_release(Gdk.EventButton event){
 
 		log_debug("MainWindow: sidebar_button_release(): %s".printf(stack.visible_child_name));
+
+		if (stack.visible_child_name == "logs"){ return false; }
 
 		if (App.basepath.length == 0){
 			
@@ -390,7 +474,7 @@ public class MainWindow : Window {
 				if (page_name.strip().length > 0){ remove_page(page_name); }
 			}
 
-			foreach(string page_name in "general all console".split(" ")){
+			foreach(string page_name in "general all console logs".split(" ")){
 
 				if (page_name.strip().length == 0){ continue; }
 				
@@ -406,7 +490,7 @@ public class MainWindow : Window {
 				if (page_name.strip().length > 0){ remove_page(page_name); }
 			}
 
-			string active_pages = "general installer repos cache packages users groups home mounts dconf cron icons themes fonts console";
+			string active_pages = "general installer repos cache packages users groups home mounts dconf cron icons themes fonts console logs";
 
 			if (!App.redist){
 				active_pages = active_pages.replace("installer","");
@@ -431,7 +515,7 @@ public class MainWindow : Window {
 				if (page_name.strip().length > 0){ remove_page(page_name); }
 			}
 
-			string active_pages = "general installer repos cache packages users groups home mounts dconf cron icons themes fonts files scripts console";
+			string active_pages = "general installer repos cache packages users groups home mounts dconf cron icons themes fonts files scripts console logs";
 
 			if (!App.redist){
 				active_pages = active_pages.replace("installer","");
@@ -517,6 +601,9 @@ public class MainWindow : Window {
 			break;
 		case "console":
 			stack.add_titled(term, "console", _("Terminal"));
+			break;
+		case "logs":
+			stack.add_titled(logs_page, "logs", _("Logs"));
 			break;
 		}
 	}

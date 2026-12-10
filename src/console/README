@@ -1,7 +1,5 @@
+/Console/          -- Command-line backup and restore implementation (no GTK/GDK GUI code)
+/Utility/Console/  -- Console helper classes and operation logging
+/share/            -- Installed Python repository/archive helpers and PolicyKit policy
 
-/Console/  -- Command-line version of this App; Does not contain GUI code (no references to Gtk, Gdk, etc)
-/Gtk/      -- Gtk version of this App; Contains GUI code (references to Gtk, Gdk, etc); Calls the commandline version to get work done;
-
-/Utility/          -- Helper classes
-/Utility/Console/  -- Helper classes; Does not contain GUI code (no references to Gtk, Gdk, etc)
-/Utility/Gtk/      -- Helper classes; Contains GUI code (references to Gtk, Gdk, etc)
+The CLI builds independently of the GTK frontend; both are installed by the aptcarry Debian package.

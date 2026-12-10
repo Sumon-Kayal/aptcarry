@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# AptCarry repository migration regression tests.
 import contextlib
 import importlib.util
 import io

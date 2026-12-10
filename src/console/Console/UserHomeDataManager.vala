@@ -111,21 +111,48 @@ public class UserHomeDataManager : BackupManager {
 
 		use_xz = _use_xz;
 
-		init_backup_path();
-
-		if (redist){ dir_delete(backup_path); } // delete existing backups
-
-		bool status = true;
-
 		var users = get_users(userlist, true);
-
 		read_selections();
 
-		// backup --------------------------------------
-		
-		bool ok = backup_home_tar(users, exclude_hidden, exclude_from_file);
-
-		if (!ok){ status = false; }
+		bool status = false;
+		string generation = files_path;
+		string generation_id = Uuid.string_random();
+		if (!dry_run){
+			init_backup_path(true);
+			if (!redist){
+				generation = path_combine(backup_path, ".home-generation-" + generation_id);
+				if (Posix.mkdir(generation, 0700) != 0){
+					log_error(_("Could not create private home backup staging directory"));
+					return false;
+				}
+				if (!file_write(path_combine(generation, ".generation-id"), generation_id)){
+					dir_delete(generation);
+					return false;
+				}
+			}
+		}
+		status = backup_home_tar(users, exclude_hidden, exclude_from_file, generation);
+		if (!dry_run && !redist){
+			if (status){
+				string helper = "/usr/share/aptcarry/aptcarry-archives.py";
+				status = Posix.system("/usr/bin/python3 %s --publish-home-generation %s %s".printf(
+					Shell.quote(helper), Shell.quote(generation), Shell.quote(files_path))) == 0;
+				if (status){
+					log_msg(_("Previous home backup generation retained at") + ": " + generation);
+				}
+			}
+			if (!status){
+				// A killed publication helper may have exchanged directories already.
+				// Delete only our unpublished staging generation, never the old one.
+				string marker = path_combine(generation, ".generation-id");
+				if (file_exists(marker) && file_read(marker) == generation_id){
+					dir_delete(generation);
+				}
+				else {
+					log_error(_("Home publication outcome uncertain; retaining both generations for inspection"));
+				}
+			}
+		}
 		
 		if (status){
 			log_msg(Messages.BACKUP_OK);
@@ -137,21 +164,24 @@ public class UserHomeDataManager : BackupManager {
 		return status;
 	}
 
-	public bool backup_home_tar(Gee.ArrayList<User> users, bool exclude_hidden, string exclude_from_file){
+	public bool backup_home_tar(Gee.ArrayList<User> users, bool exclude_hidden, string exclude_from_file, string generation){
 
 		bool status = true;
 		int retval = 0;
+		int selected_users = 0;
 		
 		foreach(var user in users){
 
 			if (user.is_system){ continue; }
 
 			if (exclude_list.contains(user.name)){ continue; }
+			selected_users++;
 
 			log_msg("%s: %s ~ %s\n".printf(_("User"), user.name, user.full_name));
 			
 			if (!dir_exists(user.home_path)){
 				log_error("%s: %s".printf(Messages.DIR_MISSING, user.home_path));
+				status = false;
 				log_msg(string.nfill(70,'-'));
 				continue;
 			}
@@ -167,11 +197,13 @@ public class UserHomeDataManager : BackupManager {
 				src_path_user = user.home_path; // always use home data in redist mode. use decrypted home data for encrypted home.
 			}
 			else{
-				backup_path_user = path_combine(files_path, user.name);
+				backup_path_user = path_combine(generation, user.name);
 
-				dir_delete(backup_path_user); // remove existing backups if any
-				dir_create(backup_path_user);
-				chmod(backup_path_user, "a+rwx");
+				if (!dry_run && Posix.mkdir(backup_path_user, 0700) != 0){
+					log_error(_("Could not create staged user backup directory") + ": " + backup_path_user);
+					status = false;
+					continue;
+				}
 
 				if (user.has_encrypted_home){
 					src_path_user = user.get_home_ecryptfs_path();
@@ -187,12 +219,15 @@ public class UserHomeDataManager : BackupManager {
 			
 			if (redist || !user.has_encrypted_home){
 
-				exclude_list = path_combine(backup_path_user, "exclude.list");
-				if (file_exists(exclude_list)){
-					file_delete(exclude_list);
+				exclude_list = path_combine(backup_path_user, redist ?
+					"exclude." + Uuid.string_random() + ".part" : "exclude.list");
+				string exclusions = exclude_list_create(user, exclude_hidden, exclude_from_file, true);
+				if (!dry_run && !file_write(exclude_list, exclusions)){
+					if (redist){ file_delete(exclude_list); }
+					log_error(_("Could not write backup exclusions"));
+					status = false;
+					continue;
 				}
-				file_write(exclude_list, exclude_list_create(user, exclude_hidden, exclude_from_file, true));
-				chmod(exclude_list, "a+rw");
 			}
 
 			// prepare -----------------------------------------
@@ -209,23 +244,16 @@ public class UserHomeDataManager : BackupManager {
 
 			string tar_file_xz = path_combine(backup_path_user, basename +".xz");
 
-			if (file_exists(tar_file_gz)){
-				file_delete(tar_file_gz);
-			}
-
-			if (file_exists(tar_file_xz)){
-				file_delete(tar_file_xz);
-			}
 
 			string compressor = use_xz ? "xz" : "gzip";
 
 			// create script -----------------------------------------
 			
-			string temp_file = tar_file + ".temp";
+			string temp_file = tar_file + "." + Uuid.string_random() + ".part";
 			
 			var cmd = "";
 
-			cmd += "cd '%s' ; ".printf(escape_single_quote(src_path_user));
+			cmd += "umask 077; set -o noclobber; cd '%s' || exit 1; ".printf(escape_single_quote(src_path_user));
 
 			cmd += "tar cf -";
 
@@ -236,7 +264,8 @@ public class UserHomeDataManager : BackupManager {
 			cmd += " -C '%s'".printf(escape_single_quote(src_path_user));
 
 			if (!redist && exclude_hidden){
-				cmd += " *";
+				// Treat filenames starting with a dash as data, not tar options.
+				cmd += " -- ./*";
 			}
 			else{
 				cmd += " .";
@@ -255,7 +284,7 @@ public class UserHomeDataManager : BackupManager {
 
 			cmd += " | %s > '%s'".printf(compressor, escape_single_quote(temp_file));
 
-			cmd += " ; cd - ; "; // 'cd -' will restore last directory
+			// Preserve the pipeline status: do not append a command that masks failure.
 
 			// execute ---------------------------------
 
@@ -263,26 +292,44 @@ public class UserHomeDataManager : BackupManager {
 			
 			if (dry_run){
 				log_msg("$ %s".printf(cmd));
+				continue;
 			}
-			else{
-				log_debug("$ %s".printf(cmd));
-				retval = Posix.system(cmd);
+
+			log_debug("$ %s".printf(cmd));
+			retval = Posix.system("/bin/bash -o pipefail -c %s".printf(Shell.quote(cmd)));
+
+			if (retval == 0){
+				retval = Posix.system("%s -t -- %s".printf(compressor, Shell.quote(temp_file)));
 			}
-			
+
+			if (retval == 0 && !file_move(temp_file, tar_file, false)){
+				retval = 1;
+			}
+
 			if (retval != 0){
 				status = false;
 				file_delete(temp_file);
-				log_msg("Deleted: %s".printf(temp_file.replace(basepath, "$basepath")));
+				if (redist && exclude_list.length > 0){ file_delete(exclude_list); }
+				log_error(_("Home backup failed. Close applications that are modifying files and retry. Any previous archive has been retained."));
 			}
 			else{
-				file_move(temp_file, tar_file, false);
-				chmod(tar_file, "a+rw");
+				if (tar_file_gz != tar_file && file_exists(tar_file_gz)){ file_delete(tar_file_gz); }
+				if (tar_file_xz != tar_file && file_exists(tar_file_xz)){ file_delete(tar_file_xz); }
+				if (redist && exclude_list.length > 0 &&
+					!file_move(exclude_list, path_combine(backup_path_user, "exclude.list"), false)){
+					log_error(_("Archive published, but could not update the redistribution exclusions"), false, true);
+					file_delete(exclude_list);
+				}
 				log_msg("Created: %s".printf(tar_file.replace(basepath, "$basepath")));
 			}
 
 			log_msg(string.nfill(70,'-'));
 		}
 
+		if (selected_users == 0){
+			log_error(_("No users selected for home backup"));
+			return false;
+		}
 		return status;
 	}
 
@@ -663,7 +710,7 @@ public class UserHomeDataManager : BackupManager {
 
 		string compressor = tar_file.has_suffix(".xz") ? "xz" : "gzip";
 		
-		string temp_file = tar_file + ".temp";
+		string temp_file = tar_file + "." + Uuid.string_random() + ".part";
 
 		// create script --------------------------------------------
 		
@@ -671,7 +718,7 @@ public class UserHomeDataManager : BackupManager {
 		
 		//cmd = "tar czvf '%s' '%s'".printf(tar_file, src_path);
 
-		cmd += "tar cf - '%s'".printf(escape_single_quote(src_path));
+		cmd += "umask 077; set -o noclobber; tar cf - -- %s".printf(Shell.quote(src_path));
 		
 		cmd += " | pv -s $(du -sb '%s' | awk '{print $1}')".printf(escape_single_quote(src_path));
 		

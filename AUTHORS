@@ -1,3 +1,21 @@
 
 Copyright (C) 2017 Tony George (teejeetech@gmail.com)
 
+AptCarry maintainer: Sumon Kayal and AptCarry contributors.
+
+Acknowledged upstream projects and reference authors (not necessarily direct
+contributors to AptCarry):
+
+- Aptik: Tony George and contributors (original inherited code).
+- Timeshift: Tony George, Linux Mint XApp team and contributors.
+- MintBackup: Clement Lefebvre, Linux Mint team and contributors.
+- Restic: Alexander Neumann and contributors.
+- Pika Backup: Sophie Herold, Fina Wilke, Small Mammal Collective and contributors.
+- Debark: InferOps and contributors.
+- APT Offline: Ritesh Raj Sarraf and contributors.
+
+Aptik GTK upstream source: https://github.com/teejee2008/aptik-gtk
+
+Thanks also to ReAptik and the GTK, Vala, Debian, Ubuntu and Linux Mint communities.
+See README.md and UPSTREAM-REFERENCES.md for links and adaptation scope.
+Original copyright notices and component-specific license terms remain intact.

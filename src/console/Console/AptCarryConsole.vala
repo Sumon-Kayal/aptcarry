@@ -32,7 +32,7 @@ using TeeJee.Misc;
 
 public const string AppName = "AptCarry";
 public const string AppShortName = "aptcarry";
-public const string AppVersion = "1.0.0~dev2";
+public const string AppVersion = "1.0.0~dev3";
 public const string AppVersionCLI = "18.08.0";
 public const string AppAuthor = "Tony George";
 public const string AppAuthorEmail = "teejeetech@gmail.com";
@@ -126,6 +126,7 @@ public class AptCarryConsole : GLib.Object {
 		App = console;
 		
 		bool is_success = console.parse_arguments(args);
+		finish_operation_log(is_success);
 		return (is_success) ? 0 : 1;
 	}
 
@@ -831,6 +832,10 @@ public class AptCarryConsole : GLib.Object {
 			return false;
 		}
 
+		if (!dry_run && (command.has_prefix("--backup-") || command.has_prefix("--restore-") || command == "--remove-all" || command == "--exec-scripts")){
+			start_operation_log(command);
+		}
+
 		// process command ----------------------------------
 		
 		switch (command) {
@@ -1414,6 +1419,9 @@ public class AptCarryConsole : GLib.Object {
 		case BackupType.HOME:
 			backup_path = path_combine(basepath, "home");
 			break;
+		case BackupType.DCONF:
+			backup_path = path_combine(basepath, "dconf");
+			break;
 		case BackupType.CRON:
 			backup_path = path_combine(basepath, "cron");
 			break;
@@ -1901,7 +1909,7 @@ public class AptCarryConsole : GLib.Object {
 		check_admin_access();
 		
 		check_basepath();
-		if (!check_backup_dir_exists(BackupType.ICONS)) { return false; }
+		if (!check_backup_dir_exists(BackupType.FONTS)) { return false; }
 		
 		var mgr = new FontManager(distro, current_user, basepath, dry_run, redist, apply_selections);
 		return mgr.restore_fonts();
@@ -2216,7 +2224,7 @@ public class AptCarryConsole : GLib.Object {
 		check_admin_access();
 		
 		check_basepath();
-		if (!check_backup_dir_exists(BackupType.MOUNTS)) { return false; }
+		if (!check_backup_dir_exists(BackupType.DCONF)) { return false; }
 
 		bool status = true;
 		

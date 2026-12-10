@@ -35,6 +35,93 @@ namespace TeeJee.Logging{
 	public bool LOG_COLORS = true;
 	public bool LOG_DEBUG = false;
 	public bool LOG_COMMANDS = false;
+	private size_t operation_log_bytes = 0;
+	private const size_t OPERATION_LOG_LIMIT = 2 * 1024 * 1024;
+	private Mutex operation_log_lock;
+	private const size_t OPERATION_LOG_FINAL_RESERVE = 256;
+	private bool operation_log_truncated = false;
+	private const string OPERATION_LOG_TRUNCATION = "[WARNING] Operation log size limit reached\n";
+
+	// Adapted from the inherited Aptik file logger; see UPSTREAM-REFERENCES.md.
+	// Root-only location, exclusive creation and bounded per-operation output.
+	public void start_operation_log(string command){
+		if (Posix.geteuid() != 0){ return; }
+		try {
+			var directory = File.new_for_path("/var/log/aptcarry");
+			try {
+				directory.make_directory();
+			}
+			catch (IOError.EXISTS e) {}
+			var info = directory.query_info("standard::type,unix::uid,unix::mode",
+				FileQueryInfoFlags.NOFOLLOW_SYMLINKS);
+			if (info.get_file_type() != FileType.DIRECTORY ||
+				info.get_attribute_uint32("unix::uid") != 0 ||
+				(info.get_attribute_uint32("unix::mode") & 0077) != 0){
+				throw new IOError.PERMISSION_DENIED("Unsafe operation log directory");
+			}
+			string name = "%s-%s.log".printf(
+				new DateTime.now_utc().format("%Y%m%dT%H%M%SZ"), Uuid.string_random());
+			dos_log = new DataOutputStream(directory.get_child(name).create(FileCreateFlags.PRIVATE));
+			operation_log_bytes = 0;
+			operation_log_truncated = false;
+			write_operation_log("INFO", "Operation started: " + command);
+		}
+		catch (Error e){
+			stderr.printf("AptCarry: could not initialize private operation log: %s\n", e.message);
+		}
+	}
+
+	private string operation_log_record(string severity, string message){
+		return "[%s] %s %s\n".printf(
+			new DateTime.now_utc().format("%Y-%m-%dT%H:%M:%SZ"),
+			severity, message.escape());
+	}
+
+	private void write_operation_log(string severity, string message){
+		operation_log_lock.lock();
+		try {
+			if (dos_log != null && !operation_log_truncated){
+				string record = operation_log_record(severity, message);
+				size_t budget = OPERATION_LOG_LIMIT - OPERATION_LOG_FINAL_RESERVE
+					- OPERATION_LOG_TRUNCATION.length;
+				if (operation_log_bytes > budget || record.length > budget - operation_log_bytes){
+					dos_log.put_string(OPERATION_LOG_TRUNCATION);
+					operation_log_bytes += OPERATION_LOG_TRUNCATION.length;
+					operation_log_truncated = true;
+				}
+				else {
+					dos_log.put_string(record);
+					operation_log_bytes += record.length;
+				}
+				dos_log.flush();
+			}
+		}
+		catch (Error e){
+			stderr.printf("AptCarry: log write failed: %s\n", e.message);
+			dos_log = null;
+		}
+		finally { operation_log_lock.unlock(); }
+	}
+
+	public void finish_operation_log(bool success){
+		operation_log_lock.lock();
+		try {
+			if (dos_log != null){
+				string record = operation_log_record(success ? "INFO" : "ERROR",
+					success ? "Operation returned success" : "Operation returned failure");
+				if (record.length <= OPERATION_LOG_LIMIT - operation_log_bytes){
+					dos_log.put_string(record);
+					operation_log_bytes += record.length;
+				}
+				dos_log.close();
+			}
+		}
+		catch (Error e){ stderr.printf("AptCarry: log close failed: %s\n", e.message); }
+		finally {
+			dos_log = null;
+			operation_log_lock.unlock();
+		}
+	}
 
 	public void log_msg (string message, bool highlight = false){
 
@@ -58,17 +145,10 @@ namespace TeeJee.Logging{
 
 		msg += "\n";
 
-		stdout.printf (msg);
+		stdout.printf ("%s", msg);
 		stdout.flush();
 
-		try {
-			if (dos_log != null){
-				dos_log.put_string ("[%s] %s\n".printf(timestamp(), message));
-			}
-		}
-		catch (Error e) {
-			stdout.printf (e.message);
-		}
+		write_operation_log("INFO", message);
 	}
 
 	public void log_error (string message, bool highlight = false,
@@ -96,22 +176,18 @@ namespace TeeJee.Logging{
 
 		msg += "\n";
 
-		stderr.printf (msg);
+		stderr.printf ("%s", msg);
 		stderr.flush();
 		
 		try {
-			string str = "[%s] %s: %s\n".printf(timestamp(), prefix, message);
-			
-			if (dos_log != null){
-				dos_log.put_string (str);
-			}
+			write_operation_log(is_warning ? "WARNING" : "ERROR", message);
 
 			if (err_log != null){
 				err_log += "%s\n".printf(message);
 			}
 		}
 		catch (Error e) {
-			stdout.printf (e.message);
+			stderr.printf ("%s\n", e.message);
 		}
 	}
 
@@ -122,14 +198,7 @@ namespace TeeJee.Logging{
 			log_msg ("D: " + message);
 		}
 
-		try {
-			if (dos_log != null){
-				dos_log.put_string ("[%s] %s\n".printf(timestamp(), message));
-			}
-		}
-		catch (Error e) {
-			stdout.printf (e.message);
-		}
+		// Debug command output is not persisted by default (may contain secrets).
 	}
 
 	public void enable_logging(string log_path){
@@ -150,24 +219,19 @@ namespace TeeJee.Logging{
 			}
 
 			dos_log = new DataOutputStream (file.create(FileCreateFlags.REPLACE_DESTINATION));
+			operation_log_bytes = 0;
+			operation_log_truncated = false;
 			if (LOG_DEBUG){
 				log_debug(_("Session log file") + ": %s".printf(log_file));
 			}
 		}
 		catch(Error e){
-			stdout.printf (e.message);
+			stderr.printf ("%s\n", e.message);
 		}
 	}
 
 	public void log_to_file (string message, bool highlight = false){
-		try {
-			if (dos_log != null){
-				dos_log.put_string ("[%s] %s\n".printf(timestamp(), message));
-			}
-		}
-		catch (Error e) {
-			stdout.printf (e.message);
-		}
+		write_operation_log("INFO", message);
 	}
 
 	public void log_draw_line(){

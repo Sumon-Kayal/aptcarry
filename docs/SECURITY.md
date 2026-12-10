@@ -1,0 +1,39 @@
+# Backup safety and security
+
+[Back to README](../README.md)
+
+AptCarry is designed to help migrate Debian-based systems, not to replace an independent disaster-recovery backup. Please review the following limitations before restoring system data.
+
+## Security and Backup Safety
+
+AptCarry performs operations that may modify system packages, software repositories, user accounts, and configuration files.
+
+> [!WARNING]
+> Always maintain an independent backup of important data before performing system restoration. Test migration operations in a virtual machine or non-critical environment whenever possible.
+
+### Repository Migration
+
+Modern APT repository handling includes:
+
+- Support for scoped repository signing keys.
+- Protection against restoring official distribution repositories.
+- Cross-release compatibility checks for scoped repositories.
+- Prevention of automatic Ubuntu PPA restoration on Debian.
+- Independent verification of installed vendor signing keys.
+- Avoidance of automatic global signing-key imports by default.
+
+Legacy repository restoration requires explicit `--legacy-repos` opt-in. Legacy global key operations are unavailable on systems where `apt-key` has been removed.
+
+Deleting a raw backed-up `.list` file does not exclude its scoped manifest entry. Use repository exclusions or remove the corresponding manifest record. Install the matching AptCarry package and its dependencies on the destination before using a generated `restore-all.sh`.
+
+### Home Backups and Archive Safety
+
+Close browsers and other applications that write to the home directory before backing up. A failed archive pipeline or compression check is reported as a backup failure instead of publishing the incomplete temporary archive. Socket warnings may still occur. For ordinary home backups, AptCarry stages all selected users in a private sibling directory, verifies each archive, synchronizes files, and publishes the completed generation using an atomic Linux directory exchange. A failed generation leaves the active backup untouched; the previous generation is retained under a hidden `.home-generation-*` directory inside `home/`. This requires filesystem support for atomic directory exchange, and retained generations consume disk space. Redistribution mode uses per-archive publication. This is not a transaction across all backup categories, nor a substitute for independent backups.
+
+Custom file restoration validates archive paths and members before extraction. System archives containing links or unsupported special files are rejected. Post-restore scripts are disabled by default and require explicit `--allow-scripts` opt-in after review.
+
+### Backup Privacy
+
+Backup archives and directories may contain personal information, application settings, account data, and other sensitive files.
+
+Backups are not encrypted by default. Store them securely and review their contents before sharing or transferring them.

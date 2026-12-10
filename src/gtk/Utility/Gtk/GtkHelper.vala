@@ -1,3 +1,10 @@
+/*
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ * Inherited from aptik-gtk; see upstream debian/copyright (GPL-2+).
+ * Upstream copyright: Tony George and contributors, as recorded there.
+ * Source: https://github.com/teejee2008/aptik-gtk/blob/master/src/Utility/Gtk/GtkHelper.vala
+ * Existing upstream permissions are preserved. See LICENSE-AUDIT.md.
+ */
 
 
 using TeeJee.Logging;
@@ -339,7 +346,7 @@ namespace TeeJee.GtkHelper{
 
 	// icon -------
 	
-	public Gdk.Pixbuf? get_app_icon(int icon_size, string format = ".png"){
+	public Gdk.Pixbuf? get_app_icon(int icon_size, string format = ".svg"){
 		
 		var img_icon = get_shared_icon(AppShortName, AppShortName + format,icon_size,"pixmaps");
 		if (img_icon != null){

@@ -4,7 +4,13 @@ Source: https://github.com/Sumon-Kayal/aptcarry
 Comment: The combined AptCarry application is distributed under GPL-3+
  because the inherited GPL-2+ code allows later versions and the repository
  migration helper requires GPL-3+. Existing upstream notices remain valid.
- Inherited artwork may have additional terms; see licenses/README.md.
+ The 28 replacement UI SVGs are GPL-3+; the original application icon
+ is restored from main with unresolved individual provenance.
+ See LICENSE-AUDIT.md.
+ The historical blanket GPL-2+ notice below comes from Aptik. It is not
+ proof of authorship or licensing for every newer or third-party file.
+ See LICENSE-AUDIT.md for file-level evidence and outstanding review.
+ Stable-release license clearance is pending.
 
 Files: *
 Copyright: 2013 Tony George <tony.george.kol@gmail.com>
@@ -26,6 +32,10 @@ License: GPL-2+
  Public License version 2 can be found in "/usr/share/common-licenses/GPL-2".
 
 Files: src/console/share/aptcarry-repositories.py
+ src/console/share/aptcarry-archives.py
+ scripts/collect-license-evidence.py
+ tests/test_repositories.py
+ tests/test_backup_regressions.py
 Copyright: 2026 AptCarry contributors
 License: GPL-3+
  This file is free software; you can redistribute it and/or modify it
@@ -38,3 +48,24 @@ License: GPL-3+
  .
  On Debian systems, the complete text of the GNU General Public License
  version 3 can be found in "/usr/share/common-licenses/GPL-3".
+
+Files: LICENSE licenses/LGPL-3.0.txt
+Copyright: 2007 Free Software Foundation, Inc.
+License: FSF-license-document
+ Everyone is permitted to copy and distribute verbatim copies
+ of this license document, but changing it is not allowed.
+
+Files: src/gtk/share/aptcarry-gtk/images/*.svg
+ tests/test_artwork.py
+Copyright: 2026 AptCarry contributors
+License: GPL-3+
+Comment: Newly authored replacement artwork and regression tests.
+ Historical images were removed or replaced rather than relicensed.
+ See LICENSE-AUDIT.md for prior artwork provenance and credits.
+
+Files: src/gtk/share/pixmaps/aptcarry-gtk.svg
+Copyright: Original copyright holder not conclusively established
+License: unresolved
+ Restored unchanged from AptCarry main, blob 31c9eb7c7d717f3c653fc6b14a7a84378c7ac1a2.
+ Individual provenance and redistribution terms require confirmation.
+ This entry does not grant new rights. See LICENSE-AUDIT.md.

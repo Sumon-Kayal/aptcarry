@@ -71,6 +71,14 @@ jobs:
           test -x /usr/share/aptcarry/aptcarry-repositories.py
           test -s /usr/share/pixmaps/aptcarry-gtk.svg
           desktop-file-validate /usr/share/applications/aptcarry-gtk.desktop
+      - name: Collect license evidence
+        run: python3 scripts/collect-license-evidence.py license-evidence --binary /usr/bin/aptcarry --binary /usr/bin/aptcarry-gtk
+      - name: Upload license evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: license-evidence-noble
+          path: license-evidence/
+          if-no-files-found: error
       - name: Upload package
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -113,6 +121,14 @@ jobs:
           test -x /usr/share/aptcarry/aptcarry-repositories.py
           test -s /usr/share/pixmaps/aptcarry-gtk.svg
           desktop-file-validate /usr/share/applications/aptcarry-gtk.desktop
+      - name: Collect license evidence
+        run: python3 scripts/collect-license-evidence.py license-evidence --binary /usr/bin/aptcarry --binary /usr/bin/aptcarry-gtk
+      - name: Upload license evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: license-evidence-resolute
+          path: license-evidence/
+          if-no-files-found: error
       - name: Upload package
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -165,6 +181,14 @@ jobs:
           test -x /usr/share/aptcarry/aptcarry-repositories.py
           test -s /usr/share/pixmaps/aptcarry-gtk.svg
           desktop-file-validate /usr/share/applications/aptcarry-gtk.desktop
+      - name: Collect license evidence
+        run: python3 scripts/collect-license-evidence.py license-evidence --binary /usr/bin/aptcarry --binary /usr/bin/aptcarry-gtk
+      - name: Upload license evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: license-evidence-trixie
+          path: license-evidence/
+          if-no-files-found: error
       - name: Upload package
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -192,7 +216,10 @@ jobs:
           mkdir -p debug-release
           install -m 0755 src/console/aptcarry debug-release/aptcarry
           install -m 0755 src/gtk/aptcarry-gtk debug-release/aptcarry-gtk
-          cp -a README.md LICENSE AUTHORS licenses debug-release/
+          cp -a README.md MANUAL.md CHANGELOG.md LICENSE AUTHORS licenses docs RELEASES.md UPSTREAM-REFERENCES.md LICENSE-AUDIT.md REGRESSION-REVIEW.md debug-release/
+          mkdir -p debug-release/src/gtk/share/pixmaps debug-release/debian
+          cp -a src/gtk/share/pixmaps/aptcarry-gtk.svg debug-release/src/gtk/share/pixmaps/
+          cp -a debian/copyright debug-release/debian/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: aptcarry-${{ github.sha }}-debug

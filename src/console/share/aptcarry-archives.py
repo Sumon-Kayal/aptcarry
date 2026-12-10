@@ -1,6 +1,7 @@
 #!/usr/bin/python3
 """Conservative tar restoration for trusted AptCarry backups. GPL-3.0-or-later."""
 import argparse
+import ctypes
 import os
 import pwd
 from pathlib import Path, PurePosixPath
@@ -124,12 +125,65 @@ def protect_tree(root):
                 protect(path, 0o600)
 
 
+def publish_home_generation(staged, active):
+    """Publish a complete sibling directory in one atomic Linux rename exchange."""
+    staged, active = Path(staged), Path(active)
+    if (staged.parent != active.parent or active.name != 'files'
+            or not staged.name.startswith('.home-generation-')):
+        raise ValueError('Invalid home generation paths')
+    if not staged.is_absolute() or not active.is_absolute():
+        raise ValueError('Home generation paths must be absolute')
+    if active.parent.resolve(strict=True) != active.parent:
+        raise ValueError('Home backup parent must not contain symlinks')
+    parent_fd = os.open(active.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        for name in (staged.name, active.name):
+            info = os.stat(name, dir_fd=parent_fd, follow_symlinks=False)
+            if not stat.S_ISDIR(info.st_mode) or info.st_mode & 0o077:
+                raise ValueError('Home generation must be a private directory')
+        # Give the invoking user access to the completed staged archives before publication.
+        protect_tree(staged)
+        # Flush all new archives and directory entries before the atomic switch.
+        for root, dirs, files in os.walk(staged, topdown=False, followlinks=False):
+            for name in files:
+                fd = os.open(Path(root) / name, os.O_RDONLY | os.O_NOFOLLOW)
+                try:
+                    os.fsync(fd)
+                finally:
+                    os.close(fd)
+            fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+            try:
+                os.fsync(fd)
+            finally:
+                os.close(fd)
+        libc = ctypes.CDLL(None, use_errno=True)
+        exchange = getattr(libc, 'renameat2', None)
+        if exchange is None:
+            raise OSError('Atomic directory exchange is unavailable')
+        exchange.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int,
+                             ctypes.c_char_p, ctypes.c_uint]
+        exchange.restype = ctypes.c_int
+        if exchange(parent_fd, os.fsencode(staged.name), parent_fd,
+                    os.fsencode(active.name), 2) != 0:  # RENAME_EXCHANGE
+            error = ctypes.get_errno()
+            raise OSError(error, os.strerror(error))
+        # After exchange, staged contains the old active generation. Never report
+        # failure to the caller after publication: it might delete that generation.
+        try:
+            os.fsync(parent_fd)
+        except OSError as exc:
+            print(f'Warning: home generation published but directory sync failed: {exc}')
+    finally:
+        os.close(parent_fd)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('archive', nargs='?')
     parser.add_argument('destination', nargs='?')
     parser.add_argument('--protect', nargs=2, metavar=('PATH', 'MODE'))
     parser.add_argument('--protect-tree', metavar='PATH')
+    parser.add_argument('--publish-home-generation', nargs=2, metavar=('STAGED', 'ACTIVE'))
     parser.add_argument('--check', action='store_true')
     parser.add_argument('--check-system-backup', metavar='ARCHIVE',
                         help='Validate new custom archive contents without checking live restore paths')
@@ -142,6 +196,8 @@ def main():
             protect(path, int(mode, 8))
         elif args.protect_tree:
             protect_tree(args.protect_tree)
+        elif args.publish_home_generation:
+            publish_home_generation(*args.publish_home_generation)
         elif args.check_system_backup:
             restore(args.check_system_backup, '/', check=True, inspect_destination=False)
         elif args.archive and args.destination:

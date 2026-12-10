@@ -8,15 +8,15 @@
 
 *New installation. Same environment.*
 
-[![Build and Test](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/build.yml/badge.svg)](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/build.yml)
-[![CodeQL](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/codeql.yml/badge.svg)](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/codeql.yml)
-[![Version](https://img.shields.io/badge/version-1.0.0--dev2-blue)](CHANGELOG.md)
+[![Build and Test](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/build.yml/badge.svg?branch=fix%2Fdonation-and-logs)](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/build.yml)
+[![CodeQL](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/codeql.yml/badge.svg?branch=fix%2Fdonation-and-logs)](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/codeql.yml)
+[![Version](https://img.shields.io/badge/version-1.0.0--dev3-blue)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-GPL--3.0--or--later-green)](LICENSE)
 [![Architecture](https://img.shields.io/badge/architecture-amd64-orange)](#system-requirements)
 [![GTK](https://img.shields.io/badge/GTK-3-blue)](https://www.gtk.org/)
 [![Vala](https://img.shields.io/badge/language-Vala-7239b3)](https://vala.dev/)
 
-[Download](https://github.com/Sumon-Kayal/aptcarry/releases) · [Documentation](MANUAL.md) · [Changelog](CHANGELOG.md) · [Report an Issue](https://github.com/Sumon-Kayal/aptcarry/issues)
+[Download](https://github.com/Sumon-Kayal/aptcarry/releases) · [Documentation](#documentation) · [Changelog](CHANGELOG.md) · [Report an Issue](https://github.com/Sumon-Kayal/aptcarry/issues)
 
 </div>
 
@@ -24,11 +24,12 @@
 
 ## About
 
-AptCarry is a free and open-source Linux backup and migration utility designed to simplify the process of moving your applications, configurations, and personal environment to a fresh Linux installation.
+AptCarry is a free and open-source continuation of Tony George's Aptik and Aptik GTK, through ReAptik. It simplifies the migration of applications, configurations and personal data to a fresh Debian-based Linux installation.
 
-Originally derived from Aptik by Tony George, AptCarry continues the development of the original project with modern distribution support, updated dependencies, improved repository handling, and independent development.
+The project combines a native Vala command-line interface and GTK3 frontend in a single Debian package, with modern APT repository handling and safer backup workflows.
 
-The project combines a powerful command-line interface and a GTK3 graphical frontend into a single Debian package.
+> [!IMPORTANT]
+> AptCarry is currently at `1.0.0~dev3`. Native package builds have passed, but complete backup and restoration testing remains outstanding. Keep independent backups and test restoration in a disposable environment.
 
 ## Table of Contents
 
@@ -42,6 +43,7 @@ The project combines a powerful command-line interface and a GTK3 graphical fron
 - [Project Structure](#project-structure)
 - [Security and Backup Safety](#security-and-backup-safety)
 - [Project Status](#project-status)
+- [Documentation](#documentation)
 - [Contributing](#contributing)
 - [Acknowledgements](#acknowledgements)
 - [License](#license)
@@ -50,407 +52,193 @@ The project combines a powerful command-line interface and a GTK3 graphical fron
 
 ### Applications and Packages
 
-- Backup and restore installed package selections.
-- Backup downloaded package caches.
-- Restore applications using the system package manager.
-- Manage third-party software repositories.
-- Support modern deb822 repository definitions.
-- Support repository-specific signing keys.
+- Back up and restore APT package selections and downloaded package caches.
+- Migrate third-party repositories, deb822 definitions and scoped signing keys.
 
 ### System Configuration
 
-- User accounts and groups.
-- Scheduled cron tasks.
-- Desktop settings and dconf configurations.
-- Mount configuration entries.
-- Fonts, themes, and icons.
-- Selected system configuration files.
+- Migrate users, groups, cron tasks, mounts and dconf settings.
+- Back up fonts, themes, icons and selected configuration files.
 
 ### Personal Data
 
-- Selected home directory contents.
-- Application configuration files.
-- User preferences.
-- Custom backup and restore selections.
+- Back up selected home directories and custom files.
+- Stage ordinary home backups as a complete generation before publication, retaining the previous generation.
 
 ### Application Architecture
 
-- Native GTK3 graphical interface.
-- Command-line interface written in Vala.
-- Single Debian installation package.
-- Independent application configuration and resources.
-- PolicyKit-based administrative authentication.
-- Local backup and restoration.
+- Native GTK3 frontend and Vala CLI in one Debian package.
+- PolicyKit authentication and independent application resources.
+- GTK Logs page with refresh, copy and save actions; private CLI operation logs.
 
 ### Modernization
 
-- Updated Vala and VTE compatibility.
-- Ubuntu 24.04 and 26.04 build targets.
-- Debian 13 and APT 3 compatibility improvements.
-- Improved distribution detection.
-- Scoped repository migration.
-- Cross-distribution and cross-release repository safeguards.
-- Automated package building and validation.
+- Updated Vala and VTE compatibility, APT 3 support and native AMD64 builds.
+- Cross-release repository safeguards, installer-history fallback and archive integrity checks.
+- Automated regression tests and package validation.
 
 ## Supported Distributions
 
 | Distribution | Release | Architecture | Build Status |
 | --- | --- | --- | --- |
-| Ubuntu | 24.04 LTS — Noble Numbat | AMD64 | Passing |
-| Ubuntu | 26.04 LTS — Resolute Raccoon | AMD64 | Passing |
-| Debian | 13 — Trixie | AMD64 | Passing |
-| Linux Mint | 22.x | AMD64 | Targeted |
+| Ubuntu | 24.04 LTS — Noble Numbat | AMD64 | Passing on tested builds |
+| Ubuntu | 26.04 LTS — Resolute Raccoon | AMD64 | Passing on tested builds |
+| Debian | 13 — Trixie | AMD64 | Passing on tested builds |
+| Linux Mint | 22.x | AMD64 | Targeted; partial backup tested |
 | LMDE | 7 | AMD64 | Targeted |
 | Ubuntu Cinnamon | 24.04 / 26.04 | AMD64 | Targeted |
 
-Ubuntu and Debian builds are independently compiled and installation-tested through GitHub Actions. Passing status refers to the verified [main-branch CI run](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48274035527); see current workflow runs for subsequent revisions.
-
-Derivative distributions are intended compatibility targets but have not yet been independently runtime-tested.
+Ubuntu and Debian packages are built independently in their native environments. Complete migration testing on these and derivative distributions is still required. The inherited Pacman and DNF/YUM backends remain in the source tree, but Arch and Fedora are not native build or validated runtime targets. See the [installation and compatibility guide](docs/INSTALLATION.md).
 
 ## System Requirements
 
 | Component | Requirement |
 | --- | --- |
-| Processor | AMD64 / x86-64 |
-| Operating System | Supported Debian-based distribution |
+| Processor | AMD64 / x86-64 (Intel or AMD) |
+| Operating System | Matching Debian-based distribution |
 | Package Manager | APT |
 | Graphical Toolkit | GTK3 |
 | Authentication | PolicyKit |
 | Administrative Access | Required for system migration |
-| Storage | Sufficient space for selected backup data |
-
-Both Intel and AMD processors supporting the x86-64 architecture are compatible with AMD64 packages.
+| Storage | Sufficient space for backup data and retained generations |
 
 ## Installation
 
 ### Install from GitHub Releases
 
-1. Visit the [Releases](https://github.com/Sumon-Kayal/aptcarry/releases) page.
-2. When a tagged release is available, download the Debian package corresponding to your distribution.
-3. Open a terminal in the download directory.
-4. Install the downloaded package using APT.
-
-```bash
-sudo apt install ./aptcarry_*.deb
-```
-
-For tagged release assets with a distribution prefix, use the corresponding filename instead.
+Download the package for your distribution from [Releases](https://github.com/Sumon-Kayal/aptcarry/releases) when a tagged release is available. Verify the supplied checksums, and install the matching package.
 
 ### Install a Development Build
 
-Development packages are available through [GitHub Actions](https://github.com/Sumon-Kayal/aptcarry/actions).
-
-Download and extract the artifact corresponding to your distribution.
-
-| Artifact | Distribution |
-| --- | --- |
-| `aptcarry-noble-amd64` | Ubuntu 24.04 LTS |
-| `aptcarry-resolute-amd64` | Ubuntu 26.04 LTS |
-| `aptcarry-trixie-amd64` | Debian 13 |
-
-Verify the package checksum:
+Extract the appropriate artifact from a successful [GitHub Actions build](https://github.com/Sumon-Kayal/aptcarry/actions). In the extracted directory containing only the intended package, run:
 
 ```bash
 sha256sum -c SHA256SUMS
-```
-
-Install the package:
-
-```bash
 sudo apt install ./aptcarry_*.deb
 ```
 
-> [!IMPORTANT]
-> Always install the package built for your distribution. Packages compiled for different distribution releases may have incompatible library dependencies.
-
-### Uninstallation
-
-```bash
-sudo apt remove aptcarry
-```
-
-To remove the package and its system-wide package configuration:
-
-```bash
-sudo apt purge aptcarry
-```
-
-Existing personal backups and user configuration files should be managed separately.
+For artifact names, tagged release filenames and removal instructions, see [Installation](docs/INSTALLATION.md).
 
 ## Usage
 
 ### Graphical Interface
 
-Launch AptCarry from your application menu or execute:
-
 ```bash
 aptcarry-gtk
 ```
 
-### Command-Line Interface
+Select **Logs** in the sidebar to review, copy or save terminal output.
 
-Display available commands and options:
+### Command-Line Interface
 
 ```bash
 aptcarry --help
-```
-
-Display the installed version:
-
-```bash
 aptcarry --version
 ```
 
-Administrative privileges may be required for backup and restoration operations.
-
-For additional information, see the [User Manual](MANUAL.md).
+See [Usage](docs/USAGE.md) and the [User Manual](MANUAL.md) for backup and restore options.
 
 ## Building from Source
-
-### Clone the Repository
 
 ```bash
 git clone https://github.com/Sumon-Kayal/aptcarry.git
 cd aptcarry
-```
-
-### Install Build Dependencies
-
-```bash
-sudo apt update
-
-sudo apt install \
-    build-essential \
-    dpkg-dev \
-    debhelper \
-    pkg-config \
-    valac \
-    libglib2.0-dev \
-    libgee-0.8-dev \
-    libjson-glib-dev \
-    libgtk-3-dev \
-    libvte-2.91-dev \
-    python3 \
-    gettext \
-    desktop-file-utils
-```
-
-### Compile the Application
-
-```bash
-make
-```
-
-### Build the Debian Package
-
-The repository includes an automated package builder:
-
-```bash
-./build-packages.sh
-```
-
-Alternatively, install the build dependencies and build in one step:
-
-```bash
 ./build-packages.sh --install-deps
 ```
 
-The resulting package and checksum file will be available in the `dist/` directory.
-
-```text
-dist/
-├── aptcarry_1.0.0~dev2_amd64.deb
-└── SHA256SUMS
-```
-
-### Verify and Install
-
-```bash
-cd dist
-sha256sum -c SHA256SUMS
-sudo apt install ./aptcarry_*.deb
-```
-
-### Run Regression Tests
-
-```bash
-python3 -m unittest discover -s tests -v
-```
-
-The repository includes regression tests for modern APT repository configurations and migration safeguards.
+The project includes native package builds and automated regression tests. See [Building from Source](docs/BUILDING.md) for dependencies, compilation, checksums and test commands. To build an unreleased branch, check out that branch before building.
 
 ## GitHub Actions
 
-AptCarry uses three GitHub Actions workflows for automated compilation, package verification, regression testing, and security analysis. External actions are pinned to exact release commits and use Node.js 24.
-
 | Workflow | Purpose |
 | --- | --- |
-| `build.yml` | Automatic CI, manual AMD64 package/debug builds, and reusable native builds |
-| `release.yml` | Tagged public releases |
-| `codeql.yml` | Automated workflow security analysis |
+| [Build and test](.github/workflows/build.yml) | Native AMD64 builds, regression tests and license evidence |
+| [Release](.github/workflows/release.yml) | Version-tagged public releases |
+| [CodeQL](.github/workflows/codeql.yml) | Security analysis |
 
-### Manual Test Release
-
-1. Open the repository's **Actions** tab.
-2. Select **Build and test**.
-3. Click **Run workflow**.
-4. Select the desired source branch.
-5. Select a distribution and choose `packages` as the artifact type.
-6. Run the workflow.
-
-Available build targets:
-
-- All distributions
-- Ubuntu 24.04 LTS
-- Ubuntu 26.04 LTS
-- Debian 13
-
-Each distribution is built independently using its native build environment.
-
-| Distribution | Build Environment |
-| --- | --- |
-| Ubuntu 24.04 LTS | `ubuntu-24.04` |
-| Ubuntu 26.04 LTS | `ubuntu-26.04` |
-| Debian 13 | `debian:13` container |
-
-Each successful package build produces a combined AMD64 Debian package and SHA256 checksums. To build standalone development binaries instead, choose `debug` as the artifact type. Debug builds use Ubuntu 24.04 AMD64 regardless of the distribution selector and upload the CLI, GTK binary, README and license files.
-
-### Build Validation
-
-The automated build process verifies:
-
-- Source compilation.
-- Repository regression tests.
-- Debian package generation.
-- Package architecture.
-- Package integrity.
-- Package installation.
-- Installed application version.
-- Desktop launcher validity.
-- Application icon availability.
-- Runtime dependency availability.
-
-### Public Releases
-
-Public releases are generated using version tags matching `debian/changelog`. Prefix the Debian version with `v` and replace any `~` with `-` because Git does not permit `~` in tag names. For example, `1.0.0~dev2` requires `v1.0.0-dev2`, and `1.0.0` requires `v1.0.0`. Mismatched tags fail before native package builds or release publication.
-
-The release workflow independently builds packages for supported distributions and publishes the packages, source archive, and checksums. Manual release dispatch must target an existing version tag; branch dispatches do not publish releases.
+Development, alpha, beta and release-candidate tags are published as prereleases. Stable versions require exact-version approval and validation. See the [build guide](docs/BUILDING.md) and [release policy](RELEASES.md).
 
 ## Project Structure
 
 ```text
 aptcarry/
-├── .github/
-│   └── workflows/
+├── .github/workflows/
 ├── debian/
+├── docs/
+├── licenses/
+├── scripts/
 ├── src/
 │   ├── console/
 │   └── gtk/
 ├── tests/
 ├── AUTHORS
-├── BUILD_CONFIG
 ├── CHANGELOG.md
 ├── LICENSE
-├── licenses/
+├── LICENSE-AUDIT.md
 ├── MANUAL.md
 ├── README.md
-├── build.sh
-├── build-packages.sh
-└── makefile
+├── REGRESSION-REVIEW.md
+├── RELEASES.md
+└── UPSTREAM-REFERENCES.md
 ```
-
-The command-line application and GTK frontend are maintained together and distributed as a single package.
 
 ## Security and Backup Safety
 
-AptCarry performs operations that may modify system packages, software repositories, user accounts, and configuration files.
-
 > [!WARNING]
-> Always maintain an independent backup of important data before performing system restoration. Test migration operations in a virtual machine or non-critical environment whenever possible.
+> AptCarry can modify system repositories, packages, accounts and configuration files. Always keep an independent backup. Backups are not encrypted by default.
 
-### Repository Migration
-
-Modern APT repository handling includes:
-
-- Support for scoped repository signing keys.
-- Protection against restoring official distribution repositories.
-- Cross-release compatibility checks for scoped repositories.
-- Prevention of automatic Ubuntu PPA restoration on Debian.
-- Independent verification of installed vendor signing keys.
-- Avoidance of automatic global signing-key imports by default.
-
-Legacy repository restoration requires explicit `--legacy-repos` opt-in. Legacy global key operations are unavailable on systems where `apt-key` has been removed.
-
-Deleting a raw backed-up `.list` file does not exclude its scoped manifest entry. Use repository exclusions or remove the corresponding manifest record. Install the matching AptCarry package and its dependencies on the destination before using a generated `restore-all.sh`.
-
-### Backup Privacy
-
-Backup archives and directories may contain personal information, application settings, account data, and other sensitive files.
-
-Backups are not encrypted by default. Store them securely and review their contents before sharing or transferring them.
+Ordinary home backups use atomic directory exchange where the filesystem supports it. Older generations are retained separately. This is not a transaction across every system backup category. Review [Backup Safety](docs/SECURITY.md) before restoration, especially repository migration and post-restore scripts.
 
 ## Project Status
 
-AptCarry is currently under active development.
+AptCarry is currently under active development at `1.0.0~dev3`. The [successful native build after the original icon and documentation update](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48518736800) passed on Noble, Resolute and Trixie. Compilation and automated tests do not guarantee complete migration compatibility.
 
-| Component | Status |
+See [Project Status](docs/STATUS.md), [Regression Review](REGRESSION-REVIEW.md) and [Release Policy](RELEASES.md) for evidence and remaining work.
+
+## Documentation
+
+| Guide | Contents |
 | --- | --- |
-| Command-line application | Compiled successfully |
-| GTK3 frontend | Compiled successfully |
-| Ubuntu 24.04 package | Build and installation passed |
-| Ubuntu 26.04 package | Build and installation passed |
-| Debian 13 package | Build and installation passed |
-| Repository regression tests | 20/20 passed on all three native build targets |
-| SVG application icon | Implemented |
-| Independent application identity | Implemented |
-| Automated build workflows | Three workflows; Node.js 24 actions |
-| CodeQL workflow | Passed |
-| Full migration testing | Pending |
-
-Successful compilation and installation do not guarantee that every backup and restoration operation is fully compatible with every target distribution.
+| [Installation](docs/INSTALLATION.md) | Compatibility, packages and removal |
+| [Usage](docs/USAGE.md) | GTK, CLI and operation logs |
+| [User Manual](MANUAL.md) | Detailed backup and restore commands |
+| [Building from Source](docs/BUILDING.md) | Build dependencies, tests and CI |
+| [Backup Safety](docs/SECURITY.md) | Safeguards and limitations |
+| [Project Status](docs/STATUS.md) | Validation and outstanding work |
+| [Release Policy](RELEASES.md) | Release cycle and stable gates |
+| [Acknowledgements](docs/ACKNOWLEDGEMENTS.md) | Credits and third-party notices |
+| [License Audit](LICENSE-AUDIT.md) | Source, artwork and dependency evidence |
+| [Upstream References](UPSTREAM-REFERENCES.md) | Adaptation scope |
+| [Regression Review](REGRESSION-REVIEW.md) | Feature test results |
 
 ## Contributing
 
-Contributions are welcome.
-
-You can help by:
-
-- Reporting bugs.
-- Testing supported Linux distributions.
-- Improving documentation.
-- Adding regression tests.
-- Improving translations.
-- Reviewing migration safety.
-- Submitting compatibility fixes.
-
-Please open an [issue](https://github.com/Sumon-Kayal/aptcarry/issues) or submit a [pull request](https://github.com/Sumon-Kayal/aptcarry/pulls).
-
-Keep contributions focused, preserve existing attribution, and avoid unnecessary architectural changes.
+Contributions are welcome, including bug reports, compatibility fixes, translations, documentation and focused regression tests. Please open an [issue](https://github.com/Sumon-Kayal/aptcarry/issues) or submit a [pull request](https://github.com/Sumon-Kayal/aptcarry/pulls). Preserve original attribution and keep changes focused.
 
 ## Acknowledgements
 
-AptCarry builds upon the work of:
+AptCarry acknowledges **Tony George**, the original Aptik and Aptik GTK developer, and the Aptik, ReAptik, Timeshift, MintBackup, Restic, Pika Backup, Debark and APT Offline contributors for their work and reference designs. Additional thanks go to the GTK, Vala, Debian, Ubuntu and Linux Mint communities.
 
-- **Tony George** — Original Aptik and Aptik GTK developer.
-- The original Aptik contributors.
-- The ReAptik project.
-- The GTK and Vala development communities.
-- The Debian, Ubuntu, and Linux Mint communities.
+The donation links support Tony George, not the AptCarry maintainer.
 
 Original project: [teejee2008/aptik](https://github.com/teejee2008/aptik)
 
 AptCarry is independently maintained by [Sumon Kayal](https://github.com/Sumon-Kayal).
 
+### Third-party licenses and notices
+
+Detailed upstream credits, non-GPL licenses, copyright statements and NOTICE references are preserved in [Acknowledgements](docs/ACKNOWLEDGEMENTS.md#third-party-licenses-and-notices). Reference projects are distinguished from bundled code.
+
 ## License
 
-AptCarry's combined application is distributed under the GNU General Public License, version 3 or later (GPL-3.0-or-later). The inherited source files retain their original GPL-2.0-or-later notices; those permissions and original copyright notices are unchanged. The repository migration helper is GPL-3.0-or-later.
+The combined application is distributed under GPL-3.0-or-later, preserving the original GPL-2.0-or-later permissions and other applicable component-specific terms.
 
-- [LICENSE](LICENSE) — primary GPL version 3 license text.
-- [Supplementary licensing information](licenses/README.md) — inherited license material and scope.
+- [LICENSE](LICENSE) — primary GPL version 3 text.
+- [Supplemental licensing information](licenses/README.md) — inherited licenses and scope.
 - [AUTHORS](AUTHORS) — upstream attribution.
-- [Debian copyright](debian/copyright) — package copyright and license information.
+- [Debian copyright](debian/copyright) — package licensing metadata.
 
-Individual inherited assets may have additional terms. Their original notices and metadata are retained; this cleanup does not relicense third-party material.
+The original main-branch application icon is restored unchanged; its individual licensing provenance remains under review. See the [License Audit](LICENSE-AUDIT.md).
 
 ---
 

@@ -1,3 +1,10 @@
+/*
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ * Inherited from aptik; see upstream debian/copyright (GPL-2+).
+ * Upstream copyright: Tony George and contributors, as recorded there.
+ * Source: https://github.com/teejee2008/aptik/blob/master/src/Messages.vala
+ * Existing upstream permissions are preserved. See LICENSE-AUDIT.md.
+ */
 
 public class Messages : GLib.Object {
 	public const string APT_GET_ERROR = _("Package installation has failed or was aborted by user");

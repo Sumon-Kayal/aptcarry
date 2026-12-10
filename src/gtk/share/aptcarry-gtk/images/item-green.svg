@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Original AptCarry artwork, 2026. Newly drawn geometric shapes; no inherited icon paths. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <title>item-green</title>
+  <circle cx="12" cy="12" r="8" fill="#27865d"/>
+</svg>
