@@ -44,6 +44,8 @@ public class MainWindow : Window {
 	private Gtk.Box history_page;
 	private Gtk.Box progress_page;
 	private Gtk.Label storage_label;
+	private Gtk.Label recent_operation;
+	private Gtk.Label source_label;
 	private Gtk.ProgressBar storage_usage;
 	private Gtk.Label operation_label;
 	private Gtk.Label status_label;
@@ -123,6 +125,10 @@ public class MainWindow : Window {
 			}
 		}
 		delete_event.connect(()=>{
+			if (operation_active){
+				gtk_messagebox(_("Operation running"), _("Wait for the current command to finish before closing AptCarry. Use the terminal to respond to prompts."), this, false);
+				return true;
+			}
 			int w, h; get_size(out w, out h);
 			App.save_param(ConfigParam.WINDOW_WIDTH, w.to_string());
 			App.save_param(ConfigParam.WINDOW_HEIGHT, h.to_string());
@@ -142,6 +148,9 @@ public class MainWindow : Window {
 			if ((event.state & Gdk.ModifierType.CONTROL_MASK) == 0){ return false; }
 			if (event.keyval == Gdk.Key.f && !operation_active){ nav_search.grab_focus(); return true; }
 			if (event.keyval == Gdk.Key.l){ show_page("logs"); return true; }
+			if (event.keyval == Gdk.Key.o && !operation_active){ show_page("overview"); return true; }
+			if (event.keyval == Gdk.Key.b && !operation_active){ show_page("backup"); return true; }
+			if (event.keyval == Gdk.Key.r && !operation_active){ show_page("restore"); return true; }
 			return false;
 		});
 
@@ -279,6 +288,8 @@ public class MainWindow : Window {
 		sidebar.set_size_request(185,-1);
 		nav_search = new Gtk.SearchEntry();
 		nav_search.placeholder_text = _("Find a category");
+		nav_search.set_tooltip_text(_("Search navigation (Ctrl+F)"));
+		nav_search.get_accessible().set_name(_("Search navigation"));
 		nav_search.margin = 6;
 		sidebar.pack_start(nav_search, false, false, 0);
 		navigation = new Gtk.ListBox();
@@ -468,11 +479,13 @@ public class MainWindow : Window {
 		backend.xalign = 0;
 		overview_page.pack_start(backend, false, false, 0);
 		var actions = new Gtk.Box(Orientation.HORIZONTAL, 12);
-		var backup = new Gtk.Button.with_label(_("Create backup"));
+		var backup = new Gtk.Button.with_mnemonic(_("Create _backup"));
+		backup.set_tooltip_text(_("Start guided backup (Ctrl+B)"));
 		backup.get_style_context().add_class("suggested-action");
 		backup.clicked.connect(()=>{ start_workflow(false); });
 		actions.pack_start(backup, true, true, 0);
-		var restore = new Gtk.Button.with_label(_("Restore backup"));
+		var restore = new Gtk.Button.with_mnemonic(_("_Restore backup"));
+		restore.set_tooltip_text(_("Start guided restore (Ctrl+R)"));
 		restore.clicked.connect(()=>{ start_workflow(true); });
 		actions.pack_start(restore, true, true, 0);
 		overview_page.pack_start(actions, false, false, 0);
@@ -490,6 +503,14 @@ public class MainWindow : Window {
 		storage_content.pack_start(storage_usage, false, false, 0);
 		storage.add(storage_content);
 		overview_page.pack_start(storage, false, false, 0);
+		source_label = new Gtk.Label("");
+		source_label.wrap = true;
+		source_label.xalign = 0;
+		overview_page.pack_start(source_label, false, false, 0);
+		recent_operation = new Gtk.Label("");
+		recent_operation.wrap = true;
+		recent_operation.xalign = 0;
+		overview_page.pack_start(recent_operation, false, false, 0);
 		var location = new Gtk.Button.with_label(_("Choose location and preferences"));
 		location.clicked.connect(()=>{ show_page("general"); });
 		overview_page.pack_start(location, false, false, 0);
@@ -522,6 +543,7 @@ public class MainWindow : Window {
 		operation_label.xalign = 0; operation_label.wrap = true;
 		progress_page.pack_start(operation_label, false, false, 0);
 		progress_bar = new Gtk.ProgressBar();
+		progress_bar.get_accessible().set_name(_("Current operation progress"));
 		progress_page.pack_start(progress_bar, false, false, 0);
 		var progress_note = new Gtk.Label(_("Progress is indeterminate until the command returns. Use the terminal for live output, prompts and authorization."));
 		progress_note.xalign = 0; progress_note.wrap = true;
@@ -545,9 +567,48 @@ public class MainWindow : Window {
 		} catch (Error e){ return App.basepath + "\n" + _("Storage information unavailable"); }
 	}
 
+	// Read existing repository metadata only. This describes the repository
+	// backup, not every category in a reused backup directory.
+	public string backup_source_summary(){
+		string unknown = _("Backup source OS: unknown (no verified source metadata)");
+		if (App.basepath.strip().length == 0){ return unknown; }
+		string path = path_combine(App.basepath, "repos/scoped-repositories.json");
+		try{
+			var file = File.new_for_path(path);
+			var info = file.query_info("standard::type,standard::size", FileQueryInfoFlags.NOFOLLOW_SYMLINKS);
+			if (info.get_file_type() != FileType.REGULAR || info.get_size() > 2097152){ return unknown; }
+			string contents;
+			FileUtils.get_contents(path, out contents);
+			if (contents.length > 2097152){ return unknown; }
+			var parser = new Json.Parser();
+			parser.load_from_data(contents);
+			var root = parser.get_root();
+			if (root == null || root.get_node_type() != Json.NodeType.OBJECT){ return unknown; }
+			var release = root.get_object().get_member("release");
+			if (release == null || release.get_node_type() != Json.NodeType.OBJECT){ return unknown; }
+			var obj = release.get_object();
+			string id = source_field(obj, "ID");
+			string codename = source_field(obj, "VERSION_CODENAME");
+			if (id.length == 0){ return unknown; }
+			return _("Repository backup records source OS") + ": " + id + (codename.length > 0 ? " (" + codename + ")" : "") + "\n" + _("Unverified metadata; other categories may originate elsewhere.");
+		} catch (Error e){ return unknown; }
+	}
+
+	private string source_field(Json.Object obj, string name){
+		var node = obj.get_member(name);
+		if (node == null || node.get_node_type() != Json.NodeType.VALUE || node.get_value_type() != typeof(string)){ return ""; }
+		string? value = node.get_string();
+		if (value == null || value.length > 100){ return ""; }
+		// Release IDs/codenames are simple identifiers, not arbitrary display text.
+		return value.replace("\n", "").replace("\r", "").strip();
+	}
+
 	public void refresh_workspace(){
 		if (storage_label == null || history_view == null || generations_view == null){ return; }
 		storage_label.set_text(storage_summary());
+		source_label.set_text(backup_source_summary());
+		string first = history_text.split("\n", 2)[0].strip();
+		recent_operation.set_text(first.length > 0 ? _("Last recorded operation") + ": " + first : _("No recent GUI operation recorded."));
 		storage_usage.hide();
 		if (App.basepath.length > 0 && dir_exists(App.basepath)){
 			try{
@@ -587,7 +648,8 @@ public class MainWindow : Window {
 	private void start_operation_display(){
 		operation_active = true;
 		operation_title = (App.mode == Mode.RESTORE ? _("Restore") : _("Backup")) + " — " + page_title(current_child);
-		operation_label.set_text(operation_title + "\n" + _("Running; waiting for command completion"));
+		string detail = current_child == "all" ? "\n" + box_all.selected_category_summary(App.mode == Mode.RESTORE) : "";
+		operation_label.set_text(operation_title + detail + "\n" + _("Running; waiting for command completion"));
 		status_label.set_text(_("Operation running"));
 		progress_bar.set_fraction(0);
 		Timeout.add(150, ()=>{
@@ -601,7 +663,7 @@ public class MainWindow : Window {
 		operation_active = false;
 		string outcome = status == 0 ? _("Command completed successfully") : (status < 0 ? _("Completion status unknown") : _("Command returned failure") + " (" + status.to_string() + ")");
 		progress_bar.set_fraction(status == 0 ? 1 : 0);
-		operation_label.set_text(operation_title + "\n" + outcome);
+		operation_label.set_text(operation_title + "\n" + outcome + "\n" + _("See detailed logs for individual category outcomes."));
 		status_label.set_text(outcome);
 		string row = new DateTime.now_local().format("%Y-%m-%d %H:%M") + " — " + operation_title + " — " + outcome;
 		var entries = history_text.split("\n");
@@ -648,6 +710,7 @@ public class MainWindow : Window {
 		log_filter.active_id = "all";
 		log_search = new Gtk.SearchEntry();
 		log_search.placeholder_text = _("Search logs");
+		log_search.get_accessible().set_name(_("Search session logs"));
 		filters.pack_start(log_filter, false, false, 0);
 		filters.pack_start(log_search, true, true, 0);
 		logs_page.pack_start(filters, false, false, 0);

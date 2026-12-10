@@ -42,6 +42,9 @@ public class SettingsBox : Gtk.Box {
 
 	private MainWindow window;
 	private Gtk.Entry selected_users;
+	private Gtk.Entry custom_path;
+	private Gtk.Box custom_path_controls;
+	private Gtk.CheckButton chk_files;
 	private Gtk.CheckButton compress_xz;
 	private Gtk.ComboBoxText profiles;
 	
@@ -117,13 +120,69 @@ public class SettingsBox : Gtk.Box {
 		if (App.distro.has_package_backend()){ add_options_packages(vbox3); }
 
 		add_options_home(vbox3);
+		var users_label = new Gtk.Label(_("Selected users"));
+		users_label.xalign = 0;
+		vbox3.pack_start(users_label, false, false, 0);
 		selected_users = new Gtk.Entry();
+		users_label.mnemonic_widget = selected_users;
+		selected_users.get_accessible().set_name(_("Selected users"));
 		selected_users.placeholder_text = _("All users (or comma-separated names)");
 		selected_users.set_tooltip_text(_("Limit home and user migration to the specified login names"));
 		vbox3.pack_start(selected_users, false, false, 0);
 		compress_xz = new Gtk.CheckButton.with_label(_("Use XZ compression for backup"));
 		compress_xz.sensitive = cmd_exists("xz");
 		vbox3.pack_start(compress_xz, false, false, 0);
+
+		custom_path_controls = new Gtk.Box(Orientation.VERTICAL, 6);
+		custom_path_controls.no_show_all = true;
+		var custom_label = new Gtk.Label(_("Optional custom backup path"));
+		custom_label.xalign = 0;
+		custom_path_controls.pack_start(custom_label, false, false, 0);
+		custom_path = new Gtk.Entry();
+		custom_path.placeholder_text = _("One absolute file or folder path");
+		custom_path.get_accessible().set_name(_("Custom backup path"));
+		custom_path_controls.pack_start(custom_path, false, false, 0);
+		var browse = new Gtk.Box(Orientation.HORIZONTAL, 6);
+		var file_button = new Gtk.Button.with_label(_("File"));
+		file_button.clicked.connect(()=>{ choose_custom_path(false); });
+		browse.pack_start(file_button, false, false, 0);
+		var folder_button = new Gtk.Button.with_label(_("Folder"));
+		folder_button.clicked.connect(()=>{ choose_custom_path(true); });
+		browse.pack_start(folder_button, false, false, 0);
+		var clear = new Gtk.Button.with_label(_("Clear"));
+		clear.clicked.connect(()=>{ custom_path.text = ""; });
+		browse.pack_start(clear, false, false, 0);
+		custom_path_controls.pack_start(browse, false, false, 0);
+		vbox3.pack_start(custom_path_controls, false, false, 0);
+		custom_path.changed.connect(()=>{
+			if (App.mode != Mode.BACKUP){ return; }
+			chk_files.sensitive = App.category_available("files") && custom_path.text.strip().length > 0;
+			chk_files.active = chk_files.sensitive;
+			App.include_files = chk_files.active;
+			profiles.active_id = "custom";
+		});
+		window.guimode_changed.connect(sync_custom_controls);
+		sync_custom_controls();
+	}
+
+	private void choose_custom_path(bool folder){
+		var chooser = new Gtk.FileChooserNative(_("Choose custom backup path"), window,
+			folder ? Gtk.FileChooserAction.SELECT_FOLDER : Gtk.FileChooserAction.OPEN, _("Select"), _("Cancel"));
+		if (chooser.run() == Gtk.ResponseType.ACCEPT){
+			string? filename = chooser.get_filename();
+			if (filename != null){ custom_path.text = filename; }
+		}
+		chooser.destroy();
+	}
+
+	private void sync_custom_controls(){
+		if (custom_path_controls == null){ return; }
+		if (App.mode == Mode.BACKUP && App.category_available("files")){
+			custom_path_controls.no_show_all = false;
+			custom_path_controls.show_all();
+			custom_path_controls.no_show_all = true;
+		} else { custom_path_controls.hide(); }
+		compress_xz.sensitive = App.mode == Mode.BACKUP && cmd_exists("xz");
 	}
 
 	private void add_options_for_items(Gtk.Box vbox){
@@ -289,7 +348,7 @@ public class SettingsBox : Gtk.Box {
 
 		// ----------------------------
 
-		var chk_files = create_checkbutton(vbox, fmt.printf(_("Files"), Messages.TASK_FILES));
+		chk_files = create_checkbutton(vbox, fmt.printf(_("Files"), Messages.TASK_FILES));
 
 		chk_files.active = App.include_files && App.category_available("files");
 		chk_files.sensitive = App.category_available("files");
@@ -369,13 +428,14 @@ public class SettingsBox : Gtk.Box {
 			chk_cache.sensitive = !App.redist && App.category_available("cache");
 			chk_users.sensitive = !App.redist && App.category_available("users");
 			chk_groups.sensitive = !App.redist && App.category_available("groups");
-			chk_files.sensitive = App.mode == Mode.RESTORE && App.category_available("files");
+			chk_files.sensitive = App.category_available("files") && (App.mode == Mode.RESTORE || (custom_path != null && custom_path.text.strip().length > 0));
 			chk_scripts.sensitive = App.mode == Mode.RESTORE;
 			// Keep selections when switching modes; never enable scripts automatically.
 			chk_cache.active = chk_cache.sensitive && App.include_cache;
 			chk_users.active = chk_users.sensitive && App.include_users;
 			chk_groups.active = chk_groups.sensitive && App.include_groups;
 			chk_files.active = chk_files.sensitive && App.include_files;
+			App.include_files = chk_files.active;
 			chk_scripts.active = chk_scripts.sensitive && App.include_scripts;
 		});
 	}
@@ -391,10 +451,12 @@ public class SettingsBox : Gtk.Box {
 		bool software = !App.include_home && !App.include_scripts &&
 			App.include_packages == App.category_available("packages") &&
 			App.include_repos == App.category_available("repos");
+		profiles.active_id = "desktop";
+		bool desktop = !App.include_packages && !App.include_scripts && App.include_home == App.category_available("home") && App.include_fonts == App.category_available("fonts");
 		profiles.active_id = "complete";
 		bool complete = !App.include_scripts && (!App.include_cache || App.category_available("cache"));
 		profiles.active_id = "custom";
-		return personal && software && complete;
+		return personal && software && desktop && complete;
 	}
 
 	private void add_options_packages(Gtk.Box vbox){
@@ -592,7 +654,7 @@ public class SettingsBox : Gtk.Box {
 		
 		bool none_selected = !App.include_repos && !App.include_cache && !App.include_packages
 			&& !App.include_users && !App.include_groups && !App.include_home && !App.include_dconf && !App.include_cron
-			&& !App.include_mounts && !App.include_icons && !App.include_themes && !App.include_fonts;
+			&& !App.include_mounts && !App.include_icons && !App.include_themes && !App.include_fonts && !(App.include_files && custom_path.text.strip().length > 0);
 
 		if (none_selected) {
 			string title = _("No Items Selected");
@@ -626,7 +688,7 @@ public class SettingsBox : Gtk.Box {
 		});
 	}
 
-	private bool review_selection(bool restoring){
+	private Gee.ArrayList<string> selected_categories(bool restoring){
 		var selected = new Gee.ArrayList<string>();
 		if (App.include_repos){ selected.add(_("Repositories")); }
 		if (App.include_cache && !App.redist){ selected.add(_("Package cache")); }
@@ -640,9 +702,27 @@ public class SettingsBox : Gtk.Box {
 		if (App.include_icons){ selected.add(_("Icons")); }
 		if (App.include_themes){ selected.add(_("Themes")); }
 		if (App.include_fonts){ selected.add(_("Fonts")); }
-		if (App.include_files && restoring){ selected.add(_("Custom files")); }
+		if (App.include_files && (restoring || custom_path.text.strip().length > 0)){ selected.add(_("Custom files")); }
 		if (App.include_scripts && restoring){ selected.add(_("Scripts")); }
+		return selected;
+	}
+
+	public string selected_category_summary(bool restoring){
+		return _("Selected categories") + ": " + string.joinv(", ", selected_categories(restoring).to_array());
+	}
+
+	private bool review_selection(bool restoring){
+		var selected = selected_categories(restoring);
 		if (selected.size == 0){ return false; }
+		if (!restoring && App.include_files && custom_path.text.strip().length > 0){
+			string source = custom_path.text.strip();
+			var file = File.new_for_path(source);
+			var destination = File.new_for_path(App.redist ? path_combine(App.basepath, "installer") : App.basepath);
+			if (!Path.is_absolute(source) || !file.query_exists() || file.equal(destination) || destination.has_prefix(file) || file.has_prefix(destination)){
+				gtk_messagebox(_("Invalid custom path"), _("Choose an existing absolute path outside the backup location; it must not contain the destination."), window, true);
+				return false;
+			}
+		}
 		if (!restoring){
 			try{
 				var info = File.new_for_path(App.basepath).query_filesystem_info("filesystem::readonly,filesystem::size,filesystem::free", null);
@@ -659,9 +739,10 @@ public class SettingsBox : Gtk.Box {
 		if (selected_users.text.strip().length > 0){ detail += _("Selected users") + ": " + selected_users.text.strip() + "\n"; }
 		else { detail += _("Users: all applicable accounts") + "\n"; }
 		if (restoring){
-			detail += "\n" + _("Source OS is not verified from the backup. Check package family, account IDs, desktop versions and mount entries. Restore can overwrite existing files. Keep an independent backup.");
+			detail += "\n" + window.backup_source_summary() + "\n" + _("Check package family, account IDs, desktop versions and mount entries. Restore can overwrite existing files. Keep an independent backup.");
 		} else {
-			detail += "\n" + _("Required backup size is not estimated. Ensure sufficient space for new archives and retained generations. Use the Files page to add custom paths.");
+			if (App.include_files && custom_path.text.strip().length > 0){ detail += _("Custom path") + ": " + custom_path.text.strip() + "\n"; }
+			detail += "\n" + _("Required backup size is not estimated. Ensure sufficient space for new archives and retained generations.");
 		}
 		return gtk_messagebox_yes_no(summary, detail, window, true) == Gtk.ResponseType.YES;
 	}
@@ -695,7 +776,8 @@ public class SettingsBox : Gtk.Box {
 		if (!App.include_icons){ cmd += " --skip-icons"; }
 
 		if (!App.include_themes){ cmd += " --skip-themes"; }
-		if (!App.include_files || !App.category_available("files")){ cmd += " --skip-files"; }
+		if (!App.include_files || !App.category_available("files") || (App.mode == Mode.BACKUP && custom_path.text.strip().length == 0)){ cmd += " --skip-files"; }
+		else if (App.mode == Mode.BACKUP){ cmd += " --add " + Shell.quote(custom_path.text.strip()); }
 
 		if (App.include_packages){
 			
