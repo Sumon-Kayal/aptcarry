@@ -21,7 +21,7 @@ Partial backup functionality has been observed on Linux Mint. Complete backup an
 
 ### Inherited compatibility
 
-The Pacman and DNF/YUM backends are retained for compatibility with the original codebase. Arch Linux and Fedora are outside the current native Debian-package build and validation matrix; no packages or tested-support claims are provided for them. The external `aptcarry-gen` integration and redistribution mode are also retained. The optional installer-generation interface depends on a separately available `aptcarry-gen` executable, which is not bundled in the current package.
+The Pacman and DNF/YUM backends are retained for compatibility with the original codebase. Arch Linux and Fedora have passed experimental source-build/X11 GUI smoke tests, but remain outside the native Debian-package matrix and validated migration targets; no native packages are provided for them. The external `aptcarry-gen` integration and redistribution mode are also retained. The optional installer-generation interface depends on a separately available `aptcarry-gen` executable, which is not bundled in the current package.
 
 For experimental non-Debian compilation and manual installation, see [Non-Debian Linux](NON-DEBIAN.md). No native RPM or Arch package is supplied, and source installation is not tracked by the host package manager.
 
