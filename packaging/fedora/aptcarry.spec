@@ -11,7 +11,7 @@ URL: https://github.com/Sumon-Kayal/aptcarry
 Source0: aptcarry-source.tar.gz
 ExclusiveArch: x86_64
 BuildRequires: gcc, make, pkgconf-pkg-config, vala, glib2-devel, libgee-devel, json-glib-devel, gtk3-devel, vte291-devel, python3
-Requires: python3, bash, coreutils, findutils, grep, gawk, util-linux, tar, gzip, xz, pv, rsync, polkit, librsvg2, fontconfig, dconf, cronie, shadow-utils, wget, gnupg2, 7zip
+Requires: python3, bash, coreutils, findutils, grep, gawk, util-linux, tar, gzip, xz, pv, rsync, polkit, librsvg2, fontconfig, dconf, cronie, shadow-utils, wget, gnupg2, 7zip, which
 
 %description
 System migration utility with GTK and command-line interfaces.
