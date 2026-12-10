@@ -109,7 +109,7 @@ The **Regression gate** job fails if any requested build, test or installation f
 2. Select **Build and test**.
 3. Click **Run workflow**.
 4. Select the desired source branch.
-5. Select a distribution or pair (or `all`) and choose `packages`, `debug`, or `both` as the artifact type.
+5. Select a distribution, combination (or `all`) and choose `packages`, `debug`, or `both` as the artifact type.
 6. Run the workflow.
 
 Available build targets:
@@ -121,6 +121,7 @@ Available build targets:
 - Ubuntu 24.04 + Ubuntu 26.04
 - Ubuntu 24.04 + Debian 13
 - Ubuntu 26.04 + Debian 13
+- Ubuntu 24.04 + Ubuntu 26.04 + Debian 13 (`ubuntu-24.04,ubuntu-26.04,debian-13`; equivalent to `all` for packages)
 
 All GitHub-hosted jobs use `ubuntu-latest` (rolling Ubuntu LTS). Distribution-specific package and debug builds run in native containers, so runner image updates cannot silently change the package target. Each package is built independently using its matching native environment.
 
