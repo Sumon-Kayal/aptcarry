@@ -1,3 +1,14 @@
+aptcarry (1.0.0~dev3) unstable; urgency=medium
+
+  * Attribute donations to Tony George and add a GTK session Logs page.
+  * Correct theme and icon file-type enumeration and backup status reporting.
+  * Handle missing installer history and check home archive pipeline and compression status.
+  * Adopt a fixed Debian-native release cycle and stable publication gates.
+  * Publish development, alpha, beta and RC tags as GitHub prereleases.
+  * Partial backup functionality observed; complete migration and backup retention are not yet validated.
+
+ -- Sumon Kayal <57747396+Sumon-Kayal@users.noreply.github.com>  Thu, 10 Dec 2026 08:30:00 +0000
+
 aptcarry (1.0.0~dev2) unstable; urgency=medium
 
   * Rebrand ReAptik as AptCarry and synchronize CLI/GTK application versions.
@@ -7,9 +18,6 @@ aptcarry (1.0.0~dev2) unstable; urgency=medium
   * Resolve automated review findings and expand repository tests to 20.
   * Consolidate CI workflows and upgrade external actions to Node.js 24.
   * Consolidate licensing metadata and synchronize the graphical license display.
-  * Attribute donations to Tony George and add a GTK session Logs page.
-  * Correct theme and icon file-type enumeration and backup status reporting.
-  * Handle missing installer history and check home archive pipeline and compression status.
 
  -- Sumon Kayal <57747396+Sumon-Kayal@users.noreply.github.com>  Wed, 09 Dec 2026 08:15:00 +0000
 
