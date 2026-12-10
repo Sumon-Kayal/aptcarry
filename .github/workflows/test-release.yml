@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# No shared Actions cache access in build or signing jobs.
+cache-mode: none
 jobs:
   assets:
     uses: ./.github/workflows/release-assets.yml
