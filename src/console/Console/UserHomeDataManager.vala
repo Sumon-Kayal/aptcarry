@@ -113,7 +113,7 @@ public class UserHomeDataManager : BackupManager {
 
 		init_backup_path();
 
-		if (redist){ dir_delete(backup_path); } // delete existing backups
+		// Keep existing archives until a replacement has been written successfully.
 
 		bool status = true;
 
@@ -152,6 +152,7 @@ public class UserHomeDataManager : BackupManager {
 			
 			if (!dir_exists(user.home_path)){
 				log_error("%s: %s".printf(Messages.DIR_MISSING, user.home_path));
+				status = false;
 				log_msg(string.nfill(70,'-'));
 				continue;
 			}
@@ -169,9 +170,9 @@ public class UserHomeDataManager : BackupManager {
 			else{
 				backup_path_user = path_combine(files_path, user.name);
 
-				dir_delete(backup_path_user); // remove existing backups if any
-				dir_create(backup_path_user);
-				chmod(backup_path_user, "a+rwx");
+				if (!dir_exists(backup_path_user)){
+					dir_create(backup_path_user);
+				}
 
 				if (user.has_encrypted_home){
 					src_path_user = user.get_home_ecryptfs_path();
@@ -209,13 +210,6 @@ public class UserHomeDataManager : BackupManager {
 
 			string tar_file_xz = path_combine(backup_path_user, basename +".xz");
 
-			if (file_exists(tar_file_gz)){
-				file_delete(tar_file_gz);
-			}
-
-			if (file_exists(tar_file_xz)){
-				file_delete(tar_file_xz);
-			}
 
 			string compressor = use_xz ? "xz" : "gzip";
 
@@ -225,7 +219,7 @@ public class UserHomeDataManager : BackupManager {
 			
 			var cmd = "";
 
-			cmd += "cd '%s' ; ".printf(escape_single_quote(src_path_user));
+			cmd += "umask 077; cd '%s' || exit 1; ".printf(escape_single_quote(src_path_user));
 
 			cmd += "tar cf -";
 
@@ -255,7 +249,7 @@ public class UserHomeDataManager : BackupManager {
 
 			cmd += " | %s > '%s'".printf(compressor, escape_single_quote(temp_file));
 
-			cmd += " ; cd - ; "; // 'cd -' will restore last directory
+			// Preserve the pipeline status: do not append a command that masks failure.
 
 			// execute ---------------------------------
 
@@ -263,20 +257,28 @@ public class UserHomeDataManager : BackupManager {
 			
 			if (dry_run){
 				log_msg("$ %s".printf(cmd));
+				continue;
 			}
-			else{
-				log_debug("$ %s".printf(cmd));
-				retval = Posix.system(cmd);
+
+			log_debug("$ %s".printf(cmd));
+			retval = Posix.system("/bin/bash -o pipefail -c %s".printf(Shell.quote(cmd)));
+
+			if (retval == 0){
+				retval = Posix.system("%s -t -- %s".printf(compressor, Shell.quote(temp_file)));
 			}
-			
+
+			if (retval == 0 && !file_move(temp_file, tar_file, false)){
+				retval = 1;
+			}
+
 			if (retval != 0){
 				status = false;
 				file_delete(temp_file);
-				log_msg("Deleted: %s".printf(temp_file.replace(basepath, "$basepath")));
+				log_error(_("Home backup failed. Close applications that are modifying files and retry. Any previous archive has been retained."));
 			}
 			else{
-				file_move(temp_file, tar_file, false);
-				chmod(tar_file, "a+rw");
+				if (tar_file_gz != tar_file && file_exists(tar_file_gz)){ file_delete(tar_file_gz); }
+				if (tar_file_xz != tar_file && file_exists(tar_file_xz)){ file_delete(tar_file_xz); }
 				log_msg("Created: %s".printf(tar_file.replace(basepath, "$basepath")));
 			}
 
