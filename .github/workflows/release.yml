@@ -75,7 +75,7 @@ jobs:
           case "$RELEASE_MODE" in
             publish)
               if [[ "$DISTRIBUTION" != all || "$REF_TYPE" != tag || "$REF_NAME" != v* ]]; then
-                echo "::error::Publishing requires all native distributions and an existing version tag."
+                echo "::error::Publishing requires all five package targets, the installer, and an existing version tag."
                 exit 1
               fi
               echo 'publish=true' >> "$GITHUB_OUTPUT"
@@ -204,7 +204,11 @@ jobs:
           for target in arch fedora; do
             dir="packages/aptcarry-$target-x86_64"
             (cd "$dir" && sha256sum -c SHA256SUMS)
-            find "$dir" -maxdepth 1 -type f \\( -name '*.pkg.tar.zst' -o -name '*.rpm' \\) -exec cp -- {} release-artifacts/ \\;
+            if [[ "$target" == arch ]]; then
+              cp -- "$dir"/*.pkg.tar.zst release-artifacts/
+            else
+              cp -- "$dir"/*.rpm release-artifacts/
+            fi
           done
           (cd packages/aptcarry-universal-appimage && sha256sum -c SHA256SUMS)
           cp -- packages/aptcarry-universal-appimage/*.AppImage release-artifacts/
