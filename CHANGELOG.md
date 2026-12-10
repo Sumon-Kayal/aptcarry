@@ -23,6 +23,8 @@
 
 - Synchronize system requirements, installation and source-build instructions, CLI help and manual with host-dependent package backends. Clarify that APT is not required for non-package migration and that Fedora/RPM repository/cache operations are unavailable.
 
+- Add identical full test-release and public release bundles: Ubuntu 24.04/26.04 and Debian 13 DEBs, Fedora 45 and Arch rolling compilation source archives, universal AMD64 installer, and complete source tar.gz. Keep internal experimental package builds for installer payloads; preserve release tag and approval checks. Add two installer target-selection tests (43 methods).
+
 ## 1.0.0-dev3 — development (2026-12-10)
 
 - Remove nine obsolete packaging, metadata and helper files; retain the native Debian builder, APT-managed uninstallation and the GTK JSON helper.
