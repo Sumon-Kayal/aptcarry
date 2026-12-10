@@ -112,32 +112,7 @@ public class TermBox : Gtk.Box {
 		
 		set_color_background("#2E3436");
 
-		// donation link
 
-		var hbox = new Gtk.Box(Orientation.HORIZONTAL, 6);
-		this.add(hbox);
-
-		var bbox = new Gtk.ButtonBox(Orientation.HORIZONTAL);
-		bbox.set_layout(Gtk.ButtonBoxStyle.CENTER);
-		this.add(bbox);
-
-		string donation_text = _("Buy %s a coffee");
-		var lbtn = new Gtk.LinkButton.with_label("", donation_text.printf("Tony George"));
-		var donation_label = lbtn.get_child() as Gtk.Label;
-		if (donation_label != null){
-			donation_label.set_markup(Markup.escape_text(donation_text).printf("<b>Tony George</b>"));
-		}
-		lbtn.set_tooltip_text("PayPal");
-		bbox.add(lbtn);
-
-		lbtn.clicked.connect(() => { 
-			var win = new DonationWindow(window); 
-			win.show(); 
-		});
-		
-		//lbtn.clicked.connect(() => {
-		//	xdg_open("https://www.paypal.com/cgi-bin/webscr?business=teejeetech@gmail.com&cmd=_xclick&currency_code=USD&amount=5&item_name=Aptik%20Donation", "");
-		//});
 	}
 
 	// Read the existing VTE scrollback without sending commands to the shell.
