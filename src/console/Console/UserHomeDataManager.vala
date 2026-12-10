@@ -116,12 +116,17 @@ public class UserHomeDataManager : BackupManager {
 
 		bool status = false;
 		string generation = files_path;
+		string generation_id = Uuid.string_random();
 		if (!dry_run){
 			init_backup_path(true);
 			if (!redist){
-				generation = path_combine(backup_path, ".home-generation-" + Uuid.string_random());
+				generation = path_combine(backup_path, ".home-generation-" + generation_id);
 				if (Posix.mkdir(generation, 0700) != 0){
 					log_error(_("Could not create private home backup staging directory"));
+					return false;
+				}
+				if (!file_write(path_combine(generation, ".generation-id"), generation_id)){
+					dir_delete(generation);
 					return false;
 				}
 			}
@@ -137,8 +142,15 @@ public class UserHomeDataManager : BackupManager {
 				}
 			}
 			if (!status){
-				// Failed staging must not touch the currently published generation.
-				dir_delete(generation);
+				// A killed publication helper may have exchanged directories already.
+				// Delete only our unpublished staging generation, never the old one.
+				string marker = path_combine(generation, ".generation-id");
+				if (file_exists(marker) && file_read(marker) == generation_id){
+					dir_delete(generation);
+				}
+				else {
+					log_error(_("Home publication outcome uncertain; retaining both generations for inspection"));
+				}
 			}
 		}
 		
