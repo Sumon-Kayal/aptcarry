@@ -22,7 +22,7 @@ jobs:
       family: all
       source_sha: ${{ inputs.source_sha }}
   source:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -39,7 +39,7 @@ jobs:
           if-no-files-found: error
   appimage:
     needs: [source, build, experimental-gui]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -93,7 +93,7 @@ jobs:
           if-no-files-found: error
   release-bundle:
     needs: [build, source, experimental-gui, appimage]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
