@@ -1263,7 +1263,7 @@ public class MainWindow : Window {
 
 		dialog.documenters = null;
 		dialog.artists = null;
-		dialog.donations = null;
+
 
 		dialog.program_name = AppName;
 		dialog.comments = _("Settings & Data Migration Utility for Linux");
