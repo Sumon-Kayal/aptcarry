@@ -100,11 +100,28 @@ The native build workflow collects separate `license-evidence-noble`, `license-e
 
 The new `tests/test_artwork.py` checks the expected icon set, individual license markers and SVG structure. Native package compilation and visual checks in GTK remain to be verified. The runtime SVG loader is declared separately in Debian package dependencies. LIC-05 is addressed for the current artwork and Python helpers, but the historical blanket notice still requires review for the remaining source files. Source and transitive dependency findings remain open.
 
+## Follow-up: source notices and native dependency evidence — 2026-12-10
+
+**LIC-03: seven missing Vala notices restored.** [Commit 92f6eec](https://github.com/Sumon-Kayal/aptcarry/commit/92f6eec330ef5db47fed97efffc8cb87705abea8) adds GPL-2.0-or-later SPDX declarations based on the original [Aptik](https://github.com/teejee2008/aptik) and [Aptik GTK](https://github.com/teejee2008/aptik-gtk) Debian copyright notices. No original code or copyright permission was replaced. The console Messages and both MountEntry copies match upstream blobs; the GTK Messages and CellRendererProgress2 also match Aptik GTK exactly. GtkHelper matched Aptik GTK before the SVG fallback edit; Startup is a modified Aptik source. The GUI's embedded FSF license text is separately preserved verbatim. The inherited source copyright entry is historical, not a claim of exclusive authorship.
+
+**LIC-08: installed dependency evidence reviewed for the three specific builds.** [Successful CI run 48514254445](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48514254445) built commit 7f82aa553c3cd37b714277cf4f8e4871e00d97c8. The installed dpkg version, architecture, source, Provides, Depends, Pre-Depends and Recommends records were used to traverse installed candidates from AptCarry and its build roots, accounting for alternatives, virtual packages and version predicates. All matching installed alternatives are retained conservatively; uninstalled alternatives are not certified by this audit. Counts overlap across columns.
+
+| Native environment | Required runtime | Runtime incl. installed recommended candidates | Build-required | Union | Missing copyright documents | Free-form notices requiring detailed interpretation |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Noble | 229 | 319 | 475 | 595 | 0 | 153 |
+| Resolute | 228 | 332 | 477 | 605 | 0 | 133 |
+| Trixie | 223 | 277 | 457 | 532 | 0 | 130 |
+
+Evidence artifacts: [Noble](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48514254445/artifacts/16386498643), [Resolute](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48514254445/artifacts/16387288876), [Trixie](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48514254445/artifacts/16386878081). These may expire. Copyright blobs were indexed by SHA-256; the union includes build-only tools and separately installed libraries, not only deployed components. Free-form copyright texts exist, but their terms cannot be reduced safely to a single SPDX label. Package checksums and extracted file inventories were verified on all three package artifacts: two AptCarry ELF executables and 29 GPL-marked SVGs in each, no bundled third-party shared libraries. Package alternatives and future distro upgrades require fresh evidence. This completes evidence collection and dependency enumeration for these exact native builds, not a legal certification of every free-form notice or every possible target environment. A final interpretation/redistribution review remains necessary.
+
+**Feature validation:** see [REGRESSION-REVIEW.md](REGRESSION-REVIEW.md). The artwork-enabled build and existing 22 tests passed on all three targets; additional archive-helper checks were executed on the extracted Trixie package. No full migration success is claimed.
+
 ## Stable-release checklist
 
 - [x] Replace or remove every historical image from the current tracked tree; preserve prior attribution in this audit and original editable SVG source with explicit licensing.
-- [ ] Confirm remaining unmarked Vala source provenance and add accurate notices without removing existing headers.
-- [ ] Verify source and binary package manifests, runtime dependency versions, alternatives, linkage, and exact copyright texts in all native environments. Distinguish build-only dependencies from deployed dependencies and document the precise scope of the resolved graph.
+- [x] Trace and restore seven missing Vala source notices using original Aptik/Aptik GTK copyright evidence.
+- [x] Collect and review native installed dependency candidates and copyright evidence; inspect package checksums, file manifests and linkage for the three audited builds.
+- [ ] Complete interpretation of remaining free-form copyright notices and refresh evidence for the exact release build and any other supported alternatives before stable approval.
 - [ ] Review source-level provenance for any newly imported components, and any license compatibility or redistribution requirements, before direct reuse.
 - [ ] Recheck Debian copyright coverage and installed acknowledgments after remediation.
 - [ ] Record maintainer approval and evidence for the exact release commit.

@@ -14,6 +14,8 @@ contributors to AptCarry):
 - Debark: InferOps and contributors.
 - APT Offline: Ritesh Raj Sarraf and contributors.
 
+Aptik GTK upstream source: https://github.com/teejee2008/aptik-gtk
+
 Thanks also to ReAptik and the GTK, Vala, Debian, Ubuntu and Linux Mint communities.
 See README.md and UPSTREAM-REFERENCES.md for links and adaptation scope.
 Original copyright notices and component-specific license terms remain intact.

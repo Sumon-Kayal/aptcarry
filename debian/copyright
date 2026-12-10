@@ -33,6 +33,7 @@ License: GPL-2+
 Files: src/console/share/aptcarry-repositories.py
  src/console/share/aptcarry-archives.py
  scripts/collect-license-evidence.py
+ tests/test_repositories.py
 Copyright: 2026 AptCarry contributors
 License: GPL-3+
  This file is free software; you can redistribute it and/or modify it
