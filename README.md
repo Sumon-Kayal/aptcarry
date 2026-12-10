@@ -169,7 +169,7 @@ aptcarry/
 ├── .github/workflows/
 ├── debian/
 ├── docs/
-├── licenses/
+│   └── legal/
 ├── scripts/
 ├── src/
 │   ├── console/
@@ -178,7 +178,6 @@ aptcarry/
 ├── AUTHORS
 ├── CHANGELOG.md
 ├── LICENSE
-├── LICENSE-AUDIT.md
 ├── MANUAL.md
 ├── README.md
 ├── REGRESSION-REVIEW.md
@@ -212,7 +211,7 @@ See [Project Status](docs/STATUS.md), [Regression Review](REGRESSION-REVIEW.md) 
 | [Project Status](docs/STATUS.md) | Validation and outstanding work |
 | [Release Policy](RELEASES.md) | Release cycle and stable gates |
 | [Acknowledgements](docs/ACKNOWLEDGEMENTS.md) | Credits and third-party notices |
-| [License Audit](LICENSE-AUDIT.md) | Source, artwork and dependency evidence |
+| [License Audit](docs/legal/AUDIT.md) | Source, artwork and dependency evidence |
 | [Upstream References](UPSTREAM-REFERENCES.md) | Adaptation scope |
 | [Regression Review](REGRESSION-REVIEW.md) | Feature test results |
 
@@ -239,11 +238,11 @@ Detailed upstream credits, non-GPL licenses, copyright statements and NOTICE ref
 The combined application is distributed under GPL-3.0-or-later, preserving the original GPL-2.0-or-later permissions and other applicable component-specific terms.
 
 - [LICENSE](LICENSE) — primary GPL version 3 text.
-- [Supplemental licensing information](licenses/README.md) — inherited licenses and scope.
+- [Supplemental licensing information](docs/legal/README.md) — inherited licenses and scope.
 - [AUTHORS](AUTHORS) — upstream attribution.
 - [Debian copyright](debian/copyright) — package licensing metadata.
 
-The original main-branch application icon is restored unchanged; its individual licensing provenance remains under review. See the [License Audit](LICENSE-AUDIT.md).
+The original main-branch application icon is restored unchanged; its individual licensing provenance remains under review. See the [License Audit](docs/legal/AUDIT.md).
 
 ---
 
