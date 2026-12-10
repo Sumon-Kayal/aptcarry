@@ -216,7 +216,7 @@ jobs:
           mkdir -p debug-release
           install -m 0755 src/console/aptcarry debug-release/aptcarry
           install -m 0755 src/gtk/aptcarry-gtk debug-release/aptcarry-gtk
-          cp -a README.md MANUAL.md CHANGELOG.md LICENSE AUTHORS licenses docs RELEASES.md UPSTREAM-REFERENCES.md LICENSE-AUDIT.md REGRESSION-REVIEW.md debug-release/
+          cp -a README.md MANUAL.md CHANGELOG.md LICENSE AUTHORS docs RELEASES.md UPSTREAM-REFERENCES.md REGRESSION-REVIEW.md debug-release/
           mkdir -p debug-release/src/gtk/share/pixmaps debug-release/debian
           cp -a src/gtk/share/pixmaps/aptcarry-gtk.svg debug-release/src/gtk/share/pixmaps/
           cp -a debian/copyright debug-release/debian/
