@@ -368,8 +368,8 @@ public class FontManager : BackupManager {
 		
 		log_msg(string.nfill(70,'-'));
 
-		if (status != 0){ log_error(Messages.RESTORE_ERROR); return false; }
-		bool ok = update_permissions_for_restored_files(system_path);
+		bool ok = (status == 0);
+		if (!update_permissions_for_restored_files(system_path)){ ok = false; }
 		if (!update_font_cache()){ ok = false; }
 		if (ok){ log_msg(Messages.RESTORE_OK); }
 		else { log_error(Messages.RESTORE_ERROR); }
