@@ -17,6 +17,8 @@
 
 - Keep the root GPLv3 LICENSE as the sole repository-level license document; relocate the inherited LGPL text and provenance audit under `docs/legal/` without changing any license grants or notices.
 
+- Remove inherited donation button, payment dialog, PayPal/Patreon destinations, About donation section and donation artwork. Preserve original contributor credits and license notices. Add donation-free source regression coverage (41 test methods; 27 replacement UI SVGs plus the original application icon remain).
+
 ## 1.0.0-dev3 — development (2026-12-10)
 
 - Remove nine obsolete packaging, metadata and helper files; retain the native Debian builder, APT-managed uninstallation and the GTK JSON helper.
