@@ -2,6 +2,8 @@
 
 AptCarry is an independently maintained fork of Tony George's Aptik. The supported build targets are Debian-based AMD64 systems; references to other package managers below describe inherited functionality, not validated support. Run `aptcarry --help` for the exact options in your installed build.
 
+This is a development build for testing only. See the [release policy](RELEASES.md) for versioning, release gates and known limitations.
+
 ### Graphical Interface and Logs
 
 Launch `aptcarry-gtk`. Select **Logs** in the sidebar in Easy, Advanced or Expert mode. No backup directory is required. The read-only page displays the current terminal scrollback, including backup and restore output. It refreshes on entry; use **Refresh** to reload and **Copy Logs** to copy the displayed text. Logs are session-only, bounded by terminal scrollback, and may contain sensitive paths or other personal information. Review before sharing.
@@ -11,7 +13,7 @@ The **Buy Tony George a coffee** link and associated donation window support the
 ### Command Reference
 
 ```
-AptCarry v1.0.0~dev2 by Tony George (teejeetech@gmail.com)
+AptCarry v1.0.0~dev3 by Tony George (teejeetech@gmail.com)
 
 Usage: aptcarry <command> [options]
 
