@@ -14,8 +14,10 @@ AptCarry provides one combined CLI and GTK package per native distribution. Choo
 | Linux Mint | 22.x | AMD64 | Targeted |
 | LMDE | 7 | AMD64 | Targeted |
 | Ubuntu Cinnamon | 24.04 / 26.04 | AMD64 | Targeted |
+| Arch Linux | Rolling | AMD64 | Experimental source-build/X11 smoke |
+| Fedora | 44 | AMD64 | Experimental source-build/X11 smoke |
 
-Ubuntu and Debian builds are independently compiled and installation-tested through GitHub Actions. The [dev4 build and test run](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48526230626) passed on all three targets; see current workflow runs for later revisions.
+Ubuntu and Debian builds are independently compiled and installation-tested through GitHub Actions. The [dev4 build and test run at 5220796](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48534240046) passed on all three targets; see current workflow runs for later revisions.
 
 Partial backup functionality has been observed on Linux Mint. Complete backup and restore validation on Linux Mint and the other derivative distributions remains outstanding.
 
@@ -43,12 +45,12 @@ Both Intel and AMD processors supporting the x86-64 architecture are compatible 
 
 ## Installing AptCarry
 
-### Install from GitHub Releases
+### Install native Debian packages from GitHub Releases
 
 1. Visit the [Releases](https://github.com/Sumon-Kayal/aptcarry/releases) page.
 2. When a tagged release is available, download the Debian package corresponding to your distribution.
 3. Open a terminal in the download directory.
-4. Install the downloaded package using APT.
+4. Verify the release checksum and install the downloaded package using APT.
 
 ```bash
 sudo apt install ./aptcarry_*.deb
@@ -56,7 +58,7 @@ sudo apt install ./aptcarry_*.deb
 
 For tagged release assets with a distribution prefix, use the corresponding filename instead.
 
-### Install a Development Build
+### Install a native development package
 
 Development packages are available through [GitHub Actions](https://github.com/Sumon-Kayal/aptcarry/actions).
 
@@ -83,7 +85,7 @@ sudo apt install ./aptcarry_*.deb
 > [!IMPORTANT]
 > Always install the package built for your distribution. Packages compiled for different distribution releases may have incompatible library dependencies.
 
-### Uninstallation
+### Native Debian package uninstallation
 
 ```bash
 sudo apt remove aptcarry
@@ -96,3 +98,7 @@ sudo apt purge aptcarry
 ```
 
 Existing personal backups and user configuration files should be managed separately.
+
+### Experimental source installation and removal
+
+Arch and Fedora use their own package managers to install development and runtime prerequisites, followed by a staged source build and installation. Follow [Non-Debian Linux](NON-DEBIAN.md) for the host-specific commands. Do not use the Debian package installation or uninstallation commands on a source-installed copy. Other Linux families require separate build and runtime validation.
