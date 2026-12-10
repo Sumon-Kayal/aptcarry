@@ -517,6 +517,11 @@ public class UserHomeDataManager : BackupManager {
 				}
 			}
 
+			if (encrypted_home && !cmd_exists("ecryptfs-migrate-home")){
+				log_error(_("Encrypted home restoration requires eCryptfs utilities installed in advance; no packages will be installed automatically."));
+				status = false;
+				continue;
+			}
 			string dst_path_user = "";
 
 			if (!redist && encrypted_home){
@@ -536,9 +541,6 @@ public class UserHomeDataManager : BackupManager {
 
 			update_owner_for_directory_contents(user, grpmgr.groups_sorted);
 
-			if (encrypted_home && !cmd_exists("ecryptfs-migrate-home")){
-				PackageManager.install_package("ecryptfs-utils", "ecryptfs-utils", "ecryptfs-utils");
-			}
 
 			log_msg(string.nfill(70,'-'));
 		}

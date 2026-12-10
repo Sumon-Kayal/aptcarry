@@ -32,7 +32,7 @@ using TeeJee.Misc;
 
 public const string AppName = "AptCarry";
 public const string AppShortName = "aptcarry";
-public const string AppVersion = "1.0.0~dev3";
+public const string AppVersion = "1.0.0~dev4";
 public const string AppVersionCLI = "18.08.0";
 public const string AppAuthor = "Tony George";
 public const string AppAuthorEmail = "teejeetech@gmail.com";
@@ -84,6 +84,8 @@ public class AptCarryConsole : GLib.Object {
 	// Debian/Ubuntu: allow legacy unscoped repo behaviour (custom .list restore, global apt key import)
 	public bool legacy_repos = false;
 
+	public bool data_only = false;
+	private string operation_command = "";
 	public bool skip_repos = false;
 	public bool skip_cache = false;
 	public bool skip_packages = false;
@@ -120,7 +122,6 @@ public class AptCarryConsole : GLib.Object {
 
 		init_tmp(AppShortName);
 
-		check_dependencies();
 		
 		var console = new AptCarryConsole(preview);
 		App = console;
@@ -137,37 +138,59 @@ public class AptCarryConsole : GLib.Object {
 		Intl.bindtextdomain(GETTEXT_PACKAGE, LOCALE_DIR);
 	}
 
-	public static void check_dependencies(){
-
-		string[] dependencies = {
-			"rsync","cp","rm","touch","ln","grep","find","awk","mount","umount","crontab","sync", "lsblk"
-		};
-
+	// Require tools for the selected backup/restore categories only.
+	private bool check_dependencies(string command){
+		bool combined = command == "--backup-all" || command == "--restore-all";
+		bool backup = command.has_prefix("--backup-");
+		bool restore = command.has_prefix("--restore-");
+		if (!backup && !restore){ return true; }
+		var required = new Gee.HashSet<string>();
+		foreach (string tool in new string[] { "cp", "rm", "touch", "ln", "grep", "find", "awk", "sync" }){
+			required.add(tool);
+		}
+		bool homes = (combined && !skip_home) || command == "--backup-home" || command == "--restore-home";
+		bool files = (combined && !skip_files && (restore || add_path.length > 0)) || command == "--backup-files" || command == "--restore-files";
+		bool themes = (combined && (!skip_themes || !skip_icons)) || command.has_suffix("-themes") || command.has_suffix("-icons");
+		bool fonts = (combined && !skip_fonts) || command.has_suffix("-fonts");
+		bool cron = (combined && !skip_cron) || command.has_suffix("-cron");
+		bool dconf = (combined && !skip_dconf) || command.has_suffix("-dconf");
+		bool mounts = (combined && !skip_mounts) || command.has_suffix("-mounts");
+		bool cache = (combined && !skip_cache) || command.has_suffix("-cache");
+		if (homes || files || themes){
+			required.add("tar");
+			if (backup){ required.add(use_xz ? "xz" : "gzip"); }
+		}
+		if ((homes || files) && backup){
+			required.add("pv");
+			required.add("du");
+		}
+		if (fonts || cron || cache){ required.add("rsync"); }
+		if (cron){ required.add("crontab"); }
+		if (dconf){ required.add("dconf"); required.add("su"); }
+		if (mounts){ required.add("mount"); required.add("umount"); required.add("lsblk"); }
+		if (fonts && restore){ required.add("fc-cache"); }
+		if (!file_exists("/usr/bin/python3") || !file_exists("/usr/share/aptcarry/aptcarry-archives.py")){
+			log_error(_("Installed archive helper or Python 3 is missing."));
+			return false;
+		}
 		string missing = "";
-		
-		foreach(string cmd in dependencies){
-			
-			if (!cmd_exists(cmd)){
-				
-				if (missing.length > 0){
-					missing = ", ";
-				}
-				missing += cmd;
+		foreach (string tool in required){
+			if (!cmd_exists(tool)){
+				if (missing.length > 0){ missing += ", "; }
+				missing += tool;
 			}
 		}
-
 		if (missing.length > 0){
-			string msg ="%s: %s".printf(Messages.MISSING_COMMAND, missing);
-			log_error(msg);
-			log_error(_("Install required packages for missing commands"));
-			exit(1);
+			log_error("%s: %s".printf(Messages.MISSING_COMMAND, missing));
+			return false;
 		}
+		return true;
 	}
 
 	public void check_admin_access(){
 
 		if (!user_is_admin()) {
-			log_msg(_("AptCarry needs admin access to backup and restore packages."));
+			log_msg(_("AptCarry needs admin access for system backup and restore operations."));
 			log_msg(_("Run the application as admin (using 'sudo' or 'pkexec')"));
 			exit(1);
 		}
@@ -454,6 +477,7 @@ public class AptCarryConsole : GLib.Object {
 		msg += "%s:\n".printf(_("Options"));
 		msg += fmt.printf("--users <usr1,usr2,..>", _("Users to backup and restore"));
 		msg += fmt.printf("", _("(default: all users)"));
+		msg += fmt.printf("--data-only", _("Skip repositories, package caches, packages and post-restore scripts"));
 		msg += fmt.printf("--skip-repos", _("Skip item: repos"));
 		msg += fmt.printf("--skip-cache", _("Skip item: cache"));
 		msg += fmt.printf("--skip-packages", _("Skip item: packages"));
@@ -594,6 +618,10 @@ public class AptCarryConsole : GLib.Object {
 
 			case "--legacy-repos":
 				legacy_repos = true;
+				break;
+
+			case "--data-only":
+				data_only = true;
 				break;
 
 			case "--skip-repos":
@@ -826,6 +854,18 @@ public class AptCarryConsole : GLib.Object {
 			no_prompt = true;
 		}
 
+		if (data_only){
+			if (command != "--backup-all" && command != "--restore-all" && command != "--backup-home" && command != "--restore-home"){
+				log_error(_("--data-only is supported with backup/restore-all or backup/restore-home."));
+				return false;
+			}
+			skip_repos = true;
+			skip_cache = true;
+			skip_packages = true;
+			skip_scripts = true;
+		}
+		operation_command = command;
+
 		// Fail closed for dry runs that have not yet been audited for side effects.
 		if (dry_run && command != "--restore-files" && command != "--restore-scripts" && command != "--exec-scripts"){
 			log_error(_("Dry-run is not yet supported for this command; no restore was started."));
@@ -835,6 +875,8 @@ public class AptCarryConsole : GLib.Object {
 		if (!dry_run && (command.has_prefix("--backup-") || command.has_prefix("--restore-") || command == "--remove-all" || command == "--exec-scripts")){
 			start_operation_log(command);
 		}
+
+		if (!check_dependencies(command)){ return false; }
 
 		// process command ----------------------------------
 		
@@ -1267,6 +1309,11 @@ public class AptCarryConsole : GLib.Object {
 			if (!ok) { status = false; }
 		}
 
+		if (!skip_files && add_path.length > 0){
+			ok = backup_files();
+			if (!ok){ status = false; }
+		}
+
 		/*if (!skip_files && redist){
 			ok = copy_files_for_dist();
 			if (!ok) { status = false; }
@@ -1295,7 +1342,9 @@ public class AptCarryConsole : GLib.Object {
 
 		// keeps steps independant; allow remaining steps to run if one step fails
 
-		check_network_connection(); // check once before starting
+		if (!skip_packages || (!skip_repos && dir_exists(path_combine(basepath, "repos")))){
+			check_network_connection();
+		}
 		
 		if (!skip_repos && dir_exists(path_combine(basepath, "repos"))){
 			ok = restore_repos();
@@ -3036,13 +3085,39 @@ public class AptCarryConsole : GLib.Object {
 	}
 
 	public void copy_restore_script(){
-
-		string s = "#!/bin/bash" + "\n";
+		string restore_command = "--restore-all";
+		if (operation_command.has_prefix("--backup-") && operation_command != "--backup-all"){
+			restore_command = "--restore-" + operation_command.substring(9);
+		}
+		string s = "#!/bin/bash\n";
 		s += """basepath="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )" """ + "\n";
-		s += "if [ ! -x /usr/bin/aptcarry ] || [ ! -f /usr/share/aptcarry/aptcarry-repositories.py ] || [ ! -x /usr/bin/python3 ]; then echo 'Install AptCarry and its dependencies before restoring.' >&2; exit 1; fi\n";
-		s += "sudo /usr/bin/aptcarry --restore-all --basepath \"$basepath\"" + (redist ? " --redist" : "") + "\n";
-
-		string sh_file = path_combine(basepath, "restore-all.sh");
+		s += "if [ ! -x /usr/bin/aptcarry ] || [ ! -x /usr/bin/python3 ] || [ ! -f /usr/share/aptcarry/aptcarry-archives.py ]; then echo 'Install AptCarry and its dependencies before restoring.' >&2; exit 1; fi\n";
+		if ((restore_command == "--restore-all" && !skip_repos) || restore_command == "--restore-repos"){
+			s += "if [ ! -f /usr/share/aptcarry/aptcarry-repositories.py ]; then echo 'Repository helper missing.' >&2; exit 1; fi\n";
+		}
+		s += "sudo /usr/bin/aptcarry " + restore_command + " --basepath \"$basepath\"";
+		if (redist){ s += " --redist"; }
+		if (data_only){ s += " --data-only"; }
+		if (restore_command == "--restore-all"){
+			if (skip_repos){ s += " --skip-repos"; }
+			if (skip_cache){ s += " --skip-cache"; }
+			if (skip_packages){ s += " --skip-packages"; }
+			if (skip_users){ s += " --skip-users"; }
+			if (skip_groups){ s += " --skip-groups"; }
+			if (skip_home){ s += " --skip-home"; }
+			if (skip_mounts){ s += " --skip-mounts"; }
+			if (skip_icons){ s += " --skip-icons"; }
+			if (skip_themes){ s += " --skip-themes"; }
+			if (skip_fonts){ s += " --skip-fonts"; }
+			if (skip_dconf){ s += " --skip-dconf"; }
+			if (skip_cron){ s += " --skip-cron"; }
+			if (skip_files){ s += " --skip-files"; }
+		}
+		if (apply_selections){ s += " --apply-selections"; }
+		if (userlist.length > 0){ s += " --users " + Shell.quote(userlist); }
+		// Never opt in to executing scripts automatically.
+		s += " --skip-scripts\n";
+		string sh_file = path_combine(basepath, restore_command.substring(2) + ".sh");
 		file_write(sh_file, s);
 		secure_backup_path(sh_file, false, true);
 	}
