@@ -1,6 +1,6 @@
 # Release policy
 
-AptCarry follows a fixed, Debian-native release cycle. Dates are targets, not permission to ship a build with known data-loss or migration defects.
+AptCarry follows a fixed release cycle. Dates are targets, not permission to ship a build with known data-loss or migration defects.
 
 ## Current status
 
@@ -39,7 +39,7 @@ All prereleases are published as GitHub prereleases. Do not promote a developmen
 
 ## Native build matrix
 
-Each public tag must build and pass regression, package installation and version checks independently on Ubuntu 24.04 (Noble), Ubuntu 26.04 (Resolute), and Debian 13 (Trixie), AMD64. Publish one combined CLI/GTK Debian package per distribution, a source archive and SHA-256 checksums only after every required build, installed regression smoke and experimental Arch/Fedora GUI check succeeds. Manual `test-artifacts` dispatch accepts a branch or tag and any individual native target, pair or all three; it never publishes. Manual `publish` dispatch requires an existing matching version tag and `all`. Mint and other derivatives need independent runtime testing before claiming validated support.
+Every full test release and public release produces the same seven deliverables plus SHA256SUMS: Ubuntu 24.04 AMD64 DEB, Ubuntu 26.04 AMD64 DEB, Debian 13 AMD64 DEB, Fedora 45 source tar.gz, Arch rolling source tar.gz, AptCarry-Universal-AMD64.AppImage, and complete source tar.gz. Fedora/Arch internal binary packages are used by the installer, not separately published. Both workflows use the same assembly job and require all three DEB builds, experimental package/GUI checks, source archives and installer checks to succeed. Manual Test release is artifact-only; public release requires a matching tag and existing approval rules. Ubuntu 22.04 remains an independent development CI option only. All archives correspond to the same selected commit. Full migration and derivative validation remain outstanding.
 
 ## Milestones and planned exit criteria
 
