@@ -17,10 +17,10 @@ AptCarry remains a Vala/GTK3 application. This review uses the seven source ZIP 
 | Project | Authors and community | Contribution to AptCarry's development |
 | --- | --- | --- |
 | [Aptik](https://github.com/teejee2008/aptik) | Tony George and Aptik contributors | Original inherited migration engine, GTK frontend and logging infrastructure |
-| [Timeshift](https://github.com/linuxmint/timeshift) | Tony George, Linux Mint team and contributors | Reference for persistent diagnostics and graphical log viewing |
+| [Timeshift](https://github.com/linuxmint/timeshift) | Tony George, Linux Mint XApp team and contributors | Reference for persistent diagnostics and graphical log viewing |
 | [MintBackup](https://github.com/linuxmint/mintbackup) | Clement Lefebvre, Linux Mint team and contributors | Reference for personal-data backup and safe archive publication |
 | [Restic](https://github.com/restic/restic) | Alexander Neumann and Restic contributors | Reference for failure handling, backup integrity and verification |
-| [Pika Backup](https://gitlab.gnome.org/World/pika-backup) | Sophie Herold, Fina Wilke and Pika Backup contributors | Reference for bounded diagnostics and backup history |
+| [Pika Backup](https://gitlab.gnome.org/World/pika-backup) | Sophie Herold, Fina Wilke, Small Mammal Collective and Pika Backup contributors | Reference for bounded diagnostics and backup history |
 | [Debark](https://github.com/inferops/debark) | InferOps and Debark contributors | Reference for operation evidence, manifests and planned offline bundles |
 | [APT Offline](https://github.com/rickysarraf/apt-offline) | Ritesh Raj Sarraf and APT Offline contributors | Reference for planned offline APT migration and download verification |
 
@@ -36,7 +36,19 @@ Names are based on the supplied snapshots' AUTHORS, copyright, Cargo workspace m
 
 See the [Third-party licenses and notices subsection of Acknowledgements](README.md#third-party-licenses-and-notices) for the consolidated license inventory, upstream copyright credits, Debark engine and GUI NOTICE links, and the retained Aptik LGPL text.
 
-The seven supplied archives were checked for project-level LICENSE, COPYING, NOTICE, Debian copyright and workspace license metadata. No Restic or Debark implementation is bundled by the dev3 adaptations. Component-specific and dependency licenses must be verified separately before any future direct imports. No third-party source files or assets are vendored by this change.
+The seven supplied archives were reopened and their 26 README documents (seven root README files and 19 nested README documents) checked for licensing and attribution. Related LICENSE, COPYING, AUTHORS, NOTICE, Debian copyright, Cargo metadata, AppStream declarations, SVG metadata and selected source headers were checked. The README acknowledgement now includes the separate Creative Commons metadata/artwork terms, Debark trademark policy, APT Offline mixed GPL headers, and the Timeshift icon-font provenance limitation.
+
+| Snapshot | Evidence checked for credits and licenses |
+| --- | --- |
+| aptik-master.zip | README.md; AUTHORS; COPYING; LICENSE.md; debian/copyright |
+| timeshift-master.zip | README.md; AUTHORS; debian/copyright; debian/com.linuxmint.timeshift.metainfo.xml; icons/README |
+| mintbackup-master.zip | README.md; debian/copyright (README says GPLv2; copyright grants version 2 or later) |
+| restic-master.zip | README.md; LICENSE (BSD-2-Clause) |
+| pika-backup-main.zip | README.md; Cargo.toml; LICENSE; data/app.metainfo.xml.in; data/org.gnome.World.PikaBackup.Source.svg |
+| debark-main.zip | README.md; gui/README.md; LICENSE; NOTICE; TRADEMARK.md; gui/LICENSE; gui/NOTICE; gui/packaging/copyright; gui/packaging/metainfo/io.github.inferops.Debark.metainfo.xml |
+| apt-offline-master.zip | README.md; LICENSE; apt-offline; apt_offline_core/AptOfflineCoreLib.py; apt_offline_core/AptOfflineLib.py |
+
+This is a reference-source review, not a complete transitive dependency or inherited-asset audit. No Restic or Debark implementation is bundled by the dev3 adaptations. Component-specific and dependency licenses must be verified separately before any future direct imports. No third-party source files or assets are vendored by this change.
 
 ## Deferred
 
