@@ -7,12 +7,12 @@ AptCarry is currently at the development stage (`1.0.0~dev4`). Partial backup fu
 | Area | Evidence / status |
 | --- | --- |
 | Native builds and installation | [native CI 48534240046](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48534240046) passed at 5220796; [initial dev4 CodeQL passed](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48524856781) |
-| Repository and artwork regression checks | 40 test methods, including five Linux GUI compatibility checks; latest native workflow passed at 5220796 |
+| Repository and artwork regression checks | 41 test methods, including five Linux GUI compatibility checks and one donation-removal check; prior native workflow passed at 5220796 (40 methods); latest changes need validation |
 | Home generation publication and log cap | Atomic publication and bounded logging fixes covered by helper and logger tests; full privileged runtime testing remains necessary |
 | Fonts and dconf restore | Corrected category checks; full restore not yet verified |
 | GTK Logs and export | Implemented; interactive verification pending |
 | Source attribution | Seven missing Vala notices restored |
-| Artwork | 28 replacement UI SVGs; original main-branch application icon restored, provenance confirmation pending |
+| Artwork | 27 replacement UI SVGs; original main-branch application icon restored, provenance confirmation pending |
 | Dependency review | Installed evidence collected; free-form notice interpretation pending |
 | Inherited Pacman and DNF/YUM backends | Retained; outside current native build and runtime validation targets |
 | Installer-generation integration | Retained; external `aptcarry-gen` required, not bundled or validated |
@@ -21,6 +21,7 @@ AptCarry is currently at the development stage (`1.0.0~dev4`). Partial backup fu
 | Non-Debian GUI | Host-aware sidebar, category selection and unprivileged startup; [Arch/Fedora GUI CI 48534240042](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48534240042) passed at 5220796; privileged migration and real desktop interaction remain unverified |
 | Guided GTK workspace | Overview, profile/category review, storage and source summary, history and progress implemented; experimental GUI capability smoke passed; no full interactive or privileged round-trip validation |
 | Other Linux | Non-package GUI capability fallback; no native package backend or validated runtime support |
+| Donation-free application | Inherited donation UI, payment links and unused icon removed; source regression check added; contributor attribution preserved |
 | Full migration | Not verified |
 
 See [release policy](../RELEASES.md), [regression review](../REGRESSION-REVIEW.md), [license audit](legal/AUDIT.md) and [current CI](https://github.com/Sumon-Kayal/aptcarry/actions) for evidence and planned milestones. The older reports describe the commits they reviewed, not a certification of this branch.
