@@ -28,7 +28,10 @@ AptCarry is a free and open-source Linux backup and migration utility designed t
 
 Originally derived from Aptik by Tony George, AptCarry continues the development of the original project with modern distribution support, updated dependencies, improved repository handling, and independent development.
 
-The project combines a powerful command-line interface and a GTK3 graphical frontend into a single Debian package.
+The project combines a command-line interface and a GTK3 graphical frontend into a single Debian package.
+
+> [!IMPORTANT]
+> AptCarry is currently at the `1.0.0~dev3` development stage. Native package builds pass, but backup and restoration are not yet fully validated. Use independent backups and test restoration in a disposable environment.
 
 ## Table of Contents
 
@@ -109,9 +112,9 @@ The project combines a powerful command-line interface and a GTK3 graphical fron
 | LMDE | 7 | AMD64 | Targeted |
 | Ubuntu Cinnamon | 24.04 / 26.04 | AMD64 | Targeted |
 
-Ubuntu and Debian builds are independently compiled and installation-tested through GitHub Actions. Passing status refers to the verified [main-branch CI run](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48274035527); see current workflow runs for subsequent revisions.
+Ubuntu and Debian builds are independently compiled and installation-tested through GitHub Actions. Passing status refers to the verified [dev3 build and test run](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48510790594); see current workflow runs for subsequent revisions.
 
-Derivative distributions are intended compatibility targets but have not yet been independently runtime-tested.
+Partial backup functionality has been observed on Linux Mint. Complete backup and restore validation on Linux Mint and the other derivative distributions remains outstanding.
 
 ## System Requirements
 
@@ -485,13 +488,15 @@ The following licensing information is based on the upstream source archives rev
 | Inherited Aptik supplemental license | [LGPL-3.0 text](licenses/LGPL-3.0.txt), originally supplied as Aptik's LICENSE.md. | Retained unchanged for provenance; no specific LGPL-covered inherited component has yet been identified conclusively. |
 | External libraries, tools and inherited artwork | Their respective original licenses, copyright notices and asset-specific terms. | Distribution-provided dependencies are not relicensed by AptCarry. Inherited artwork remains subject to its own terms; its licensing audit is incomplete. |
 
-**Restic acknowledgement:** BSD 2-Clause License, Copyright (c) 2014, Alexander Neumann. All rights reserved. Direct redistribution of Restic code must retain the upstream copyright, conditions and warranty disclaimer in source and/or binary documentation as required by its license.
+**Restic acknowledgement:** BSD 2-Clause License, Copyright (c) 2014, Alexander Neumann <alexander@bumpern.de>. All rights reserved. Direct redistribution of Restic code must retain the upstream copyright, conditions and warranty disclaimer in source and/or binary documentation as required by its license.
 
 **Debark acknowledgement:** Copyright 2026 The debark Authors (https://github.com/inferops/debark). The upstream engine and GUI are both licensed under Apache License, Version 2.0. Any future redistribution of Apache-licensed material must include the applicable license, retain required attribution and NOTICE content, and identify modified files as required by that license. The upstream NOTICE files describe Debark itself, not software currently included in AptCarry. Debark also publishes a separate [trademark policy](https://github.com/inferops/debark/blob/main/TRADEMARK.md); factual attribution does not imply endorsement or permission to use the Debark name or logo as AptCarry branding.
 
 The remaining reviewed projects have GPL-family licensing: Aptik and Timeshift's inherited/reference Vala notices and MintBackup's Debian copyright use GPL-2.0-or-later; Pika Backup declares GPL-3.0-only in its workspace metadata; APT Offline supplies GPL version 3 in its root LICENSE; its launcher and `apt_offline_core/AptOfflineCoreLib.py` explicitly grant GPL-3.0-or-later, while `apt_offline_core/AptOfflineLib.py` grants GPL-2.0-or-later. Check file-level terms before any direct port.
 
 The Creative Commons entries above apply to the specified metadata or artwork, not to the projects' executable code. If that material is ever reused, preserve the required attribution, license and change notices and comply with applicable ShareAlike terms. The Timeshift `icons/README` identifies Mathjax_Fractur as its icon font but does not establish the font's license; its terms would need independent verification before reuse. Pika's README credits BorgBackup as its backend; AptCarry does not bundle that backend or its artwork. Upstream sponsorships and hosting providers are not AptCarry sponsors.
+
+Debark's [engine dependency review](https://github.com/inferops/debark/blob/main/docs/security/dependency-review.md) and [GUI dependency review](https://github.com/inferops/debark/blob/main/gui/docs/dependency-review.md) identify additional upstream dependency terms, including MIT, BSD-3-Clause, Apache-2.0 and public-domain material. These are historical upstream review records, not an AptCarry dependency inventory. Do not infer that these dependencies are included in AptCarry from these references.
 
 For inherited notices, preserved license texts, and detailed adaptation scope, see [supplemental licensing information](licenses/README.md) and [UPSTREAM-REFERENCES.md](UPSTREAM-REFERENCES.md). These references are not an exhaustive audit of every upstream dependency. If third-party code is incorporated later, retain its exact applicable license and notices alongside the distributed code, and update Debian copyright metadata. Credits alone do not replace those obligations.
 
