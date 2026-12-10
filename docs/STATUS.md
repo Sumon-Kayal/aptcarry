@@ -2,7 +2,7 @@
 
 [Back to README](../README.md)
 
-I currently maintain AptCarry as a development build (`1.0.0~dev3`). I have observed partial backup functionality on Linux Mint, and I am keeping stable approval blocked until full migration and licensing checks are complete.
+AptCarry is currently at the development stage (`1.0.0~dev3`). Partial backup functionality has been observed on Linux Mint. Stable approval remains blocked until full migration and licensing checks are complete.
 
 | Area | Evidence / status |
 | --- | --- |

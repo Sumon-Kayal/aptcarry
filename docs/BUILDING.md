@@ -2,7 +2,7 @@
 
 [Back to README](../README.md)
 
-I maintain the CLI and GTK frontend together and use native Debian packaging for each distribution. The commands below reproduce the build and test process.
+The CLI and GTK frontend are maintained together, with native Debian packaging for each distribution. The commands below reproduce the build and test process.
 
 ## Building from Source
 
@@ -76,11 +76,11 @@ sudo apt install ./aptcarry_*.deb
 python3 -m unittest discover -s tests -v
 ```
 
-I run regression tests for repository migration, artwork, atomic home generation publication, restore category checks and bounded operation logs. The suite does not replace end-to-end system migration testing.
+The regression suite covers repository migration, artwork, atomic home generation publication, restore category checks and bounded operation logs. The suite does not replace end-to-end system migration testing.
 
 ## GitHub Actions
 
-I use three GitHub Actions workflows for automated compilation, package verification, regression testing, and security analysis. External actions are pinned to exact release commits and use Node.js 24.
+AptCarry uses three GitHub Actions workflows for automated compilation, package verification, regression testing, and security analysis. External actions are pinned to exact release commits and use Node.js 24.
 
 | Workflow | Purpose |
 | --- | --- |

@@ -2,7 +2,7 @@
 
 [Back to README](../README.md)
 
-I maintain AptCarry as an independent continuation of **Tony George's Aptik and Aptik GTK code**, through ReAptik. I want to credit the developers and communities whose work informs this project.
+AptCarry is an independently maintained continuation of **Tony George's Aptik and Aptik GTK code**, through ReAptik. The following developers and communities are acknowledged for the work that informs this project.
 
 | Project | Authors and community | Contribution to AptCarry's development |
 | --- | --- | --- |
@@ -18,7 +18,7 @@ Aptik is the inherited codebase; the other projects are credited for design refe
 
 Thanks also to the ReAptik, GTK, Vala, Debian, Ubuntu and Linux Mint communities.
 
-I am [Sumon Kayal](https://github.com/Sumon-Kayal), AptCarry's independent maintainer.
+AptCarry is independently maintained by [Sumon Kayal](https://github.com/Sumon-Kayal).
 
 ## Third-party licenses and notices
 
@@ -46,6 +46,6 @@ The Creative Commons entries above apply to the specified metadata or artwork, n
 
 Debark's [engine dependency review](https://github.com/inferops/debark/blob/main/docs/security/dependency-review.md) and [GUI dependency review](https://github.com/inferops/debark/blob/main/gui/docs/dependency-review.md) identify additional upstream dependency terms, including MIT, BSD-3-Clause, Apache-2.0 and public-domain material. These are historical upstream review records, not an AptCarry dependency inventory. Do not infer that these dependencies are included in AptCarry from these references.
 
-The [branch license and provenance audit](../LICENSE-AUDIT.md) identified historical artwork with incomplete provenance, including three elementary Symbolic Icon Theme SVGs and three Timeshift-matching status PNGs. Thanks to the elementary icon-theme and Aptik/Timeshift contributors for their historical work. The artwork remediation originally removed or replaced all 31 historical image files. I have restored only the original main-branch application icon, byte-for-byte, while retaining the 28 newly drawn GPL-3.0-or-later UI SVGs and removing the obsolete screenshots. The icon's individual licensing provenance remains open; I do not claim that restoring it establishes redistribution permission. The GTK icon lookup retains the existing icon names and uses the SVG fallback. The original audit and historical acknowledgements remain available; historical Git objects are not rewritten. Seven inherited Vala notices have since been restored from the original Aptik and Aptik GTK copyright evidence. Native dependency candidate inventories and copyright documents were collected and reviewed for all three native builds; remaining free-form notice interpretation and exact-release clearance are pending. See the [feature regression review](../REGRESSION-REVIEW.md).
+The [branch license and provenance audit](../LICENSE-AUDIT.md) identified historical artwork with incomplete provenance, including three elementary Symbolic Icon Theme SVGs and three Timeshift-matching status PNGs. Thanks to the elementary icon-theme and Aptik/Timeshift contributors for their historical work. The artwork remediation originally removed or replaced all 31 historical image files. Only the original main-branch application icon has been restored, byte-for-byte. The 28 newly drawn GPL-3.0-or-later UI SVGs remain in place, and the obsolete screenshots remain removed. The icon's individual licensing provenance remains open; restoring it does not establish redistribution permission. The GTK icon lookup retains the existing icon names and uses the SVG fallback. The original audit and historical acknowledgements remain available; historical Git objects are not rewritten. Seven inherited Vala notices have since been restored from the original Aptik and Aptik GTK copyright evidence. Native dependency candidate inventories and copyright documents were collected and reviewed for all three native builds; remaining free-form notice interpretation and exact-release clearance are pending. See the [feature regression review](../REGRESSION-REVIEW.md).
 
 For inherited notices, preserved license texts, and detailed adaptation scope, see [supplemental licensing information](../licenses/README.md) and [UPSTREAM-REFERENCES.md](../UPSTREAM-REFERENCES.md). These references are not an exhaustive audit of every upstream dependency. If third-party code is incorporated later, retain its exact applicable license and notices alongside the distributed code, and update Debian copyright metadata. Credits alone do not replace those obligations.

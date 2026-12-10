@@ -2,7 +2,7 @@
 
 [Back to README](../README.md)
 
-I provide both a GTK interface and a command-line interface in the same Debian package.
+AptCarry provides both a GTK interface and a command-line interface in the same Debian package.
 
 ### Graphical Interface
 

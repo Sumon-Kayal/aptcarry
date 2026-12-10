@@ -2,7 +2,7 @@
 
 [Back to README](../README.md)
 
-I build one combined CLI and GTK package per native distribution. Choose the matching AMD64 package; do not mix packages from different base releases.
+AptCarry provides one combined CLI and GTK package per native distribution. Choose the matching AMD64 package; do not mix packages from different base releases.
 
 ## Supported Distributions
 

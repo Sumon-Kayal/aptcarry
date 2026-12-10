@@ -454,7 +454,7 @@ Following actions are executed for restore:
 
 
 
-Note: We are migrating only those settings that were changed by user on previous system. It will be applied over the default settings on new system.
+Note: Only settings changed by the user on the previous system are migrated. These changes are applied over the default settings on the new system.
 
 ### Scheduled Tasks (Cron Jobs)
 

@@ -2,7 +2,7 @@
 
 [Back to README](../README.md)
 
-I designed AptCarry to help migrate Debian-based systems, not to replace an independent disaster-recovery backup. Please review the following limitations before restoring system data.
+AptCarry is designed to help migrate Debian-based systems, not to replace an independent disaster-recovery backup. Please review the following limitations before restoring system data.
 
 ## Security and Backup Safety
 
