@@ -30,7 +30,7 @@ jobs:
       matrix:
         include: ${{ fromJSON(inputs.family == 'arch' && '[{"family":"arch","image":"archlinux:base-devel"}]' || inputs.family == 'fedora' && '[{"family":"fedora","image":"fedora:45"}]' || '[{"family":"arch","image":"archlinux:base-devel"},{"family":"fedora","image":"fedora:45"}]') }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Build and install native package; run regressions
