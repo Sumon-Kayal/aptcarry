@@ -39,7 +39,7 @@ All prereleases are published as GitHub prereleases. Do not promote a developmen
 
 ## Native build matrix
 
-Each public tag must build and pass regression, package installation and version checks independently on Ubuntu 24.04 (Noble), Ubuntu 26.04 (Resolute), and Debian 13 (Trixie), AMD64. Publish one combined CLI/GTK Debian package per distribution, a source archive and SHA-256 checksums only after every required build succeeds. Mint and other derivatives need independent runtime testing before claiming validated support.
+Each public tag must build and pass regression, package installation and version checks independently on Ubuntu 24.04 (Noble), Ubuntu 26.04 (Resolute), and Debian 13 (Trixie), AMD64. Publish one combined CLI/GTK Debian package per distribution, a source archive and SHA-256 checksums only after every required build, installed regression smoke and experimental Arch/Fedora GUI check succeeds. Manual `test-artifacts` dispatch accepts a branch or tag and any individual native target, pair or all three; it never publishes. Manual `publish` dispatch requires an existing matching version tag and `all`. Mint and other derivatives need independent runtime testing before claiming validated support.
 
 ## Milestones and planned exit criteria
 
