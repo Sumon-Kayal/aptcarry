@@ -95,13 +95,15 @@ Ubuntu and Debian packages are built independently in their native environments.
 
 | Component | Requirement |
 | --- | --- |
-| Processor | AMD64 / x86-64 (Intel or AMD) |
-| Operating System | Matching Debian-based distribution |
-| Package Manager | APT |
+| Processor | AMD64 / x86-64 for native packages and currently tested source builds |
+| Operating System | Debian-family native packages; experimental Arch/Fedora source builds; other Linux hosts require separate validation |
+| Package Manager | Host-dependent for package migration: APT (Debian/Ubuntu), Pacman (Arch), DNF/YUM (Fedora/RPM); no supported package backend required for non-package migration when category prerequisites are available |
 | Graphical Toolkit | GTK3 |
 | Authentication | PolicyKit |
 | Administrative Access | Required for system migration |
 | Storage | Sufficient space for backup data and retained generations |
+
+APT is required for native Debian package installation and APT-specific migration, not for all AptCarry operations. Non-Debian package backends remain experimental; Fedora/RPM repository and cache migration are unavailable. See [non-Debian compatibility and source builds](docs/NON-DEBIAN.md).
 
 ## Installation
 
