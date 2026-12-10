@@ -194,7 +194,7 @@ public class FontManager : BackupManager {
 
 		// system fonts --------------------------
 
-		backup_fonts_from_path(system_path);
+		bool status = backup_fonts_from_path(system_path);
 
 		// users' fonts -------------------------
 		
@@ -220,11 +220,10 @@ public class FontManager : BackupManager {
 			}
 		}*/
 
-		update_permissions_for_backup_files();
-
-		log_msg(Messages.BACKUP_OK);
-
-		return true;
+		if (!update_permissions_for_backup_files()){ status = false; }
+		if (status){ log_msg(Messages.BACKUP_OK); }
+		else { log_error(Messages.BACKUP_ERROR); }
+		return status;
 	}
 	
 	public bool backup_fonts_from_path(string system_path){
@@ -369,13 +368,12 @@ public class FontManager : BackupManager {
 		
 		log_msg(string.nfill(70,'-'));
 
-		update_permissions_for_restored_files(system_path);
-
-		update_font_cache();
-
-		log_msg(Messages.RESTORE_OK);
-
-		return (status == 0);
+		if (status != 0){ log_error(Messages.RESTORE_ERROR); return false; }
+		bool ok = update_permissions_for_restored_files(system_path);
+		if (!update_font_cache()){ ok = false; }
+		if (ok){ log_msg(Messages.RESTORE_OK); }
+		else { log_error(Messages.RESTORE_ERROR); }
+		return ok;
 	}
 
 	private bool update_font_cache(){
