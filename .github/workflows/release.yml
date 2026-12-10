@@ -4,23 +4,77 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
+    inputs:
+      distribution:
+        description: Native distributions (publishing requires all)
+        required: true
+        type: choice
+        default: all
+        options:
+          - all
+          - ubuntu-24.04
+          - ubuntu-26.04
+          - debian-13
+          - ubuntu-24.04,ubuntu-26.04
+          - ubuntu-24.04,debian-13
+          - ubuntu-26.04,debian-13
+      release_mode:
+        description: Build test artifacts only or publish an existing version tag
+        required: true
+        type: choice
+        default: test-artifacts
+        options:
+          - test-artifacts
+          - publish
 permissions:
   contents: read
 jobs:
   build:
     needs: source
-    if: ${{ github.ref_type == 'tag' && startsWith(github.ref_name, 'v') }}
     uses: ./.github/workflows/build.yml
     with:
-      distribution: all
+      distribution: ${{ needs.source.outputs.distribution }}
+      build_type: packages
+  experimental-gui:
+    needs: source
+    uses: ./.github/workflows/linux-gui.yml
   source:
-    if: ${{ github.ref_type == 'tag' && startsWith(github.ref_name, 'v') }}
     runs-on: ubuntu-24.04
+    outputs:
+      distribution: ${{ steps.plan.outputs.distribution }}
+      publish: ${{ steps.plan.outputs.publish }}
     steps:
+      - name: Validate release selection
+        id: plan
+        shell: bash
+        env:
+          DISTRIBUTION: ${{ inputs.distribution || 'all' }}
+          RELEASE_MODE: ${{ inputs.release_mode || 'publish' }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          case "$DISTRIBUTION" in
+            all|ubuntu-24.04|ubuntu-26.04|debian-13|ubuntu-24.04,ubuntu-26.04|ubuntu-24.04,debian-13|ubuntu-26.04,debian-13) ;;
+            *) echo "::error::Invalid distribution selection"; exit 1 ;;
+          esac
+          case "$RELEASE_MODE" in
+            publish)
+              if [[ "$DISTRIBUTION" != all || "$REF_TYPE" != tag || "$REF_NAME" != v* ]]; then
+                echo "::error::Publishing requires all native distributions and an existing version tag."
+                exit 1
+              fi
+              echo 'publish=true' >> "$GITHUB_OUTPUT"
+              ;;
+            test-artifacts) echo 'publish=false' >> "$GITHUB_OUTPUT" ;;
+            *) exit 1 ;;
+          esac
+          printf 'distribution=%s\n' "$DISTRIBUTION" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Create source archive
+        if: steps.plan.outputs.publish == 'true'
         env:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
@@ -45,12 +99,14 @@ jobs:
           mkdir source-artifact
           git archive --format=tar.gz --prefix="aptcarry-$VERSION/" HEAD > "source-artifact/aptcarry-$VERSION.tar.gz"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.plan.outputs.publish == 'true'
         with:
           name: aptcarry-release-source
           path: source-artifact/*.tar.gz
           if-no-files-found: error
   publish:
-    needs: [build, source]
+    needs: [build, source, experimental-gui]
+    if: needs.source.outputs.publish == 'true'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
