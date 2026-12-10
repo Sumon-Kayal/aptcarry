@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 1.0.0-dev3 — development (2026-12-10)
+
+- Adopt the fixed Debian-native release policy and synchronize public CLI, GTK and Debian package versions.
+- Mark development, alpha, beta and release-candidate tags as GitHub prereleases; require version-specific approval for stable publication.
+- Partial backup functionality observed on Linux Mint; persistent logs, safe backup retention and full migration verification remain pending.
 
 - Attribute the donation link and donation dialog explicitly to Tony George; retain original donation destinations.
 - Add a read-only Logs sidebar page in all GTK modes with Refresh and Copy Logs for current-session terminal output.
