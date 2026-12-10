@@ -3,4 +3,5 @@
 /Utility/Gtk/      -- GTK helper classes
 /share/            -- Installed UI artwork and application icon
 
-The frontend and CLI are distributed together in the aptcarry Debian package.
+The frontend and CLI are distributed together in the native aptcarry Debian package or installed from source on experimental Linux hosts.
+The GUI exposes categories according to the detected host backend and available tools. See ../../docs/USAGE.md and ../../docs/NON-DEBIAN.md.
