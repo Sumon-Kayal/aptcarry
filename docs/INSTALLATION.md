@@ -19,6 +19,10 @@ Ubuntu and Debian builds are independently compiled and installation-tested thro
 
 Partial backup functionality has been observed on Linux Mint. Complete backup and restore validation on Linux Mint and the other derivative distributions remains outstanding.
 
+### Inherited compatibility
+
+The Pacman and DNF/YUM backends are retained for compatibility with the original codebase. Arch Linux and Fedora are outside the current native Debian-package build and validation matrix; no packages or tested-support claims are provided for them. The external `aptcarry-gen` integration and redistribution mode are also retained. The optional installer-generation interface depends on a separately available `aptcarry-gen` executable, which is not bundled in the current package.
+
 ## System Requirements
 
 | Component | Requirement |

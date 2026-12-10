@@ -88,7 +88,7 @@ The project combines a native Vala command-line interface and GTK3 frontend in a
 | LMDE | 7 | AMD64 | Targeted |
 | Ubuntu Cinnamon | 24.04 / 26.04 | AMD64 | Targeted |
 
-Ubuntu and Debian packages are built independently in their native environments. Complete migration testing on these and derivative distributions is still required. See the [installation and compatibility guide](docs/INSTALLATION.md).
+Ubuntu and Debian packages are built independently in their native environments. Complete migration testing on these and derivative distributions is still required. The inherited Pacman and DNF/YUM backends remain in the source tree, but Arch and Fedora are not native build or validated runtime targets. See the [installation and compatibility guide](docs/INSTALLATION.md).
 
 ## System Requirements
 

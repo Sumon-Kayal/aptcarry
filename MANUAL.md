@@ -542,7 +542,7 @@ Scripts having file name ending with tilde character `~` will be ignored. This c
 
 # AptCarry Generator Plugin
 
-The AptCarry Generator plugin creates a stand-alone installer from current system settings. The backup files created for inclusion in installer are similar to what is described above but with some important changes. Bacups are created for only the current user account from which installer is being generated. Backups are skipped for other users. During restore, the same backups are restored for every user account on the target system.
+The inherited generator integration is optional and requires a separately installed `aptcarry-gen` executable. AptCarry's current native package does not provide that executable, and standalone installer generation is not part of the current validation matrix. The integration is retained for compatibility; the following describes its intended redistribution workflow, not verified support. Backups are created for only the current user account from which the installer is being generated. Backups are skipped for other users. During restore, the same backups are restored for every user account on the target system.
 
 Backups are created in `<basepath>/distribution` folder for generating the installer. Existing backups in `<basepath>` are not used.
 

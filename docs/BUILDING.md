@@ -34,6 +34,8 @@ sudo apt install \
     desktop-file-utils
 ```
 
+The existing VTE compatibility fallback for versions older than 0.52 is retained for source compatibility. Current native build targets remain Ubuntu 24.04, Ubuntu 26.04 and Debian 13; the fallback does not imply support for older distributions.
+
 ### Compile the Application
 
 ```bash
