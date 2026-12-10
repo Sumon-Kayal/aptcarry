@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+pkgname=aptcarry
+pkgver=1.0.0.dev4
+pkgrel=1
+pkgdesc='AptCarry system migration utility with GTK frontend (experimental)'
+arch=('x86_64')
+url='https://github.com/Sumon-Kayal/aptcarry'
+license=('GPL-3.0-or-later')
+depends=('glib2' 'libgee' 'json-glib' 'gtk3' 'vte3' 'python' 'bash' 'coreutils' 'findutils' 'grep' 'gawk' 'util-linux' 'tar' 'gzip' 'xz' 'pv' 'rsync' 'polkit' 'librsvg' 'fontconfig' 'dconf' 'cronie' 'shadow' 'wget' 'gnupg' '7zip')
+makedepends=('vala' 'pkgconf' 'make' 'gcc')
+source=()
+sha256sums=()
+
+# CI stages an exact source checkout next to this PKGBUILD, then runs makepkg
+# as an ordinary user. No network source or root build is required.
+build() {
+    make -C "$startdir"
+}
+check() {
+    cd "$startdir"
+    python3 -m unittest discover -s tests -v
+}
+package() {
+    make -C "$startdir" DESTDIR="$pkgdir" install
+    install -Dm644 "$startdir/LICENSE" "$pkgdir/usr/share/licenses/aptcarry/LICENSE"
+    install -Dm644 "$startdir/AUTHORS" "$pkgdir/usr/share/doc/aptcarry/AUTHORS"
+    install -Dm644 "$startdir/debian/copyright" "$pkgdir/usr/share/doc/aptcarry/copyright"
+    cp -a "$startdir/docs" "$pkgdir/usr/share/doc/aptcarry/"
+}
