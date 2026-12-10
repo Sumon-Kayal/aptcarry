@@ -47,7 +47,7 @@ Each public tag must build and pass regression, package installation and version
 | 1.0.0~dev3 | Diagnose partial backups; implement persistent logging and close remaining reliability defects |
 | 1.0.0~alpha1 | Transactional backup creation, safe retention, failure recovery |
 | 1.0.0~alpha2 | Integrity verification and versioned manifests |
-| 1.0.0~beta1 | Modern application migration, including Flatpak |
+| 1.0.0~beta1 | Native APT/dpkg application migration and offline dependency handling |
 | 1.0.0~beta2 | Restore preview and compatibility checks |
 | 1.0.0~rc1 | Feature freeze, security review, full migration tests |
 | 1.0.0 | First stable release after all gates pass |
