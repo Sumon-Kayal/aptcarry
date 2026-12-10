@@ -122,11 +122,10 @@ Available build targets:
 - Ubuntu 24.04 + Debian 13
 - Ubuntu 26.04 + Debian 13
 
-All GitHub-hosted jobs use `ubuntu-latest`. Distribution-specific package and debug builds run in native containers, so runner image updates cannot silently change the package target. Each package is built independently using its matching native environment.
+All GitHub-hosted jobs use `ubuntu-latest` (rolling Ubuntu LTS). Distribution-specific package and debug builds run in native containers, so runner image updates cannot silently change the package target. Each package is built independently using its matching native environment.
 
 | Distribution | Build Environment |
 | --- | --- |
-| Ubuntu 22.04 LTS (development CI only) | `ubuntu:22.04` container |
 | Ubuntu 24.04 LTS | `ubuntu:24.04` container |
 | Ubuntu 26.04 LTS | `ubuntu:26.04` container |
 | Debian 13 | `debian:13` container |
