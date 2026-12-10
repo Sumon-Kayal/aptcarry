@@ -48,7 +48,7 @@ On a current Arch installation, update the system and install development librar
 ```bash
 sudo pacman -Syu --needed base-devel git vala glib2 libgee json-glib gtk3 vte3
 sudo pacman -S --needed python bash coreutils findutils grep gawk util-linux \
-    tar gzip xz pv rsync polkit librsvg fontconfig dconf cronie
+    tar gzip xz pv rsync polkit librsvg fontconfig dconf cronie which
 ```
 
 Use the repositories appropriate to the specific Arch derivative. The package names are based on the [Arch package index](https://archlinux.org/packages/), including [Vala](https://archlinux.org/packages/extra/x86_64/vala/), [GTK3 VTE](https://archlinux.org/packages/extra/x86_64/vte3/) and [libgee](https://archlinux.org/packages/extra/x86_64/libgee/). Avoid partial Arch upgrades. Installing cron does not automatically guarantee an enabled scheduler; configure it only if needed.
@@ -62,7 +62,7 @@ sudo dnf install gcc make git pkgconf-pkg-config vala glib2-devel \
     libgee-devel json-glib-devel gtk3-devel vte291-devel
 sudo dnf install python3 bash coreutils findutils grep gawk util-linux \
     tar gzip xz pv rsync polkit librsvg2 fontconfig dconf cronie \
-    gtk-update-icon-cache shadow-utils
+    gtk-update-icon-cache shadow-utils which
 ```
 
 Use the packages for the installed Fedora release. See Fedora's package indexes for [VTE GTK3 development files](https://packages.fedoraproject.org/pkgs/vte291/vte291-devel/), [libgee](https://packages.fedoraproject.org/pkgs/libgee/libgee-devel/), [JSON-GLib](https://packages.fedoraproject.org/pkgs/json-glib/json-glib-devel/) and [GTK3](https://packages.fedoraproject.org/pkgs/gtk3/gtk3-devel/). Enterprise RPM derivatives may need additional repositories or newer libraries; the Fedora command is not a verified RHEL/Rocky/AlmaLinux recipe.
@@ -106,7 +106,7 @@ Use that command only for the matching source installation, never to remove a pa
 
 ## Start with personal data
 
-Use a separate existing backup directory outside the home being archived, preferably on a Linux filesystem supporting atomic exchange. Replace the example path with the actual mounted backup location.
+Use a separate existing backup directory outside the home being archived, preferably on a Linux filesystem supporting atomic exchange. Replace the example path with a dedicated, empty trial directory at the actual mounted backup location. A selected-user home backup publishes a new active generation containing only the selected users; older archives can remain in retained `.home-generation-*` directories but ordinary restore uses `home/files/`. Do not reuse an existing multi-user backup directory for this trial.
 
 ```bash
 sudo aptcarry --backup-home --users "$USER" --basepath /path/to/backup
