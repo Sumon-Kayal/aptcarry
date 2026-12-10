@@ -975,6 +975,52 @@ public class MainWindow : Window {
 		rebuild_navigation();
 	}
 
+	// Check actual navigation without starting privileged operations.
+	private bool smoke_test_navigation(){
+		var previous = App.guimode;
+		bool ok = true;
+		foreach (GUIMode mode in new GUIMode[] {GUIMode.EASY, GUIMode.ADVANCED, GUIMode.EXPERT}){
+			App.guimode = mode;
+			guimode_changed();
+			foreach (string page in new string[] {"overview", "history", "progress", "general", "console", "logs"}){
+				bool present = false;
+				foreach (var child in navigation.get_children()){
+					if (child.name == page){ present = true; break; }
+				}
+				if (!present || stack.get_child_by_name(page) == null){
+					stderr.printf("Missing workspace page: %s\n", page);
+					ok = false;
+					continue;
+				}
+				show_page(page);
+				if (stack.visible_child_name != page){
+					stderr.printf("Cannot navigate to: %s\n", page);
+					ok = false;
+				}
+			}
+			foreach (string action in new string[] {"backup", "restore"}){
+				bool present = false;
+				foreach (var child in navigation.get_children()){
+					if (child.name == action){ present = true; break; }
+				}
+				if (!present || stack.get_child_by_name("all") == null){ ok = false; }
+			}
+			nav_search.text = "logs";
+			navigation.invalidate_filter();
+			foreach (var child in navigation.get_children()){
+				if (child.name == "logs" && !child.get_child_visible()){ ok = false; }
+				if (child.name == "overview" && child.get_child_visible()){ ok = false; }
+			}
+			nav_search.text = "";
+			navigation.invalidate_filter();
+		}
+		App.guimode = previous;
+		guimode_changed();
+		show_page("overview");
+		stdout.printf("GUI navigation smoke: %s\n", ok ? "OK" : "FAILED");
+		return ok;
+	}
+
 	// Exercise sidebar construction without starting privileged operations.
 	public bool smoke_test_capabilities(){
 		var previous = App.guimode;
@@ -990,6 +1036,7 @@ public class MainWindow : Window {
 			}
 		}
 		if (!box_all.smoke_test_profiles()){ ok = false; }
+		if (!smoke_test_navigation()){ ok = false; }
 		App.guimode = previous;
 		guimode_changed();
 		stdout.printf("GUI capability smoke: %s\n", ok ? "OK" : "FAILED");
