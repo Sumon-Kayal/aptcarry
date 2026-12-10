@@ -1,0 +1,64 @@
+# Release policy
+
+AptCarry follows a fixed, Debian-native release cycle. Dates are targets, not permission to ship a build with known data-loss or migration defects.
+
+## Current status
+
+Development version: **1.0.0~dev3**. Initial backup operations have been observed to work partially on Linux Mint. Complete backup and restoration, persistent logging, and reliable retention of previous home archives remain outstanding. Development builds are for testing only.
+
+Approved stable version: none
+
+## Cadence
+
+| Release type | Target cadence |
+| --- | --- |
+| Development builds | Every two weeks, starting 10 December 2026 |
+| Alpha and beta milestones | Monthly during active development, subject to readiness |
+| Stable feature releases | Every six months (June and December release windows) |
+| Maintenance releases | Monthly when fixes are needed |
+| Critical security fixes | As soon as a validated fix is available |
+| Distribution compatibility review | Every six months |
+
+Missed quality gates defer publication; they do not justify calling an incomplete build stable. The cadence is a maintainer policy, not an unattended release schedule. Tags are created deliberately after review.
+
+## Native package versions
+
+The authoritative package version is in `debian/changelog`; Debian source format remains `3.0 (native)`. Keep the public CLI and GTK version constants and documentation synchronized. The inherited internal CLI compatibility identifier is separate from the public version. Native versions have no Debian revision suffix. Git tags replace the Debian prerelease tilde with a hyphen.
+
+| Debian version | Git tag | Channel |
+| --- | --- | --- |
+| `1.0.0~dev3` | `v1.0.0-dev3` | Development |
+| `1.0.0~alpha1` | `v1.0.0-alpha1` | Alpha |
+| `1.0.0~beta1` | `v1.0.0-beta1` | Beta |
+| `1.0.0~rc1` | `v1.0.0-rc1` | Release candidate |
+| `1.0.0` | `v1.0.0` | Stable |
+| `1.0.1` | `v1.0.1` | Maintenance |
+
+All prereleases are published as GitHub prereleases. Do not promote a development build to stable by renaming it.
+
+## Native build matrix
+
+Each public tag must build and pass regression, package installation and version checks independently on Ubuntu 24.04 (Noble), Ubuntu 26.04 (Resolute), and Debian 13 (Trixie), AMD64. Publish one combined CLI/GTK Debian package per distribution, a source archive and SHA-256 checksums only after every required build succeeds. Mint and other derivatives need independent runtime testing before claiming validated support.
+
+## Milestones (planned, not implemented)
+
+| Version | Exit criteria |
+| --- | --- |
+| 1.0.0~dev3 | Diagnose partial backups; implement persistent logging and close remaining reliability defects |
+| 1.0.0~alpha1 | Transactional backup creation, safe retention, failure recovery |
+| 1.0.0~alpha2 | Integrity verification and versioned manifests |
+| 1.0.0~beta1 | Modern application migration, including Flatpak |
+| 1.0.0~beta2 | Restore preview and compatibility checks |
+| 1.0.0~rc1 | Feature freeze, security review, full migration tests |
+| 1.0.0 | First stable release after all gates pass |
+
+## Stable release gates
+
+- All native builds, regression tests and security checks pass.
+- Complete backup and restore verified in disposable VMs on each supported base, plus Linux Mint before claiming Mint runtime support.
+- Verify package, repository, configuration and home-data restoration, failure injection, insufficient disk space, interrupted backup and previous-backup retention.
+- No known data-loss, archive-integrity or critical security defects.
+- Review release notes, package version, checksums and supported-platform claims.
+- Record links to actual test evidence and maintainer review in this document for the exact version being released, then change the approval line above to `Approved stable version: X.Y.Z`. Do not approve a version without evidence. The release workflow rejects stable tags without that exact approval line; this is a manual attestation, not proof that runtime tests ran.
+
+No new features after RC; bug fixes, security fixes and documentation corrections only. For local testing use the Build and test workflow on a branch without creating a public release tag.
