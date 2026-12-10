@@ -8,6 +8,7 @@ url='https://github.com/Sumon-Kayal/aptcarry'
 license=('GPL-3.0-or-later')
 depends=('glib2' 'libgee' 'json-glib' 'gtk3' 'vte3' 'python' 'bash' 'coreutils' 'findutils' 'grep' 'gawk' 'util-linux' 'tar' 'gzip' 'xz' 'pv' 'rsync' 'polkit' 'librsvg' 'fontconfig' 'dconf' 'cronie' 'shadow' 'wget' 'gnupg' '7zip')
 makedepends=('vala' 'pkgconf' 'make' 'gcc')
+options=('!debug')
 source=()
 sha256sums=()
 
