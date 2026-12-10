@@ -8,7 +8,7 @@ AptCarry remains a Vala/GTK3 application. This review uses the seven source ZIP 
 | [Timeshift](https://github.com/linuxmint/timeshift) | `src/Utility/TeeJee.Logging.vala`, `src/Gtk/RsyncLogBox.vala`, `RsyncLogWindow.vala`, `RsyncSpaceCheckTask.vala` | Persistent diagnostics and GTK log viewing/export. Space estimation and safe operation locking remain future work. |
 | [MintBackup](https://github.com/linuxmint/mintbackup) | `usr/lib/linuxmint/mintbackup/mintbackup.py` | Adopt partial-archive naming and publication only after successful verification. Do not copy its legacy extraction logic. |
 | [Restic](https://github.com/restic/restic) | `cmd/restic/cmd_backup.go`, `cmd/restic/cmd_check.go` | Model failed backups as failures, retain old data, and plan independent verification. No Go backend incorporated. |
-| [Pika Backup](https://github.com/pika-backup/pika-backup) | `pika-backup-common/src/config/history.rs`, `src/borg/log_json.rs` under that crate | Bounded diagnostic history and separate status/progress concepts. Per-file output cap implemented; searchable history and retention remain pending. |
+| [Pika Backup](https://gitlab.gnome.org/World/pika-backup) | `pika-backup-common/src/config/history.rs`, `src/borg/log_json.rs` under that crate | Bounded diagnostic history and separate status/progress concepts. Per-file output cap implemented; searchable history and retention remain pending. |
 | [Debark](https://github.com/inferops/debark) | `core/install/evidencelog.go`, `api/schema/manifest.v1.schema.json` | Local operation evidence and future versioned manifests. No Go code or manifest schema copied. |
 | [APT Offline](https://github.com/rickysarraf/apt-offline) | `tests/test_download_checksum.py` | Require integrity verification before accepting downloads in a future offline-package implementation. No package resolver ported yet. |
 
@@ -28,7 +28,7 @@ Names are based on the supplied snapshots' AUTHORS, copyright, Cargo workspace m
 
 ## Implemented in dev3
 
-- Private root-owned operation logs under `/var/log/aptcarry/` for privileged backup/restore/remove/script operations, with UTC timestamps and INFO/WARNING/ERROR records. Each operation file is capped at approximately 2 MiB; debug command text is not written by default. Normal command exit records success/failure. Abrupt exit may leave no final status. External subprocess output and GTK-only events are not comprehensively captured.
+- Private root-owned operation logs under `/var/log/aptcarry/` for privileged backup/restore/remove/script operations, with UTC timestamps and INFO/WARNING/ERROR records. Each operation file is capped at 2 MiB, reserving space for the truncation warning and final normal-return status; debug command text is not written by default. Normal command exit records success/failure. Abrupt exit may leave no final status. External subprocess output and GTK-only events are not comprehensively captured.
 - GTK Logs page exports its displayed terminal scrollback through an explicit Save Logs action. Root operation files are separate and can be inspected by an administrator. No automatic upload; logs can still contain sensitive data and should be reviewed before sharing.
 - Home backup initialization preserves existing files. Ordinary home backup generations stage all selected users, verify compression, and use atomic directory exchange to publish the complete generation, retaining the prior generation separately. Redistribution mode uses per-archive publication. This is not a fully transactional whole-system backup engine; independent backups remain necessary.
 
@@ -52,4 +52,4 @@ This is a reference-source review, not a complete transitive dependency or inher
 
 ## Deferred
 
-Full JSON/JSONL logging, log rotation and historical GTK browsing; transactional whole-backup commits and rollback; disk-space checks and concurrency locks; checksum manifests; dependency-aware native Debian package bundles. Implement and test independently before promoting beyond development status.
+Full JSON/JSONL logging, log rotation and historical GTK browsing; transaction-wide commits and rollback across backup categories beyond ordinary home generations; disk-space checks, retention policy and concurrency locks; checksum manifests; dependency-aware native Debian package bundles. Implement and test independently before promoting beyond development status.

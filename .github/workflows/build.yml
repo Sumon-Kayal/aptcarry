@@ -216,7 +216,10 @@ jobs:
           mkdir -p debug-release
           install -m 0755 src/console/aptcarry debug-release/aptcarry
           install -m 0755 src/gtk/aptcarry-gtk debug-release/aptcarry-gtk
-          cp -a README.md LICENSE AUTHORS licenses debug-release/
+          cp -a README.md MANUAL.md CHANGELOG.md LICENSE AUTHORS licenses docs RELEASES.md UPSTREAM-REFERENCES.md LICENSE-AUDIT.md REGRESSION-REVIEW.md debug-release/
+          mkdir -p debug-release/src/gtk/share/pixmaps debug-release/debian
+          cp -a src/gtk/share/pixmaps/aptcarry-gtk.svg debug-release/src/gtk/share/pixmaps/
+          cp -a debian/copyright debug-release/debian/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: aptcarry-${{ github.sha }}-debug

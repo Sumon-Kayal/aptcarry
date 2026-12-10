@@ -1,7 +1,6 @@
+/Gtk/              -- GTK frontend; invokes the CLI for backup and restore operations
+/Utility/Console/  -- Non-GUI helper classes used by the frontend
+/Utility/Gtk/      -- GTK helper classes
+/share/            -- Installed UI artwork and application icon
 
-/Console/  -- Command-line version of this App; Does not contain GUI code (no references to Gtk, Gdk, etc)
-/Gtk/      -- Gtk version of this App; Contains GUI code (references to Gtk, Gdk, etc); Calls the commandline version to get work done;
-
-/Utility/          -- Helper classes
-/Utility/Console/  -- Helper classes; Does not contain GUI code (no references to Gtk, Gdk, etc)
-/Utility/Gtk/      -- Helper classes; Contains GUI code (references to Gtk, Gdk, etc)
+The frontend and CLI are distributed together in the aptcarry Debian package.
