@@ -2,32 +2,26 @@
 name: Assemble release assets
 on:
   workflow_call:
-    inputs:
-      source_sha:
-        description: Exact source commit resolved by the caller
-        type: string
-        default: ''
 permissions:
   contents: read
+# No shared Actions cache access in build or signing jobs.
+cache-mode: none
 jobs:
   build:
     uses: ./.github/workflows/build.yml
     with:
       distribution: ubuntu-24.04,ubuntu-26.04,debian-13
       build_type: packages
-      source_sha: ${{ inputs.source_sha }}
   experimental-gui:
     uses: ./.github/workflows/linux-gui.yml
     with:
       family: all
-      source_sha: ${{ inputs.source_sha }}
   source:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          ref: ${{ inputs.source_sha || '' }}
       - name: Archive exact release source and distribution compilation guides
         run: |
           set -euo pipefail
@@ -44,7 +38,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          ref: ${{ inputs.source_sha || '' }}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           pattern: aptcarry-*-*
@@ -98,7 +91,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          ref: ${{ inputs.source_sha || '' }}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           pattern: aptcarry-*-*
