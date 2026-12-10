@@ -1,4 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# This experimental package uses the upstream Vala makefiles, which do not
+# generate a complete RPM debug-source tree. Do not emit empty debug RPMs.
+%global debug_package %{nil}
 Name: aptcarry
 Version: %{aptcarry_version}
 Release: 1%{?dist}
