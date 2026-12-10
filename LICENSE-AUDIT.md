@@ -83,6 +83,17 @@ Declared runtime packages in debian/control: Python 3, GnuPG, apt, aptitude, dco
 
 See README Acknowledgements and UPSTREAM-REFERENCES.md for Restic BSD-2-Clause, Debark Apache-2.0 and NOTICE/trademark policy, Pika and Timeshift Creative Commons metadata, and APT Offline's file-specific GPL permissions. Credit is not evidence of inclusion. No reference ZIP is itself included in the tracked AptCarry tree.
 
+## Native dependency evidence collection
+
+The post-audit branch adds `scripts/collect-license-evidence.py` to collect installed package/version records, Depends/Pre-Depends/Recommends/Provides fields, APT candidate dependency graph, installed package files, ELF linkage, available distribution copyright documents and common license texts. It deduplicates copyright texts by SHA-256 and explicitly indexes missing notices. Run after installation on a disposable native build:
+
+```bash
+python3 scripts/collect-license-evidence.py license-evidence \\
+  --binary /usr/bin/aptcarry --binary /usr/bin/aptcarry-gtk
+```
+
+The native build workflow collects separate `license-evidence-noble`, `license-evidence-resolute`, and `license-evidence-trixie` artifacts. They are not release-package assets. The collector was smoke-tested on a local Debian environment using its installed Bash package; collection against the three AptCarry builds still requires CI validation and human review. The output includes unrelated installed runner packages as a superset and does not resolve virtual/alternative dependencies into a certified SBOM. Missing license documents must be investigated. The collector does not change installed packages or collect private home data.
+
 ## Stable-release checklist
 
 - [ ] Trace or replace every unresolved distributed image; preserve original author, license, and preferred source for modifications.
