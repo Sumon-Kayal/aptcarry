@@ -223,6 +223,7 @@ public class UserHomeDataManager : BackupManager {
 					"exclude." + Uuid.string_random() + ".part" : "exclude.list");
 				string exclusions = exclude_list_create(user, exclude_hidden, exclude_from_file, true);
 				if (!dry_run && !file_write(exclude_list, exclusions)){
+					if (redist){ file_delete(exclude_list); }
 					log_error(_("Could not write backup exclusions"));
 					status = false;
 					continue;
@@ -301,8 +302,6 @@ public class UserHomeDataManager : BackupManager {
 				retval = Posix.system("%s -t -- %s".printf(compressor, Shell.quote(temp_file)));
 			}
 
-			if (redist && exclude_list.length > 0){ file_delete(exclude_list); }
-
 			if (retval == 0 && !file_move(temp_file, tar_file, false)){
 				retval = 1;
 			}
@@ -310,11 +309,17 @@ public class UserHomeDataManager : BackupManager {
 			if (retval != 0){
 				status = false;
 				file_delete(temp_file);
+				if (redist && exclude_list.length > 0){ file_delete(exclude_list); }
 				log_error(_("Home backup failed. Close applications that are modifying files and retry. Any previous archive has been retained."));
 			}
 			else{
 				if (tar_file_gz != tar_file && file_exists(tar_file_gz)){ file_delete(tar_file_gz); }
 				if (tar_file_xz != tar_file && file_exists(tar_file_xz)){ file_delete(tar_file_xz); }
+				if (redist && exclude_list.length > 0 &&
+					!file_move(exclude_list, path_combine(backup_path_user, "exclude.list"), false)){
+					log_error(_("Archive published, but could not update the redistribution exclusions"), false, true);
+					file_delete(exclude_list);
+				}
 				log_msg("Created: %s".printf(tar_file.replace(basepath, "$basepath")));
 			}
 
