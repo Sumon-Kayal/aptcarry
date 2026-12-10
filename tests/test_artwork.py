@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Ensure only the explicitly licensed AptCarry artwork is shipped."""
+"""Check replacement UI artwork and the exact restored application icon."""
+import hashlib
 from pathlib import Path
 import unittest
 import xml.etree.ElementTree as ET
@@ -17,7 +18,7 @@ class ArtworkTests(unittest.TestCase):
         self.assertFalse(list(ROOT.glob("images/*.png")))
 
     def test_license_and_svg_structure(self):
-        paths = list(ICONS.glob("*.svg")) + [SHARE / "pixmaps" / "aptcarry-gtk.svg"]
+        paths = list(ICONS.glob("*.svg"))
         allowed = {"svg", "title", "rect", "circle", "path"}
         for path in paths:
             with self.subTest(path=path.name):
@@ -32,3 +33,11 @@ class ArtworkTests(unittest.TestCase):
                         self.assertFalse(key.lower().startswith("on"))
                         self.assertNotIn("href", key.lower())
                         self.assertNotIn("url(", value.lower())
+
+    def test_original_application_icon(self):
+        data = (SHARE / "pixmaps" / "aptcarry-gtk.svg").read_bytes()
+        blob = b"blob " + str(len(data)).encode("ascii") + b"\x00" + data
+        self.assertEqual(hashlib.sha1(blob, usedforsecurity=False).hexdigest(),
+                         "31c9eb7c7d717f3c653fc6b14a7a84378c7ac1a2")
+        root = ET.fromstring(data)
+        self.assertEqual(root.tag, "{http://www.w3.org/2000/svg}svg")

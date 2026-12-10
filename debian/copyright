@@ -4,8 +4,9 @@ Source: https://github.com/Sumon-Kayal/aptcarry
 Comment: The combined AptCarry application is distributed under GPL-3+
  because the inherited GPL-2+ code allows later versions and the repository
  migration helper requires GPL-3+. Existing upstream notices remain valid.
- The current artwork consists of newly drawn GPL-3+ SVGs; historical
- artwork has been removed or replaced. See LICENSE-AUDIT.md.
+ The 28 replacement UI SVGs are GPL-3+; the original application icon
+ is restored from main with unresolved individual provenance.
+ See LICENSE-AUDIT.md.
  The historical blanket GPL-2+ notice below comes from Aptik. It is not
  proof of authorship or licensing for every newer or third-party file.
  See LICENSE-AUDIT.md for file-level evidence and outstanding review.
@@ -54,10 +55,16 @@ License: FSF-license-document
  of this license document, but changing it is not allowed.
 
 Files: src/gtk/share/aptcarry-gtk/images/*.svg
- src/gtk/share/pixmaps/aptcarry-gtk.svg
  tests/test_artwork.py
 Copyright: 2026 AptCarry contributors
 License: GPL-3+
 Comment: Newly authored replacement artwork and regression tests.
  Historical images were removed or replaced rather than relicensed.
  See LICENSE-AUDIT.md for prior artwork provenance and credits.
+
+Files: src/gtk/share/pixmaps/aptcarry-gtk.svg
+Copyright: Original copyright holder not conclusively established
+License: unresolved
+ Restored unchanged from AptCarry main, blob 31c9eb7c7d717f3c653fc6b14a7a84378c7ac1a2.
+ Individual provenance and redistribution terms require confirmation.
+ This entry does not grant new rights. See LICENSE-AUDIT.md.

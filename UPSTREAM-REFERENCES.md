@@ -30,13 +30,13 @@ Names are based on the supplied snapshots' AUTHORS, copyright, Cargo workspace m
 
 - Private root-owned operation logs under `/var/log/aptcarry/` for privileged backup/restore/remove/script operations, with UTC timestamps and INFO/WARNING/ERROR records. Each operation file is capped at approximately 2 MiB; debug command text is not written by default. Normal command exit records success/failure. Abrupt exit may leave no final status. External subprocess output and GTK-only events are not comprehensively captured.
 - GTK Logs page exports its displayed terminal scrollback through an explicit Save Logs action. Root operation files are separate and can be inspected by an administrator. No automatic upload; logs can still contain sensitive data and should be reviewed before sharing.
-- Home backup initialization preserves existing files; unique partial archive names and non-clobbering shell output reduce accidental overwrite. Successful publication still depends on compression verification and filesystem operations. This is not a fully transactional backup engine; independent backups remain necessary.
+- Home backup initialization preserves existing files. Ordinary home backup generations stage all selected users, verify compression, and use atomic directory exchange to publish the complete generation, retaining the prior generation separately. Redistribution mode uses per-archive publication. This is not a fully transactional whole-system backup engine; independent backups remain necessary.
 
 ## License review
 
-See the [Third-party licenses and notices subsection of Acknowledgements](README.md#third-party-licenses-and-notices) for the consolidated license inventory, upstream copyright credits, Debark engine and GUI NOTICE links, and the retained Aptik LGPL text.
+See the [Third-party licenses and notices subsection of Acknowledgements](docs/ACKNOWLEDGEMENTS.md#third-party-licenses-and-notices) for the consolidated license inventory, upstream copyright credits, Debark engine and GUI NOTICE links, and the retained Aptik LGPL text.
 
-The seven supplied archives were reopened and their 26 README documents (seven root README files and 19 nested README documents) checked for licensing and attribution. Related LICENSE, COPYING, AUTHORS, NOTICE, Debian copyright, Cargo metadata, AppStream declarations, SVG metadata and selected source headers were checked. The README acknowledgement now includes the separate Creative Commons metadata/artwork terms, Debark trademark policy, APT Offline mixed GPL headers, and the Timeshift icon-font provenance limitation.
+The seven supplied archives were reopened and their 26 README documents (seven root README files and 19 nested README documents) checked for licensing and attribution. Related LICENSE, COPYING, AUTHORS, NOTICE, Debian copyright, Cargo metadata, AppStream declarations, SVG metadata and selected source headers were checked. The dedicated acknowledgements guide includes the separate Creative Commons metadata/artwork terms, Debark trademark policy, APT Offline mixed GPL headers, and the Timeshift icon-font provenance limitation.
 
 | Snapshot | Evidence checked for credits and licenses |
 | --- | --- |

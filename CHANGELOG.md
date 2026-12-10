@@ -2,7 +2,8 @@
 
 ## 1.0.0-dev3 — development (2026-12-10)
 
-- Replace all historical artwork with original GPL-3.0-or-later SVGs or remove obsolete screenshots; add artwork regression tests and ensure the SVG loader is installed.
+- Replace historical UI artwork with 28 GPL-3.0-or-later SVGs and remove obsolete screenshots; restore the original main-branch application icon at the maintainer's request, with its individual provenance still open. Add artwork regression tests and ensure the SVG loader is installed.
+- Simplify the README and separate installation, usage, build, safety, status and acknowledgements guides.
 
 - Adopt the fixed Debian-native release policy and synchronize public CLI, GTK and Debian package versions.
 - Mark development, alpha, beta and release-candidate tags as GitHub prereleases; require version-specific approval for stable publication.

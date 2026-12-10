@@ -116,9 +116,14 @@ Evidence artifacts: [Noble](https://github.com/Sumon-Kayal/aptcarry/actions/runs
 
 **Feature validation:** see [REGRESSION-REVIEW.md](REGRESSION-REVIEW.md). The artwork-enabled build and existing 22 tests passed on all three targets; additional archive-helper checks were executed on the extracted Trixie package. No full migration success is claimed.
 
+## Original application icon restored
+
+At the maintainer's request, `src/gtk/share/pixmaps/aptcarry-gtk.svg` is restored byte-for-byte from main (blob `31c9eb7c7d717f3c653fc6b14a7a84378c7ac1a2`). It was introduced by the AptCarry branding commit [bb7969d](https://github.com/Sumon-Kayal/aptcarry/commit/bb7969d4dbf11e228d608aad576e19229b7d444a). That history establishes repository provenance but not original authorship or an individual license grant. The 28 replacement UI SVGs remain explicitly GPL-3.0-or-later. LIC-01 remains remediated; LIC-02 is reopened only for the original application icon. The artwork regression test verifies its exact Git blob identity separately from the replacement icon license checks. This supersedes the historical artwork-remediation conclusion above for the current tree.
+
 ## Stable-release checklist
 
-- [x] Replace or remove every historical image from the current tracked tree; preserve prior attribution in this audit and original editable SVG source with explicit licensing.
+- [x] Replace or remove historical UI images and preserve their credits.
+- [ ] Confirm the restored main-branch application icon's individual license and provenance before stable approval.
 - [x] Trace and restore seven missing Vala source notices using original Aptik/Aptik GTK copyright evidence.
 - [x] Collect and review native installed dependency candidates and copyright evidence; inspect package checksums, file manifests and linkage for the three audited builds.
 - [ ] Complete interpretation of remaining free-form copyright notices and refresh evidence for the exact release build and any other supported alternatives before stable approval.
