@@ -144,7 +144,7 @@ public class SettingsBox : Gtk.Box {
 			App.include_packages = chk_packages.active;
 		});
 
-		var btn_data_only = new Gtk.Button.with_label(_("Select non-package items"));
+		var btn_data_only = new Gtk.Button.with_label(_("Exclude package migration"));
 		vbox.add(btn_data_only);
 		btn_data_only.clicked.connect(()=>{
 			chk_repo.active = false;
@@ -508,6 +508,7 @@ public class SettingsBox : Gtk.Box {
 		if (!App.include_cache){ cmd += " --skip-cache"; }
 
 		if (!App.include_packages){ cmd += " --skip-packages"; }
+		if (!App.include_repos && !App.include_cache && !App.include_packages && !App.include_scripts){ cmd += " --data-only"; }
 
 		if (!App.include_users){ cmd += " --skip-users"; }
 
