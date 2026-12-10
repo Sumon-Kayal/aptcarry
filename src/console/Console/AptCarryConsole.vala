@@ -299,6 +299,7 @@ public class AptCarryConsole : GLib.Object {
 		string msg = "\n" + AppName + " v" + AppVersion + " by %s (%s)".printf(AppAuthor, AppAuthorEmail) + "\n\n";
 
 		msg += _("Usage") + ": aptcarry <command> [options]\n\n";
+		msg += _("Package operations require a supported host backend. Non-package migration does not; selected categories still require their own tools.") + "\n\n";
 
 		msg += fmt2.printf(Messages.TASK_REPOS);
 		
@@ -311,7 +312,7 @@ public class AptCarryConsole : GLib.Object {
 		msg += fmt.printf("", _("global apt key import and keyserver retrieval (trusts the backup)"));
 		msg += "\n";
 
-		msg += "%s: %s, %s,\n%s\n\n".printf(_("Supports"), "apt (Debian & Derivatives)", "pacman (Arch & Derivatives)", "dnf/yum (Fedora & Derivatives)");
+		msg += "%s: %s, %s\n\n".printf(_("Backends"), "apt (Debian & Derivatives)", "pacman (Arch & Derivatives; experimental)");
 		
 		msg += fmt2.printf(Messages.TASK_CACHE);
 
@@ -321,7 +322,7 @@ public class AptCarryConsole : GLib.Object {
 		msg += fmt.printf("--clear-cache", _("Remove downloaded packages from system cache"));
 		msg += "\n";
 
-		msg += "%s: %s, %s\n\n".printf(_("Supports"), "apt (Debian & Derivatives)", "pacman (Arch & Derivatives)");
+		msg += "%s: %s, %s\n\n".printf(_("Backends"), "apt (Debian & Derivatives)", "pacman (Arch & Derivatives; experimental)");
 
 		msg += fmt2.printf(Messages.TASK_PACKAGES);
 
@@ -342,7 +343,7 @@ public class AptCarryConsole : GLib.Object {
 		msg += fmt.printf("--exclude-pkg-fonts", _("Exclude font packages (included by default)"));
 		msg += "\n";
 
-		msg += "%s: %s, %s,\n%s\n\n".printf(_("Supports"), "apt (Debian & Derivatives)", "pacman (Arch & Derivatives)", "dnf/yum (Fedora & Derivatives)");
+		msg += "%s: %s, %s,\n%s\n\n".printf(_("Backends"), "apt (Debian & Derivatives)", "pacman (Arch & Derivatives; experimental)", "dnf/yum (Fedora & Derivatives; experimental)");
 
 		msg += fmt2.printf(Messages.TASK_USERS);
 
