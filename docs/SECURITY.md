@@ -2,7 +2,7 @@
 
 [Back to README](../README.md)
 
-AptCarry is designed to help migrate Debian-based systems, not to replace an independent disaster-recovery backup. Please review the following limitations before restoring system data.
+AptCarry is designed to help migrate Linux systems, with native Debian-family packages and experimental Arch/Fedora source builds, not to replace an independent disaster-recovery backup. Please review the following limitations before restoring system data.
 
 ## Security and Backup Safety
 
@@ -13,7 +13,7 @@ AptCarry performs operations that may modify system packages, software repositor
 
 ### Repository Migration
 
-Modern APT repository handling includes:
+Modern APT repository handling (Debian/Ubuntu family only) includes:
 
 - Support for scoped repository signing keys.
 - Protection against restoring official distribution repositories.
@@ -24,7 +24,7 @@ Modern APT repository handling includes:
 
 Legacy repository restoration requires explicit `--legacy-repos` opt-in. Legacy global key operations are unavailable on systems where `apt-key` has been removed.
 
-Deleting a raw backed-up `.list` file does not exclude its scoped manifest entry. Use repository exclusions or remove the corresponding manifest record. Install the matching AptCarry package and its dependencies on the destination before using a generated `restore-all.sh`.
+Deleting a raw backed-up `.list` file does not exclude its scoped manifest entry. Use repository exclusions or remove the corresponding manifest record. Install the matching AptCarry package or compatible source build and its dependencies on the destination before using a generated `restore-all.sh`. Fedora/RPM repository and cache migration are disabled; experimental package backends do not translate package names across families.
 
 ### Non-package and cross-distribution restoration
 
