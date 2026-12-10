@@ -13,3 +13,5 @@ Some inherited graphical assets have incomplete provenance or licensing metadata
 See [AUTHORS](../AUTHORS) and [Debian copyright](../debian/copyright) for existing attribution and package metadata.
 
 For credits and the consolidated reference-project license and NOTICE inventory, see [README — Acknowledgements: Third-party licenses and notices](../README.md#third-party-licenses-and-notices). Restic and Debark are design references, not bundled third-party implementations; no license terms are changed by listing them there.
+
+See [LICENSE-AUDIT.md](../LICENSE-AUDIT.md) for the immutable per-file inventory, known artwork origins, verified CI action licenses, and unresolved provenance and dependency findings. Do not interpret the project-wide license as a new grant over unidentified artwork. Resolve the open findings before stable-release approval.
