@@ -49,6 +49,7 @@ public class SettingsBox : Gtk.Box {
 	private bool backup_custom_selected = false;
 	private Gtk.CheckButton compress_xz;
 	private Gtk.ComboBoxText profiles;
+	private bool applying_profile = false;
 	
 	// init -------------------------
 	
@@ -374,7 +375,8 @@ public class SettingsBox : Gtk.Box {
 		btn_data_only.clicked.connect(()=>{ chk_scripts.active = false; profiles.active_id = "custom"; });
 		profiles.changed.connect(()=>{
 			string? profile = profiles.active_id;
-			if (profile == null || profile == "custom"){ return; }
+			if (profile == null || profile == "custom" || applying_profile){ return; }
+			applying_profile = true;
 			bool all = profile == "complete";
 			bool software = profile == "software";
 			bool desktop = profile == "desktop";
@@ -409,21 +411,22 @@ public class SettingsBox : Gtk.Box {
 			else { backup_custom_selected = chk_files.active; }
 			chk_scripts.active = chk_scripts.sensitive && false;
 			App.include_scripts = chk_scripts.active;
+			applying_profile = false;
 		});
-		chk_repo.clicked.connect(()=>{ profiles.active_id = "custom"; });
-		chk_cache.clicked.connect(()=>{ profiles.active_id = "custom"; });
-		chk_packages.clicked.connect(()=>{ profiles.active_id = "custom"; });
-		chk_users.clicked.connect(()=>{ profiles.active_id = "custom"; });
-		chk_groups.clicked.connect(()=>{ profiles.active_id = "custom"; });
-		chk_home.clicked.connect(()=>{ profiles.active_id = "custom"; });
-		chk_mounts.clicked.connect(()=>{ profiles.active_id = "custom"; });
-		chk_dconf.clicked.connect(()=>{ profiles.active_id = "custom"; });
-		chk_cron.clicked.connect(()=>{ profiles.active_id = "custom"; });
-		chk_icons.clicked.connect(()=>{ profiles.active_id = "custom"; });
-		chk_themes.clicked.connect(()=>{ profiles.active_id = "custom"; });
-		chk_fonts.clicked.connect(()=>{ profiles.active_id = "custom"; });
-		chk_files.clicked.connect(()=>{ if (!updating_files){ profiles.active_id = "custom"; } });
-		chk_scripts.clicked.connect(()=>{ profiles.active_id = "custom"; });
+		chk_repo.clicked.connect(()=>{ if (!applying_profile){ profiles.active_id = "custom"; } });
+		chk_cache.clicked.connect(()=>{ if (!applying_profile){ profiles.active_id = "custom"; } });
+		chk_packages.clicked.connect(()=>{ if (!applying_profile){ profiles.active_id = "custom"; } });
+		chk_users.clicked.connect(()=>{ if (!applying_profile){ profiles.active_id = "custom"; } });
+		chk_groups.clicked.connect(()=>{ if (!applying_profile){ profiles.active_id = "custom"; } });
+		chk_home.clicked.connect(()=>{ if (!applying_profile){ profiles.active_id = "custom"; } });
+		chk_mounts.clicked.connect(()=>{ if (!applying_profile){ profiles.active_id = "custom"; } });
+		chk_dconf.clicked.connect(()=>{ if (!applying_profile){ profiles.active_id = "custom"; } });
+		chk_cron.clicked.connect(()=>{ if (!applying_profile){ profiles.active_id = "custom"; } });
+		chk_icons.clicked.connect(()=>{ if (!applying_profile){ profiles.active_id = "custom"; } });
+		chk_themes.clicked.connect(()=>{ if (!applying_profile){ profiles.active_id = "custom"; } });
+		chk_fonts.clicked.connect(()=>{ if (!applying_profile){ profiles.active_id = "custom"; } });
+		chk_files.clicked.connect(()=>{ if (!updating_files && !applying_profile){ profiles.active_id = "custom"; } });
+		chk_scripts.clicked.connect(()=>{ if (!applying_profile){ profiles.active_id = "custom"; } });
 
 
 		// ----------------------------
@@ -454,17 +457,17 @@ public class SettingsBox : Gtk.Box {
 	// Called only by the existing display smoke-test mode.
 	public bool smoke_test_profiles(){
 		profiles.active_id = "personal";
-		bool personal = !App.include_packages && !App.include_repos && !App.include_cache &&
+		bool personal = profiles.active_id == "personal" && !App.include_packages && !App.include_repos && !App.include_cache &&
 			!App.include_scripts && !App.include_mounts && !App.include_users &&
 			App.include_home == App.category_available("home");
 		profiles.active_id = "software";
-		bool software = !App.include_home && !App.include_scripts &&
+		bool software = profiles.active_id == "software" && !App.include_home && !App.include_scripts &&
 			App.include_packages == App.category_available("packages") &&
 			App.include_repos == App.category_available("repos");
 		profiles.active_id = "desktop";
-		bool desktop = !App.include_packages && !App.include_scripts && App.include_home == App.category_available("home") && App.include_fonts == App.category_available("fonts");
+		bool desktop = profiles.active_id == "desktop" && !App.include_packages && !App.include_scripts && App.include_home == App.category_available("home") && App.include_fonts == App.category_available("fonts");
 		profiles.active_id = "complete";
-		bool complete = !App.include_scripts && (!App.include_cache || App.category_available("cache"));
+		bool complete = profiles.active_id == "complete" && !App.include_scripts && (!App.include_cache || App.category_available("cache"));
 		profiles.active_id = "custom";
 		bool custom = true;
 		if (App.mode == Mode.BACKUP && App.category_available("files")){
