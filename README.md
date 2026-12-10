@@ -155,12 +155,12 @@ The project includes native package builds and automated regression tests. See [
 
 | Workflow | Purpose |
 | --- | --- |
-| [Build and test](.github/workflows/build.yml) | Native AMD64 builds, regression tests and license evidence |
-| [Release](.github/workflows/release.yml) | Version-tagged public releases |
+| [Build and test](.github/workflows/build.yml) | Native AMD64 builds, CLI/GTK regression gate, GUI diagnostics and manual multi-target packages/debug/both |
+| [Release](.github/workflows/release.yml) | Manual candidate artifacts or version-tagged publication gated on all regression checks |
 | [CodeQL](.github/workflows/codeql.yml) | Security analysis |
 | [Linux GUI smoke tests](.github/workflows/linux-gui.yml) | Experimental Arch/Fedora source builds and X11 startup |
 
-Development, alpha, beta and release-candidate tags are published as prereleases. Stable versions require exact-version approval and validation. See the [build guide](docs/BUILDING.md) and [release policy](RELEASES.md).
+Manual workflows accept any individual native target, any pair or all three. Candidate builds do not publish releases; publication requires all native targets, experimental GUI checks and an existing matching tag. Development, alpha, beta and release-candidate tags are published as prereleases. Stable versions require exact-version approval and validation. See the [build guide](docs/BUILDING.md) and [release policy](RELEASES.md).
 
 ## Project Structure
 
