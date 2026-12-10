@@ -1,6 +1,6 @@
 ## AptCarry User Manual
 
-AptCarry is an independently maintained fork of Tony George's Aptik. The supported build targets are Debian-based AMD64 systems; references to other package managers below describe inherited functionality, not validated support. Run `aptcarry --help` for the exact options in your installed build.
+AptCarry is an independently maintained fork of Tony George's Aptik. Native package targets are Ubuntu 24.04, Ubuntu 26.04 and Debian 13 (AMD64). Arch and Fedora have experimental source-build/X11 smoke coverage, not validated migration support. Package operations require the matching host backend; non-package operations only require their category prerequisites. See [Non-Debian Linux](docs/NON-DEBIAN.md). Run `aptcarry --help` for the exact options in your installed build.
 
 This is a development build for testing only. See the [release policy](RELEASES.md) for versioning, release gates and known limitations.
 
@@ -19,6 +19,8 @@ AptCarry v1.0.0~dev4 by Tony George (teejeetech@gmail.com)
 
 Usage: aptcarry <command> [options]
 
+Package operations require a supported host backend. Non-package migration does not; selected categories still require their own tools.
+
 Software Repositories -----------------------------------
 
 Commands:
@@ -28,8 +30,7 @@ Commands:
   --import-missing-keys          Find and import missing keys for apt repos (requires --legacy-repos)
   --legacy-repos                 Opt in to legacy unscoped repository restoration
 
-Supports: apt (Debian & Derivatives), pacman (Arch & Derivatives),
-dnf/yum (Fedora & Derivatives)
+Backends: apt (Debian & Derivatives), pacman (Arch & Derivatives; experimental)
 
 Downloaded Packages -----------------------------------
 
@@ -38,7 +39,7 @@ Commands:
   --restore-cache                Copy packages to system cache from backup
   --clear-cache                  Remove downloaded packages from system cache
 
-Supports: apt (Debian & Derivatives), pacman (Arch & Derivatives)
+Backends: apt (Debian & Derivatives), pacman (Arch & Derivatives; experimental)
 
 Installed Software -----------------------------------
 
@@ -57,8 +58,8 @@ Options (--backup-packages):
   --exclude-pkg-themes           Exclude theme packages (included by default)
   --exclude-pkg-fonts            Exclude font packages (included by default)
 
-Supports: apt (Debian & Derivatives), pacman (Arch & Derivatives),
-dnf/yum (Fedora & Derivatives)
+Backends: apt (Debian & Derivatives), pacman (Arch & Derivatives; experimental),
+dnf/yum (Fedora & Derivatives; experimental)
 
 User Accounts -----------------------------------
 
