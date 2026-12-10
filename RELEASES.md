@@ -59,6 +59,7 @@ Each public tag must build and pass regression, package installation and version
 - Verify package, repository, configuration and home-data restoration, failure injection, insufficient disk space, interrupted backup and previous-backup retention.
 - No known data-loss, archive-integrity or critical security defects.
 - Review release notes, package version, checksums and supported-platform claims.
+- Complete the [license and provenance audit](LICENSE-AUDIT.md), including original or demonstrably licensed distributed artwork and exact native dependency copyright evidence. Do not grant stable approval while unresolved redistribution issues remain.
 - Record links to actual test evidence and maintainer review in this document for the exact version being released, then change the approval line above to `Approved stable version: X.Y.Z`. Do not approve a version without evidence. The release workflow rejects stable tags without that exact approval line; this is a manual attestation, not proof that runtime tests ran.
 
 No new features after RC; bug fixes, security fixes and documentation corrections only. For local testing use the Build and test workflow on a branch without creating a public release tag.
