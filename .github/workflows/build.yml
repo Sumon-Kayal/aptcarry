@@ -21,6 +21,7 @@ on:
           - ubuntu-24.04,ubuntu-26.04
           - ubuntu-24.04,debian-13
           - ubuntu-26.04,debian-13
+          - ubuntu-24.04,ubuntu-26.04,debian-13
       build_type:
         description: Artifact type
         required: true
@@ -356,7 +357,7 @@ jobs:
         run: |
           set -euo pipefail
           case "$DISTRIBUTION" in
-            all|ubuntu-22.04|ubuntu-24.04|ubuntu-26.04|debian-13|ubuntu-24.04,ubuntu-26.04|ubuntu-24.04,debian-13|ubuntu-26.04,debian-13) ;;
+            all|ubuntu-22.04|ubuntu-24.04|ubuntu-26.04|debian-13|ubuntu-24.04,ubuntu-26.04|ubuntu-24.04,debian-13|ubuntu-26.04,debian-13|ubuntu-24.04,ubuntu-26.04,debian-13) ;;
             *) echo "::error::Unsupported distribution selection"; exit 1 ;;
           esac
           case "$BUILD_TYPE" in packages|debug|both) ;; *) exit 1 ;; esac
