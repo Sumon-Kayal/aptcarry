@@ -9,7 +9,12 @@
 - Mark development, alpha, beta and release-candidate tags as GitHub prereleases; require version-specific approval for stable publication.
 - Partial backup functionality observed on Linux Mint; full migration verification remains pending.
 - Adapt inherited logging for private, bounded per-operation administrative log files and add explicit GTK log export.
-- Preserve previous home archives during initialization and use unique partial archive names with non-clobbering output.
+- Stage ordinary home backups as a complete selected-user generation, verify archives, synchronize files and publish atomically on supported Linux filesystems. Retain previous generations separately; redistribution mode retains per-archive publication.
+- Reserve space within the 2 MiB operation log limit for the truncation warning and final normal-return status.
+- Correct font and dconf restore category checks and add the missing dconf directory mapping.
+- Replace predictable custom archive temporary filenames with unique, non-clobbering partial files.
+- Restore seven inherited Vala license notices and add native dependency evidence collection; retain unresolved icon provenance and free-form copyright interpretation as stable-release blockers.
+- Add six backup/log regression tests and a separate original-icon identity test; the suite contains 29 test methods.
 - Review all seven supplied reference projects and document adaptation scope and licensing in `UPSTREAM-REFERENCES.md`.
 
 - Attribute the donation link and donation dialog explicitly to Tony George; retain original donation destinations.
@@ -18,7 +23,7 @@
 - Report actual theme and icon archive success or failure.
 - Read compressed or uncompressed installer package history directly; warn when unavailable and skip distribution-specific filtering and empty package file-list generation.
 - Detect failed home archive pipelines, verify compression integrity before publication and remove unsuccessful temporary archives.
-- Home archive retention has been improved, but transaction-wide rollback, log rotation and failure-injection validation remain pending. Keep independent backups.
+- Ordinary home-generation publication is transactional on supported filesystems; whole-system rollback, log rotation and full privileged failure-injection validation remain pending. Retained generations require additional storage. Keep independent backups.
 - Synchronize the README, user manual, package changelog and issue templates with the branch. Runtime migration validation remains outstanding.
 
 ## 1.0.0-dev2 — 2026-12-09

@@ -4,7 +4,7 @@ AptCarry follows a fixed, Debian-native release cycle. Dates are targets, not pe
 
 ## Current status
 
-Development version: **1.0.0~dev3**. Initial backup operations have been observed to work partially on Linux Mint. Private CLI operation logging, GTK export and home archive retention improvements are implemented but require CI and runtime validation. Complete backup and restoration, log rotation and transaction-wide failure recovery remain outstanding. Development builds are for testing only.
+Development version: **1.0.0~dev3**. Initial backup operations have been observed to work partially on Linux Mint. Private CLI operation logging, GTK export, atomic ordinary home-generation publication and corrected font/dconf restore checks are implemented. Native builds and automated regression tests have passed; full privileged runtime validation, log rotation, whole-system transaction recovery and final licensing clearance remain outstanding. Development builds are for testing only.
 
 Approved stable version: none
 
@@ -45,7 +45,7 @@ Each public tag must build and pass regression, package installation and version
 | Version | Exit criteria |
 | --- | --- |
 | 1.0.0~dev3 | Diagnose partial backups; implement persistent logging and close remaining reliability defects |
-| 1.0.0~alpha1 | Transactional backup creation, safe retention, failure recovery |
+| 1.0.0~alpha1 | Validate ordinary home-generation transactions and extend transactional backup creation, safe retention and failure recovery across other categories |
 | 1.0.0~alpha2 | Integrity verification and versioned manifests |
 | 1.0.0~beta1 | Native APT/dpkg application migration and offline dependency handling |
 | 1.0.0~beta2 | Restore preview and compatibility checks |

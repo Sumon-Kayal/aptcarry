@@ -6,9 +6,9 @@ AptCarry is currently at the development stage (`1.0.0~dev3`). Partial backup fu
 
 | Area | Evidence / status |
 | --- | --- |
-| Native builds and installation | [Noble, Resolute and Trixie passed before the README/icon update](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48517815556) |
-| Repository and artwork regression checks | Passing on previous tested builds |
-| Home generation publication and log cap | Code fixes and regression tests added; full privileged runtime testing remains necessary |
+| Native builds and installation | [Noble, Resolute and Trixie passed after the README/icon update](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48518736800) |
+| Repository and artwork regression checks | 29 test methods in the current suite; all three native regression steps passed in run 48518736800 |
+| Home generation publication and log cap | Atomic publication and bounded logging fixes covered by helper and logger tests; full privileged runtime testing remains necessary |
 | Fonts and dconf restore | Corrected category checks; full restore not yet verified |
 | GTK Logs and export | Implemented; interactive verification pending |
 | Source attribution | Seven missing Vala notices restored |

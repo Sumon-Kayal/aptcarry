@@ -192,7 +192,7 @@ Ordinary home backups use atomic directory exchange where the filesystem support
 
 ## Project Status
 
-AptCarry is currently under active development at `1.0.0~dev3`. The [successful native build before the documentation and icon update](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48517815556) passed on Noble, Resolute and Trixie. Compilation and automated tests do not guarantee complete migration compatibility.
+AptCarry is currently under active development at `1.0.0~dev3`. The [successful native build after the original icon and documentation update](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48518736800) passed on Noble, Resolute and Trixie. Compilation and automated tests do not guarantee complete migration compatibility.
 
 See [Project Status](docs/STATUS.md), [Regression Review](REGRESSION-REVIEW.md) and [Release Policy](RELEASES.md) for evidence and remaining work.
 

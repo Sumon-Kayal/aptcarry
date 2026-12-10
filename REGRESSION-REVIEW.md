@@ -9,7 +9,7 @@ Reviewed branch `fix/donation-and-logs`, code baseline [92f6eec](https://github.
 - Verified the checksum and extracted the Trixie package artifact 16386133666. Ran its shipped Python archive helper against isolated temporary fixtures. Twelve assertions passed: valid archive dry run without writes; gzip and XZ content round-trip; rejection of traversal, absolute paths, hard links, FIFOs, escaping symbolic links, duplicate member paths, existing destination symbolic links and symbolic-link archive inputs; private directory/file permissions. These test the archive helper, not the full Vala backup pipeline.
 - The local container lacks libgee and VTE runtime libraries, so neither a full CLI run nor a graphical session could be tested locally. CI installation/version tests provide narrower evidence.
 
-## Feature matrix
+## Feature matrix (original reviewed snapshot)
 
 | Feature | Evidence |
 | --- | --- |
@@ -24,18 +24,33 @@ Reviewed branch `fix/donation-and-logs`, code baseline [92f6eec](https://github.
 | Fonts-only and dconf-only restore | Known inherited defects, below |
 | Full system migration | Not verified |
 
-## Confirmed source-level defects (present on main as well)
+## Historical source-level defects (present on main as well)
 
 1. `AptCarryConsole.restore_fonts()` checks `BackupType.ICONS` rather than `BackupType.FONTS`, causing valid font-only backups to be rejected when the icons directory is absent.
 2. `restore_dconf_settings()` checks `BackupType.MOUNTS`, not dconf. `check_backup_dir_exists()` has no `BackupType.DCONF` switch case even though the enum contains DCONF. A dconf-only restore can therefore fail its unrelated directory check.
 
 These are inherited defects, not demonstrated regressions introduced by the license/asset changes. No destructive system restore was attempted. No feature logic was modified by this review.
 
-## Additional risk areas to validate
+## Original risk areas (before subsequent fixes)
 
 - Existing home archives are retained by initialization and published after compression verification; user-directory/exclude-list handling still merits fault injection and permission review. The custom archive path still uses a predictable .temp filename. Test interruption, insufficient disk space, empty selections, simultaneous processes, and restore to a disposable user.
 - Persistent logging uses a 2 MiB per-file cap; a final status may be absent when the cap has been reached or an operation exits abruptly. Rotation and full subprocess capture remain pending.
 - GTK export, terminal scrollback, icon fallback and theme rendering require a real or virtual graphical session test.
 - Build/installation success and static review cannot establish that all privileged migrations are regression-free.
 
-Release remains dev3. Before alpha, fix the confirmed category-check defects and exercise the backup/restore matrix on disposable Linux Mint and native distribution environments.
+## Follow-up validation — dev3
+
+The original findings above describe the earlier reviewed snapshot. Subsequent commits implement the following corrections:
+
+| Finding | Follow-up |
+| --- | --- |
+| Font and dconf category checks | Fixed in [9302f89](https://github.com/Sumon-Kayal/aptcarry/commit/9302f8920fafca6d6e7d8380f9ed315e7d92ad23) |
+| Mixed and stale home archives | Ordinary selected-user generations stage and publish atomically; older generations are retained separately |
+| Log cap and final status | Reserved space for warning and final status on normal return |
+| Predictable custom archive temporary filename | Replaced with unique non-clobbering partial paths |
+| Interrupted publication | Cleanup checks generation identity; uncertain outcomes retain both directories |
+| Original application icon | Restored from main; exact blob identity tested separately |
+
+[Native build 48517815556](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48517815556) passed after backup fixes. [Native build 48518736800](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48518736800) passed after the original icon and documentation changes. All three target jobs passed compilation, installation and regression checks. The current suite contains 20 repository, 3 artwork and 6 backup/log test methods. The additional archive-helper checks above were performed on the earlier Trixie artifact, not repeated on every later build.
+
+Release remains dev3. Full privileged backup/restore, GTK interactions, concurrency, interruption and low-space testing remain necessary. Atomic directory exchange requires filesystem support and retained generations consume space. Log rotation and complete subprocess capture remain outstanding.
