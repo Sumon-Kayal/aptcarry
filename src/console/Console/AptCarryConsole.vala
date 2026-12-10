@@ -126,6 +126,7 @@ public class AptCarryConsole : GLib.Object {
 		App = console;
 		
 		bool is_success = console.parse_arguments(args);
+		finish_operation_log(is_success);
 		return (is_success) ? 0 : 1;
 	}
 
@@ -829,6 +830,10 @@ public class AptCarryConsole : GLib.Object {
 		if (dry_run && command != "--restore-files" && command != "--restore-scripts" && command != "--exec-scripts"){
 			log_error(_("Dry-run is not yet supported for this command; no restore was started."));
 			return false;
+		}
+
+		if (!dry_run && (command.has_prefix("--backup-") || command.has_prefix("--restore-") || command == "--remove-all" || command == "--exec-scripts")){
+			start_operation_log(command);
 		}
 
 		// process command ----------------------------------
