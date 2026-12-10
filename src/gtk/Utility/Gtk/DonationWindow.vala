@@ -60,11 +60,12 @@ public class DonationWindow : Gtk.Window {
 
 		//get_action_area().visible = false;
 
-		string msg = _("Did you find this application useful? You can buy me a coffee or make a donation via PayPal to show your support. This application is free and will continue to remain that way. Your contributions will help keep the project alive and support future development.\n\nI sometimes create exclusive plugins and addons for people who donate. You can make a donation for $10 or more by PayPal to receive the plugins by email. See the \"Donation Features\" link below for more details.\n\nPlease use the GitHub issue tracker for reporting issues and requesting features.");
+		string msg = _("Did you find this application useful? You can buy %s a coffee or donate via PayPal to support the original Aptik developer. AptCarry is an independently maintained free and open-source fork. The donation links below belong to the original developer. See the original project's Donation Features link for details.\n\nPlease use the AptCarry GitHub issue tracker to report issues and request features.");
 
 		/*msg += "\n\nIf you make a donation to this project you will receive a plugin as a special gift. This plugin generates a stand-alone installer from the backup files. The installer can be executed on a fresh Linux installation to transform it to the original system. You can distribute this installer as a \"transformation pack\" to create your own customized distribution.\n\nThanks,\nTony George";*/
 		
-		var label = new Gtk.Label(msg);
+		var label = new Gtk.Label(null);
+		label.set_markup(Markup.escape_text(msg).printf("<b>Tony George</b>"));
 		label.wrap = true;
 		label.wrap_mode = Pango.WrapMode.WORD;
 		label.max_width_chars = 50;
@@ -136,7 +137,7 @@ public class DonationWindow : Gtk.Window {
 		});
 
 		// medium
-		button = new Gtk.LinkButton.with_label("", _("Follow me on Medium"));
+		button = new Gtk.LinkButton.with_label("", _("Follow Tony George on Medium"));
 		button.set_tooltip_text("https://medium.com/@teejeetech");
 		vbox_main.add(button);
 		button.clicked.connect(() => {
