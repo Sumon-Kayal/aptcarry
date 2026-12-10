@@ -94,9 +94,15 @@ python3 scripts/collect-license-evidence.py license-evidence \\
 
 The native build workflow collects separate `license-evidence-noble`, `license-evidence-resolute`, and `license-evidence-trixie` artifacts. They are not release-package assets. The collector was smoke-tested on a local Debian environment using its installed Bash package; collection against the three AptCarry builds still requires CI validation and human review. The output includes unrelated installed runner packages as a superset and does not resolve virtual/alternative dependencies into a certified SBOM. Missing license documents must be investigated. The collector does not change installed packages or collect private home data.
 
+## Artwork remediation — 2026-12-10
+
+**LIC-01 and LIC-02: remediated in the current tracked tree by replacement/removal.** Commit [a15a2a2369fba48cd5b6247c464ab7f46840ef38](https://github.com/Sumon-Kayal/aptcarry/commit/a15a2a2369fba48cd5b6247c464ab7f46840ef38) removes or replaces every historical image in the audited snapshot. The 28 UI icons and one application logo are newly drawn geometric SVGs; all 29 carry explicit GPL-3.0-or-later source notices. The 12 runtime PNGs were replaced with SVGs of the same basename, 17 existing SVG paths were rewritten, and two unused historical screenshots were removed. GTK's application-icon fallback now selects SVG. The original 31 historical blobs and their provenance findings remain documented below; the Git history and existing published artifacts are not rewritten. No claim of retroactive clearance is made.
+
+The new `tests/test_artwork.py` checks the expected icon set, individual license markers and SVG structure. Native package compilation and visual checks in GTK remain to be verified. The runtime SVG loader is declared separately in Debian package dependencies. LIC-05 is addressed for the current artwork and Python helpers, but the historical blanket notice still requires review for the remaining source files. Source and transitive dependency findings remain open.
+
 ## Stable-release checklist
 
-- [ ] Trace or replace every unresolved distributed image; preserve original author, license, and preferred source for modifications.
+- [x] Replace or remove every historical image from the current tracked tree; preserve prior attribution in this audit and original editable SVG source with explicit licensing.
 - [ ] Confirm remaining unmarked Vala source provenance and add accurate notices without removing existing headers.
 - [ ] Verify source and binary package manifests, runtime dependency versions, alternatives, linkage, and exact copyright texts in all native environments. Distinguish build-only dependencies from deployed dependencies and document the precise scope of the resolved graph.
 - [ ] Review source-level provenance for any newly imported components, and any license compatibility or redistribution requirements, before direct reuse.

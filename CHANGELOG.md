@@ -2,6 +2,8 @@
 
 ## 1.0.0-dev3 — development (2026-12-10)
 
+- Replace all historical artwork with original GPL-3.0-or-later SVGs or remove obsolete screenshots; add artwork regression tests and ensure the SVG loader is installed.
+
 - Adopt the fixed Debian-native release policy and synchronize public CLI, GTK and Debian package versions.
 - Mark development, alpha, beta and release-candidate tags as GitHub prereleases; require version-specific approval for stable publication.
 - Partial backup functionality observed on Linux Mint; full migration verification remains pending.
