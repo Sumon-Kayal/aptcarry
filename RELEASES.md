@@ -68,9 +68,9 @@ No new features after RC; bug fixes, security fixes and documentation correction
 
 ## Manual tag selection and release signing
 
-Open **Actions → Release → Run workflow**. Choose `test-artifacts` to build without publishing, or `publish` to publish an existing version tag. Set `release_tag` to an existing tag such as `v1.0.0-dev4`. If blank, the selected tag is used automatically; a branch is accepted only for test artifacts. All build jobs use the resolved immutable commit SHA. The tag must match the package version and still point to that commit immediately before publication. The selected source must contain the current release-build scripts and packaging definitions. Protect release tags from modification through repository rulesets.
+Open **Actions → Release → Run workflow**. Choose `test-artifacts` for an unsigned test bundle from the selected branch or tag. To publish, dispatch the workflow on the actual existing version tag (for example `v1.0.0-dev4`) and choose `publish`. The optional `release_tag` input confirms that exact tag; it cannot redirect checkout to another ref. If the UI does not offer tag selection, run `gh workflow run release.yml --ref v1.0.0-dev4 -f release_mode=publish -f release_tag=v1.0.0-dev4`. All reusable jobs check out the triggering event commit; the publication commit must already be an ancestor of the default branch. The tag must match the package version and still resolve to the same commit immediately before publication. Protect release tags from creation, modification and deletion by untrusted actors through repository rulesets. Actions cache access is disabled throughout this pipeline.
 
-Configure the GitHub Actions environment named `release-signing` (Settings → Environments) and add these environment secrets (or equivalent repository Actions secrets):
+Configure the GitHub Actions environment named `release-signing` (Settings → Environments) and add these **environment secrets** (do not store signing credentials as repository-wide secrets):
 
 | Secret | Value |
 | --- | --- |
@@ -78,7 +78,7 @@ Configure the GitHub Actions environment named `release-signing` (Settings → E
 | `RELEASE_GPG_PASSPHRASE` | Key passphrase; optional for an unencrypted signing key |
 | `RELEASE_GPG_FINGERPRINT` | Full fingerprint of the intended signing key (no spaces) |
 
-Use a dedicated release-signing key and restrict access to the signing environment, with required reviewers where supported. Do not commit key material or enter it in workflow inputs. Signing is performed only in the isolated publication job, after verification of all seven assets. Missing or invalid signing credentials or failed signature verification block publication. Test releases do not need the private key. The signature authenticates the checksum manifest, not an embedded native package or AppImage signature. Distribute the trusted public signing key and fingerprint independently of the release download.
+Use a dedicated release-signing key. In the `release-signing` environment, set deployment branches and tags to **Selected branches and tags**, add only a **Tag** rule `v*`, and configure required reviewers where supported. Do not allow branch deployments. These repository-side settings are required in addition to workflow checks; YAML cannot enforce who can change repository rulesets or environments. Do not commit key material or enter it in workflow inputs. Signing is performed only in the isolated publication job, after verification of all seven assets. Missing or invalid signing credentials or failed signature verification block publication. Test releases do not need the private key. The signature authenticates the checksum manifest, not an embedded native package or AppImage signature. Distribute the trusted public signing key and fingerprint independently of the release download.
 
 Verify the downloaded release using an independently trusted public key:
 
