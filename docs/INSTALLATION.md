@@ -15,7 +15,7 @@ AptCarry provides one combined CLI and GTK package per native distribution. Choo
 | LMDE | 7 | AMD64 | Targeted |
 | Ubuntu Cinnamon | 24.04 / 26.04 | AMD64 | Targeted |
 | Arch Linux | Rolling | AMD64 | Experimental source-build/X11 smoke |
-| Fedora | 44 | AMD64 | Experimental source-build/X11 smoke |
+| Fedora | 45 | AMD64 | Experimental source-build/X11 smoke |
 
 Ubuntu and Debian builds are independently compiled and installation-tested through GitHub Actions. The [dev4 build and test run at 5220796](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48534240046) passed on all three targets; see current workflow runs for later revisions.
 
@@ -23,9 +23,9 @@ Partial backup functionality has been observed on Linux Mint. Complete backup an
 
 ### Inherited compatibility
 
-The Pacman and DNF/YUM backends are retained for compatibility with the original codebase. Arch Linux and Fedora have passed experimental source-build/X11 GUI smoke tests, but remain outside the native Debian-package matrix and validated migration targets; no native packages are provided for them. The external `aptcarry-gen` integration and redistribution mode are also retained. The optional installer-generation interface depends on a separately available `aptcarry-gen` executable, which is not bundled in the current package.
+The Pacman and DNF/YUM backends are retained for compatibility with the original codebase. Arch Linux and Fedora have passed experimental source-build/X11 GUI smoke tests, but remain outside the native Debian-package matrix and validated migration targets; their public standalone deliverables are source archives; the universal installer includes experimental internal binary packages. The external `aptcarry-gen` integration and redistribution mode are also retained. The optional installer-generation interface depends on a separately available `aptcarry-gen` executable, which is not bundled in the current package.
 
-For experimental non-Debian compilation and manual installation, see [Non-Debian Linux](NON-DEBIAN.md). No native RPM or Arch package is supplied, and source installation is not tracked by the host package manager.
+For experimental non-Debian compilation and manual installation, see [Non-Debian Linux](NON-DEBIAN.md). No standalone RPM or Arch package is published, and source installation is not tracked by the host package manager.
 
 ## System Requirements
 
@@ -98,6 +98,10 @@ sudo apt purge aptcarry
 ```
 
 Existing personal backups and user configuration files should be managed separately.
+
+### Universal AMD64 installer
+
+Download `AptCarry-Universal-AMD64.AppImage` from the full release bundle, make executable and run as the desktop user. It selects the correct embedded Ubuntu 24.04/26.04, Debian 13, current Arch or Fedora 45 package, requests authorization and launches AptCarry after installation. The package manager resolves dependencies, potentially using the network. No separate AptCarry package download is required. Unsupported releases are rejected. If FUSE is unavailable, use `./AptCarry-Universal-AMD64.AppImage --appimage-extract-and-run`.
 
 ### Experimental source installation and removal
 
