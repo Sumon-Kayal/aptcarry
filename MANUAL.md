@@ -420,7 +420,7 @@ Usage: `aptcarry --restore-home`
 
 Following actions are executed for restore:
 
-1. For each matching target user, the TAR file backup `<basepath>/home/files/<username>/data.tar.gz` (or `.xz`) is validated and extracted into the existing home directory. Ordinary file modes and timestamps are restored subject to archive validation. ACLs, extended attributes, SELinux labels, unsupported links and special files are not guaranteed to be preserved.
+1. For each matching target user, the TAR file backup `<basepath>/home/files/<username>/data.tar.gz` (or `.xz`) is validated and extracted into the existing home directory. Ordinary file modes and timestamps are restored subject to archive validation; group and other write bits are removed (for example, `0664` becomes `0644`). Reapply shared write access separately after review. ACLs, extended attributes, SELinux labels, unsupported links and special files are not guaranteed to be preserved.
 2. Ownership is recursively updated for the user's home directory, including existing contents. Failure is reported. Ensure the intended accounts already exist and retain an independent backup. For legacy eCryptfs archives, the target must have eCryptfs utilities installed beforehand.
 3. Backups can be restored for specific users with option `--users <user1,user2...>`. Specify a comma-separated list of user names without space.
 
@@ -512,7 +512,7 @@ Following actions are executed for restore:
 
 ### Files & Directories (Advanced)
 
-This option is for advanced users. It will simply backup files and directories and dump them on the target system during restore. Ordinary file permissions and timestamps are retained subject to archive validation. ACLs, extended attributes and security labels are not guaranteed to be preserved.
+This option is for advanced users. It will simply backup files and directories and dump them on the target system during restore. Ordinary file permissions and timestamps are retained subject to archive validation, except group and other write bits are removed (for example, `0664` becomes `0644`). Review and reapply shared write access separately. ACLs, extended attributes and security labels are not guaranteed to be preserved.
 
 #### Backup
 
