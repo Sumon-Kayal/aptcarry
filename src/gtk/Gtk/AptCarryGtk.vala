@@ -122,12 +122,15 @@ public class AptCarryGtk : GLib.Object {
 		window.show_all();
 
 		App.main_window = window;
+		App.connect_appearance_portal.begin();
 
 		if (smoke_test){
 			Timeout.add(1500, () => {
 				stdout.printf("AptCarry display backend: %s\n", Gdk.Display.get_default().get_type().name());
 				stdout.printf("AptCarry host family: %s\n", App.distro.dist_type);
-				bool capabilities = window.smoke_test_capabilities();
+				bool appearance_ok = App.smoke_test_appearance();
+				stdout.printf("GUI theme preference smoke: %s\n", appearance_ok ? "OK" : "FAILED");
+				bool capabilities = window.smoke_test_capabilities() && appearance_ok;
 				if (!capabilities || !window.smoke_start_command(true)){
 					window.destroy();
 					return false;
@@ -287,11 +290,117 @@ public class AptCarryGtk : GLib.Object {
 	
 	// settings ---------------------------------
 
+	// GTK keeps ownership of the desktop's theme, icons and fonts. The
+	// optional settings portal supplies the cross-desktop color preference.
+	private const string APPEARANCE_NAMESPACE = "org.freedesktop.appearance";
+	private const string PORTAL_NAME = "org.freedesktop.portal.Desktop";
+	private DBusProxy? appearance_portal = null;
+	private uint portal_scheme = 0;
+	private uint portal_revision = 0;
+
 	public void apply_ui_theme(){
 		var settings = Gtk.Settings.get_default();
 		if (settings == null){ return; }
-		if (ui_theme == "system"){ settings.reset_property("gtk-application-prefer-dark-theme"); }
-		else { settings.gtk_application_prefer_dark_theme = ui_theme == "dark"; }
+		if (ui_theme == "dark" || ui_theme == "light"){
+			settings.gtk_application_prefer_dark_theme = ui_theme == "dark";
+		}
+		else if (portal_scheme == 1 || portal_scheme == 2){
+			settings.gtk_application_prefer_dark_theme = portal_scheme == 1;
+		}
+		else {
+			// Older/minimal sessions still use GTK's native theme settings.
+			settings.reset_property("gtk-application-prefer-dark-theme");
+		}
+	}
+
+	private static uint decode_portal_scheme(GLib.Variant value){
+		// Read() historically wraps the value twice; SettingChanged wraps once.
+		while (value.get_type_string() == "v"){
+			value = value.get_variant();
+		}
+		if (value.get_type_string() != "u"){ return 0; }
+		uint scheme = value.get_uint32();
+		return scheme <= 2 ? scheme : 0;
+	}
+
+	private void update_portal_scheme(uint scheme){
+		portal_scheme = scheme;
+		// Explicit light/dark selections always take precedence.
+		if (ui_theme == "system"){ apply_ui_theme(); }
+	}
+
+	private async void connect_appearance_portal(){
+		try {
+			var proxy = yield DBusProxy.create_for_bus(BusType.SESSION,
+				DBusProxyFlags.DO_NOT_LOAD_PROPERTIES, null, PORTAL_NAME,
+				"/org/freedesktop/portal/desktop", "org.freedesktop.portal.Settings", null);
+			appearance_portal = proxy;
+			proxy.g_signal.connect((sender_name, signal_name, parameters)=>{
+				if (signal_name != "SettingChanged" || parameters.get_type_string() != "(ssv)"){ return; }
+				if (parameters.get_child_value(0).get_string() != APPEARANCE_NAMESPACE ||
+					parameters.get_child_value(1).get_string() != "color-scheme"){ return; }
+				portal_revision++;
+				update_portal_scheme(decode_portal_scheme(parameters.get_child_value(2)));
+			});
+			proxy.notify["g-name-owner"].connect(()=>{
+				portal_revision++;
+				update_portal_scheme(0);
+				refresh_portal_scheme.begin();
+			});
+			refresh_portal_scheme.begin();
+		}
+		catch (GLib.Error e){
+			// The portal is optional; a missing session bus must not prevent startup.
+			update_portal_scheme(0);
+		}
+	}
+
+	private async void refresh_portal_scheme(){
+		var proxy = appearance_portal;
+		if (proxy == null || proxy.get_name_owner() == null){ return; }
+		uint revision = ++portal_revision;
+		uint scheme = 0;
+		try {
+			var reply = yield proxy.call("Read", new GLib.Variant("(ss)",
+				APPEARANCE_NAMESPACE, "color-scheme"), DBusCallFlags.NONE, 2000, null);
+			if (reply.get_type_string() == "(v)"){
+				scheme = decode_portal_scheme(reply.get_child_value(0));
+			}
+		}
+		catch (GLib.Error e){
+			// Unsupported settings interfaces and timeouts fall back to GTK.
+		}
+		// Never overwrite a newer SettingChanged signal or a new portal owner.
+		if (revision == portal_revision){ update_portal_scheme(scheme); }
+	}
+
+	private bool smoke_test_appearance(){
+		var settings = Gtk.Settings.get_default();
+		if (settings == null){ return false; }
+		string previous_theme = ui_theme;
+		uint previous_scheme = portal_scheme;
+		bool ok = decode_portal_scheme(new GLib.Variant.uint32(0)) == 0
+			&& decode_portal_scheme(new GLib.Variant.variant(new GLib.Variant.uint32(1))) == 1
+			&& decode_portal_scheme(new GLib.Variant.variant(new GLib.Variant.variant(new GLib.Variant.uint32(2)))) == 2
+			&& decode_portal_scheme(new GLib.Variant.uint32(99)) == 0
+			&& decode_portal_scheme(new GLib.Variant.string("invalid")) == 0;
+		ui_theme = "system";
+		update_portal_scheme(1);
+		ok = ok && settings.gtk_application_prefer_dark_theme;
+		update_portal_scheme(2);
+		ok = ok && !settings.gtk_application_prefer_dark_theme;
+		ui_theme = "dark";
+		apply_ui_theme();
+		update_portal_scheme(2);
+		ok = ok && settings.gtk_application_prefer_dark_theme;
+		ui_theme = "light";
+		apply_ui_theme();
+		update_portal_scheme(1);
+		ok = ok && !settings.gtk_application_prefer_dark_theme;
+		ui_theme = previous_theme;
+		portal_scheme = previous_scheme;
+		apply_ui_theme();
+		return ok;
 	}
 
 	public void save_settings(){
@@ -341,6 +450,7 @@ public class AptCarryGtk : GLib.Object {
 
 		basepath = load_param(ConfigParam.BASEPATH, "");
 		ui_theme = load_param(ConfigParam.UI_THEME, "system");
+		if (ui_theme != "system" && ui_theme != "light" && ui_theme != "dark"){ ui_theme = "system"; }
 
 		// Non-Debian package migration is opt-in; inherited backends are experimental.
 		bool default_packages = distro.dist_type == "debian";
