@@ -1,0 +1,132 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Code quality and security
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: code-quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  python:
+    name: Python lint and security
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Python analysis tools
+        run: |
+          python3 -m venv "$RUNNER_TEMP/quality-venv"
+          "$RUNNER_TEMP/quality-venv/bin/pip" install --disable-pip-version-check ruff bandit mypy
+          echo "$RUNNER_TEMP/quality-venv/bin" >> "$GITHUB_PATH"
+      - name: Ruff lint
+        run: ruff check --output-format=github .
+      - name: Bandit security scan
+        run: bandit -r src/console -ll -ii
+      - name: Mypy advisory type analysis
+        continue-on-error: true
+        run: mypy --ignore-missing-imports --follow-imports=skip src/console
+
+  shell:
+    name: Shell script analysis
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install ShellCheck and shfmt
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+          go install mvdan.cc/sh/v3/cmd/shfmt@latest
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: ShellCheck
+        run: |
+          mapfile -d '' scripts < <(git ls-files -z '*.sh')
+          if (("${#scripts[@]}")); then
+            shellcheck --severity=error "${scripts[@]}"
+          fi
+      - name: shfmt formatting report
+        continue-on-error: true
+        run: |
+          mapfile -d '' scripts < <(git ls-files -z '*.sh')
+          if (("${#scripts[@]}")); then
+            shfmt -d -ln bash "${scripts[@]}"
+          fi
+
+  workflows:
+    name: GitHub Actions workflow security
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install workflow analysis tools
+        run: |
+          python3 -m venv "$RUNNER_TEMP/workflow-venv"
+          "$RUNNER_TEMP/workflow-venv/bin/pip" install --disable-pip-version-check yamllint zizmor
+          go install github.com/rhysd/actionlint/cmd/actionlint@latest
+          echo "$RUNNER_TEMP/workflow-venv/bin" >> "$GITHUB_PATH"
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: Validate workflow YAML
+        run: yamllint -d relaxed .github/workflows
+      - name: actionlint
+        run: actionlint -color
+      - name: zizmor security audit
+        run: zizmor --format=plain .github/workflows
+
+  repository-hygiene:
+    name: Secrets, spelling and build-file checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install repository analysis tools
+        run: |
+          python3 -m venv "$RUNNER_TEMP/hygiene-venv"
+          "$RUNNER_TEMP/hygiene-venv/bin/pip" install --disable-pip-version-check codespell
+          npm install --global markdownlint-cli2
+          go install github.com/zricethezav/gitleaks/v8@latest
+          go install github.com/checkmake/checkmake/cmd/checkmake@latest
+          echo "$RUNNER_TEMP/hygiene-venv/bin" >> "$GITHUB_PATH"
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: Gitleaks secret scan
+        run: gitleaks detect --source . --no-git --redact --exit-code 1
+      - name: Codespell
+        continue-on-error: true
+        run: codespell --skip='*.svg,*.po,*.pot,*.patch,*.lock' .
+      - name: Markdown lint
+        continue-on-error: true
+        run: markdownlint-cli2 '**/*.md' '#.git/**'
+      - name: Checkmake
+        continue-on-error: true
+        run: |
+          if [[ -f makefile ]]; then
+            checkmake makefile
+          elif [[ -f Makefile ]]; then
+            checkmake Makefile
+          else
+            echo 'No top-level Makefile found; skipping.'
+          fi
