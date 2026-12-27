@@ -113,7 +113,7 @@ jobs:
           echo "$RUNNER_TEMP/hygiene-venv/bin" >> "$GITHUB_PATH"
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
       - name: Gitleaks secret scan
-        run: gitleaks detect --source . --no-git --redact --exit-code 1
+        run: gitleaks dir . --redact
       - name: Codespell
         continue-on-error: true
         run: codespell --skip='*.svg,*.po,*.pot,*.patch,*.lock' .
