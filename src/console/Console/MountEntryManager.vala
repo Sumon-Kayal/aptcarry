@@ -230,7 +230,8 @@ public class MountEntryManager : BackupManager {
 			string cmd = "mv -vf %s %s.bkup.%s".printf(file_path, file_path, t.format("%Y-%d-%m_%H-%M-%S"));
 			Posix.system(cmd);
 		
-			bool ok = file_write(file_path, txt);
+			bool ok = file_write(file_path, txt)
+			&& Posix.chown(file_path, 0, 0) == 0 && Posix.chmod(file_path, 0644) == 0;
 
 			if (ok){ log_msg("%s: %s".printf(_("Saved"), file_path)); }
 			
@@ -273,7 +274,8 @@ public class MountEntryManager : BackupManager {
 		string cmd = "mv -vf %s %s.bkup.%s".printf(file_path, file_path, t.format("%Y-%d-%m_%H-%M-%S"));
 		Posix.system(cmd);
 		
-		bool ok = file_write(file_path, txt);
+		bool ok = file_write(file_path, txt)
+			&& Posix.chown(file_path, 0, 0) == 0 && Posix.chmod(file_path, 0644) == 0;
 
 		if (ok){ log_msg("%s: %s".printf(_("Saved"), file_path)); }
 		
@@ -510,7 +512,7 @@ public class MountEntryManager : BackupManager {
 			//string backup_file = path_combine(backup_path, "%s %s.fstab".printf(entry.device.replace("/","╱"), entry.mount_point.replace("/","╱")));
 			string backup_file = path_combine(files_path, "%s.fstab".printf(entry.mount_point.replace("/","_")));
 			bool ok = file_write(backup_file, entry.get_line());
-			chmod(backup_file, "a+rw");
+			chmod(backup_file, "600");
 			
 			if (ok){ log_msg("%s: %s".printf(_("Saved"), backup_file)); }
 			else{ status = false; }
@@ -527,7 +529,7 @@ public class MountEntryManager : BackupManager {
 			//string backup_file = path_combine(backup_path, "%s %s.crypttab".printf(entry.name.replace("/","╱"), entry.device.replace("/","╱")));
 			string backup_file = path_combine(files_path, "%s.crypttab".printf(entry.name.replace("/","_")));
 			bool ok = file_write(backup_file, entry.get_line());
-			chmod(backup_file, "a+rw");
+			chmod(backup_file, "600");
 			
 			if (ok){ log_msg("%s: %s".printf(_("Saved"), backup_file)); }
 			else{ status = false; }

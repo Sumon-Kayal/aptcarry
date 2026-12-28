@@ -312,14 +312,14 @@ public class GroupManager : BackupManager {
 	
 			string backup_file = path_combine(files_path, "%s.group".printf(group.name));
 			bool ok = file_write(backup_file, group.get_group_line());
-			chmod(backup_file, "a+rw");
+			chmod(backup_file, "600");
 
 			if (ok){ log_msg("%s: %s".printf(_("Saved"), backup_file.replace(basepath, "$basepath"))); }
 			else{ status = false; }
 
 			backup_file = path_combine(files_path, "%s.gshadow".printf(group.name));
 			ok = file_write(backup_file, group.get_gshadow_line());
-			chmod(backup_file, "a+rw");
+			chmod(backup_file, "600");
 
 			if (ok){ log_msg("%s: %s".printf(_("Saved"), backup_file.replace(basepath, "$basepath"))); }
 			else{ status = false; }
@@ -353,7 +353,7 @@ public class GroupManager : BackupManager {
 		bool ok = file_write(backup_file, txt);
 		
 		if (ok){
-			chmod(backup_file, "a+rw");
+			chmod(backup_file, "600");
 			log_msg("%s: %s".printf(_("Saved"), backup_file.replace(basepath, "$basepath")));
 		}
 

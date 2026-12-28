@@ -267,11 +267,11 @@ public class GeneralBox : Gtk.Box {
 		window.guimode_changed.connect(()=>{
 
 			if (App.category_available("installer")){
-				opt_installer.visible = true;
+				opt_installer.parent.visible = true;
 				//gtk_show(opt_installer);
 			}
 			else{
-				opt_installer.visible = false;
+				opt_installer.parent.visible = false;
 				//gtk_hide(opt_installer);
 			}
 
@@ -343,8 +343,8 @@ public class GeneralBox : Gtk.Box {
 		subtext = format_text(_("Create installer to share with friends"), false, true, false);
 		
 		opt_installer = add_radio_option(vbox, txt, subtext, opt_restore);
-		opt_installer.no_show_all = !App.category_available("installer");
-		opt_installer.visible = App.category_available("installer");
+		opt_installer.parent.no_show_all = !App.category_available("installer");
+		opt_installer.parent.visible = App.category_available("installer");
 		
 		// events -----------------------
 		

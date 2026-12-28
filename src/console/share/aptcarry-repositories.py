@@ -1,14 +1,14 @@
 #!/usr/bin/python3
 """Conservative scoped APT repository migration; GPL-3.0-or-later."""
 import hashlib
-from itertools import product
 import json
 import os
-from pathlib import Path
 import re
 import subprocess
 import sys
 import tempfile
+from itertools import product
+from pathlib import Path
 from urllib.parse import urlparse
 
 
@@ -266,6 +266,8 @@ def restore(base, exclude=frozenset()):
             dest = Path('/etc/apt/sources.list.d') / ('aptik-' + digest(content.encode())[:24] + '.sources')
             with dest.open('x') as out:
                 out.write(content)
+                # APT reads sources as an unprivileged user; ignore our umask.
+                os.fchmod(out.fileno(), 0o644)
             print(f'Installed: {dest}')
             existing.append(source)
 

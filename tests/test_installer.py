@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Non-destructive installer target selection fixtures."""
-from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from pathlib import Path
 
 SELECTOR = Path(__file__).resolve().parents[1] / "packaging/appimage/select-target.sh"
 
@@ -35,6 +35,6 @@ class InstallerTargetTests(unittest.TestCase):
                 fixture = Path(directory) / "os-release"
                 fixture.write_text(metadata, encoding="utf-8")
                 result = subprocess.run(["sh", str(SELECTOR), str(fixture)],
-                                        capture_output=True, text=True)
+                                        capture_output=True, text=True, check=False)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertEqual(result.stdout.strip(), "")

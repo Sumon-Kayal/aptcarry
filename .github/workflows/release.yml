@@ -98,7 +98,7 @@ jobs:
           printf 'tag=%s\nsource_sha=%s\nversion=%s\n' "$RELEASE_TAG" "$SOURCE_SHA" "$VERSION" >> "$GITHUB_OUTPUT"
   assets:
     needs: validate
-    uses: ./.github/workflows/release-assets.yml
+    uses: ./.github/workflows/release-assets.yml # zizmor: ignore[self-repository]
   publish:
     needs: [validate, assets]
     if: needs.validate.outputs.publish == 'true' && github.ref_type == 'tag'

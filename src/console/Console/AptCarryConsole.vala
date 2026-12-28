@@ -55,6 +55,7 @@ public class AptCarryConsole : GLib.Object {
 	public bool use_xz = false;
 	public bool redist = false;
 	public bool apply_selections = false;
+	public string selections_file = "";
 
 	public string ppa_name = "";
 	public string ppa_uri = "";
@@ -127,8 +128,53 @@ public class AptCarryConsole : GLib.Object {
 		App = console;
 		
 		bool is_success = console.parse_arguments(args);
+		console.protect_backup_layout();
 		finish_operation_log(is_success);
 		return (is_success) ? 0 : 1;
+	}
+
+	// Applied to old and new backups on every root run: secrets become owner-only,
+	// while the two things the unprivileged GUI shows stay reachable.
+	public void protect_backup_layout(){
+
+		if (Posix.geteuid() != 0 || dry_run || basepath.length == 0 || !real_dir(basepath)){ return; }
+
+		foreach(string category in new string[] { "users", "groups", "mounts", "repos" }){
+			string top = path_combine(basepath, category);
+			string files = path_combine(top, "files");
+			if (!real_dir(top) || !real_dir(files)){ continue; }
+
+			foreach(string dir in new string[] { top, files }){
+				try {
+					var names = Dir.open(dir);
+					string? name;
+					while ((name = names.read_name()) != null){
+						string path = path_combine(dir, name);
+						Posix.Stat info;
+						// lstat: never follow a link out of the backup folder.
+						if (Posix.lstat(path, out info) == 0 && Posix.S_ISREG(info.st_mode)){
+							Posix.chmod(path, 0600);
+						}
+					}
+				}
+				catch (FileError e){ log_error(e.message); }
+			}
+
+			if (category == "repos"){
+				// Traverse only: the GUI user can open its own metadata file by name.
+				Posix.chmod(top, 0711);
+				Posix.chmod(files, 0711);
+			}
+		}
+
+		// History lists generation names; the generations themselves stay 0700.
+		string home = path_combine(basepath, "home");
+		if (real_dir(home)){ Posix.chmod(home, 0755); }
+	}
+
+	private static bool real_dir(string path){
+		Posix.Stat info;
+		return Posix.lstat(path, out info) == 0 && Posix.S_ISDIR(info.st_mode);
 	}
 
 	private static void set_locale() {
@@ -712,6 +758,24 @@ public class AptCarryConsole : GLib.Object {
 				break;
 
 			case "--apply-selections":
+				apply_selections = true;
+				break;
+
+			case "--selections-file":
+				// Fail closed: a missing list must never mean "restore everything".
+				k++;
+				bool usable = false;
+				if (k < args.length){
+					Posix.Stat info;
+					if (Posix.lstat(args[k], out info) == 0){
+						usable = Posix.S_ISREG(info.st_mode) && info.st_size <= 4194304;
+					}
+				}
+				if (!usable){
+					log_error(_("Missing or invalid selections file"));
+					return false;
+				}
+				selections_file = args[k];
 				apply_selections = true;
 				break;
 				

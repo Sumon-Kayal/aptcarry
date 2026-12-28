@@ -358,7 +358,12 @@ public class CronTaskManager : BackupManager {
 
 		// NOTE: copy links as links (no -L)
 
-		string cmd = "rsync -avh '%s/' '%s/'".printf(escape_single_quote(src_path), escape_single_quote(dst_path));
+		string cmd = "rsync -avh";
+		if (dst_path == "/etc"){
+			// Never copy the private backup folder's mode or owner onto /etc.
+			cmd += " --no-perms --no-owner --no-group --omit-dir-times";
+		}
+		cmd += " '%s/' '%s/'".printf(escape_single_quote(src_path), escape_single_quote(dst_path));
 
 		if (exclude_list.length > 0){
 			cmd += " --exclude-from='%s'".printf(escape_single_quote(exclude_list));

@@ -487,7 +487,7 @@ public class RepoManager : BackupManager {
 
 		string backup_file = path_combine(backup_path, "codename");
 		file_write(backup_file, distro.codename);
-		chmod(backup_file, "a+rw");
+		chmod(backup_file, "600");
 		
 		switch(distro.dist_type){
 		case "fedora":
@@ -526,7 +526,7 @@ public class RepoManager : BackupManager {
 				
 				if (!ok){ status = false; continue; }
 				
-				chmod(backup_file, "a+rw");
+				chmod(backup_file, "600");
 				log_msg("%s: %s".printf(_("Saved"), backup_file));
 			}
 		}
@@ -597,7 +597,7 @@ public class RepoManager : BackupManager {
 		bool ok = file_write(backup_file, text);
 
 		if (ok){
-			chmod(backup_file, "a+rw");
+			chmod(backup_file, "600");
 			log_msg("%s: %s".printf(_("Saved"), backup_file.replace(basepath, "$basepath")));
 		}
 
@@ -628,7 +628,7 @@ public class RepoManager : BackupManager {
 				ok = file_write(backup_file, txt);
 				if (!ok){ status = false; continue; }
 
-				chmod(backup_file, "a+rw");
+				chmod(backup_file, "600");
 				log_msg("%s: %s".printf(_("Saved"), backup_file.replace(basepath, "$basepath")));
 			}
 		}
@@ -1012,7 +1012,7 @@ public class RepoManager : BackupManager {
 			if (!ok){ status = false; }
 			else{
 				txt = file_read(list_file);
-				ok = file_write(list_file, txt);
+				ok = file_write(list_file, txt) && chmod(list_file, "644");
 				if (!ok){ status = false; }
 				else{
 					log_msg("%s: %s".printf(_("Installed"), list_file));

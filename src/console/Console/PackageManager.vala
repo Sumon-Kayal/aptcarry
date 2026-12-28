@@ -1377,7 +1377,7 @@ public class PackageManager : BackupManager {
 			txt += " '%s'".printf(escape_single_quote(file_path));
 		}
 
-		string cmd = "apt install %s".printf(txt.strip());
+		string cmd = "apt %sinstall %s".printf(App.no_prompt ? "-y " : "", txt.strip());
 
 		int status = 0;
 		
@@ -1512,6 +1512,10 @@ public class PackageManager : BackupManager {
 		case "debian":
 		
 			cmd = distro.package_manager;
+
+			if (no_prompt){
+				cmd += " -y";
+			}
 			
 			cmd += " upgrade";
 			

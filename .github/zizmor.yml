@@ -1,0 +1,5 @@
+rules:
+  adhoc-packages:
+    ignore:
+      # Lint-only tool in a read-only job with no secrets or persisted credentials.
+      - code-quality.yml

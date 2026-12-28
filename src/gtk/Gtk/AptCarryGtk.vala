@@ -315,11 +315,12 @@ public class AptCarryGtk : GLib.Object {
 
 	private static uint decode_portal_scheme(GLib.Variant value){
 		// Read() historically wraps the value twice; SettingChanged wraps once.
-		while (value.get_type_string() == "v"){
-			value = value.get_variant();
+		GLib.Variant current = value;
+		while (current.get_type_string() == "v"){
+			current = current.get_variant();
 		}
-		if (value.get_type_string() != "u"){ return 0; }
-		uint scheme = value.get_uint32();
+		if (current.get_type_string() != "u"){ return 0; }
+		uint scheme = current.get_uint32();
 		return scheme <= 2 ? scheme : 0;
 	}
 

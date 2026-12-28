@@ -4,9 +4,9 @@ import argparse
 import ctypes
 import os
 import pwd
-from pathlib import Path, PurePosixPath
 import stat
 import tarfile
+from pathlib import Path, PurePosixPath
 
 
 def checked_name(name):
@@ -82,7 +82,8 @@ def restore(source, destination, check=False, inspect_destination=True):
                 def guarded(member, path):
                     inspect_target(root, checked_name(member.name))
                     return tarfile.tar_filter(member, path)
-                archive.extractall(root, members=members, filter=guarded)
+                # validate() checked every member, and guarded() re-checks each one.
+                archive.extractall(root, members=members, filter=guarded)  # nosec B202
     print('Archive validated' if check else 'Archive restored')
 
 

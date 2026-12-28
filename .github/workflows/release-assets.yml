@@ -8,12 +8,12 @@ permissions:
 cache-mode: none
 jobs:
   build:
-    uses: ./.github/workflows/build.yml
+    uses: ./.github/workflows/build.yml # zizmor: ignore[self-repository]
     with:
       distribution: ubuntu-24.04,ubuntu-26.04,debian-13
       build_type: packages
   experimental-gui:
-    uses: ./.github/workflows/linux-gui.yml
+    uses: ./.github/workflows/linux-gui.yml # zizmor: ignore[self-repository]
     with:
       family: all
   source:

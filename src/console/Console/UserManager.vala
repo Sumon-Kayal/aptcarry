@@ -394,14 +394,14 @@ public class UserManager : BackupManager {
 	
 			string backup_file = path_combine(files_path, "%s.passwd".printf(user.name));
 			bool ok = file_write(backup_file, user.get_passwd_line());
-			chmod(backup_file, "a+rw");
+			chmod(backup_file, "600");
 			
 			if (ok){ log_msg("%s: %s".printf(_("Saved"), backup_file.replace(basepath, "$basepath"))); }
 			else{ status = false; }
 
 			backup_file = path_combine(files_path, "%s.shadow".printf(user.name));
 			ok = file_write(backup_file, user.get_shadow_line());
-			chmod(backup_file, "a+rw");
+			chmod(backup_file, "600");
 			
 			if (ok){ log_msg("%s: %s".printf(_("Saved"), backup_file.replace(basepath, "$basepath"))); }
 			else{ status = false; }

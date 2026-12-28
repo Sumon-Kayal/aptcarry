@@ -7,4 +7,4 @@ permissions:
 cache-mode: none
 jobs:
   assets:
-    uses: ./.github/workflows/release-assets.yml
+    uses: ./.github/workflows/release-assets.yml # zizmor: ignore[self-repository]

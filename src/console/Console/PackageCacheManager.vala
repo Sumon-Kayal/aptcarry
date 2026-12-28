@@ -246,7 +246,7 @@ public class PackageCacheManager : BackupManager {
 			return false;
 		}
 
-		string cmd = "rsync -avh";
+		string cmd = "rsync -avh --no-perms --no-owner --no-group --omit-dir-times";
 
 		if (dry_run){
 			cmd += " --dry-run";
@@ -268,7 +268,10 @@ public class PackageCacheManager : BackupManager {
 		}
 
 		log_msg("");
-		update_permissions_for_restored_files(system_cache);
+		if (!dry_run){
+			// Only the package files: partial/ belongs to the _apt user.
+			Posix.system("find '%s' -maxdepth 1 -type f ! -name lock -exec chown root:root '{}' + -exec chmod 644 '{}' +".printf(escape_single_quote(system_cache)));
+		}
 		
 		log_msg("");
 		log_msg(Messages.RESTORE_OK);

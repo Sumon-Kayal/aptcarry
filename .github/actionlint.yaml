@@ -1,0 +1,6 @@
+# actionlint 1.7.12 does not know GitHub's `cache-mode` key yet (rhysd/actionlint#745).
+# Remove this once a release supports it.
+paths:
+  .github/workflows/**/*.yml:
+    ignore:
+      - 'unexpected key "cache-mode" for "workflow" section'

@@ -1,11 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 import importlib.util
-from pathlib import Path
-import re
 import shutil
 import subprocess
 import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,9 +38,9 @@ class HomeGenerationTests(unittest.TestCase):
         self.assertEqual((self.staged / "bob/data.tar.gz").read_bytes(), b"old bob")
 
     def test_failed_sync_keeps_active_generation(self):
-        with patch.object(archives.os, "fsync", side_effect=OSError("simulated disk error")):
-            with self.assertRaises(OSError):
-                archives.publish_home_generation(self.staged, self.active)
+        with patch.object(archives.os, "fsync", side_effect=OSError("simulated disk error")), \
+                self.assertRaises(OSError):
+            archives.publish_home_generation(self.staged, self.active)
         self.assertEqual((self.active / "alice/data.tar.gz").read_bytes(), b"old alice")
         self.assertTrue((self.active / "bob/data.tar.gz").exists())
         self.assertEqual((self.staged / "alice/data.tar.gz").read_bytes(), b"new alice")

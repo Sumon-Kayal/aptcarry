@@ -93,7 +93,8 @@ public class BackupManager : GLib.Object {
 		
 		if (!apply_selections){ return; }
 
-		string selections_list = path_combine(backup_path, "selections.list");
+		string selections_list = (App.selections_file.length > 0)
+			? App.selections_file : path_combine(backup_path, "selections.list");
 
 		if (!file_exists(selections_list)){ return; }
 

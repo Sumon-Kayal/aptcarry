@@ -119,6 +119,8 @@ public class UserHomeDataManager : BackupManager {
 		string generation_id = Uuid.string_random();
 		if (!dry_run){
 			init_backup_path(true);
+			// Only entry names become visible; every generation stays private.
+			chmod(backup_path, "755");
 			if (!redist){
 				generation = path_combine(backup_path, ".home-generation-" + generation_id);
 				if (Posix.mkdir(generation, 0700) != 0){

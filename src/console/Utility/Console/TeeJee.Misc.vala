@@ -353,6 +353,8 @@ namespace TeeJee.Misc {
 
 		var sizes = new Gee.ArrayList<int>();
 
+		if (items.size == 0){ return s; }
+
 		for(int i=0; i < items[0].size; i++){
 			sizes.add(0);
 		}
