@@ -1,0 +1,46 @@
+name: Apply archived AptCarry changes
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  apply-archive-patch:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'fix/aptcarry-archive-patch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out PR branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: fix/aptcarry-archive-patch
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Apply only the supplied patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          base64 --decode .github/aptcarry-fixes.patch.gz.b64 | gzip --decompress > "$RUNNER_TEMP/aptcarry-all-fixes.patch"
+          git apply --check "$RUNNER_TEMP/aptcarry-all-fixes.patch"
+          git apply "$RUNNER_TEMP/aptcarry-all-fixes.patch"
+
+          rm .github/aptcarry-fixes.patch.gz.b64
+          rm .github/workflows/apply-archive-patch.yml
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+
+          changed_files="$(git diff --cached --name-only | wc -l)"
+          if [ "$changed_files" -ne 35 ]; then
+            echo "Refusing to push: expected exactly 35 patched files, got $changed_files."
+            git diff --cached --name-only
+            exit 1
+          fi
+
+          git commit -m "fix: apply archived AptCarry changes"
+          git push origin HEAD:refs/heads/fix/aptcarry-archive-patch
