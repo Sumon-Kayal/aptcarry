@@ -87,18 +87,15 @@ The project combines a Vala command-line interface and GTK3 frontend, distribute
 | Ubuntu | 24.04 LTS — Noble Numbat | AMD64 | Passing on tested builds |
 | Ubuntu | 26.04 LTS — Resolute Raccoon | AMD64 | Passing on tested builds |
 | Debian | 13 — Trixie | AMD64 | Passing on tested builds |
-| Linux Mint | 22.x | AMD64 | Targeted; partial backup tested |
-| LMDE | 7 | AMD64 | Targeted |
-| Ubuntu Cinnamon | 24.04 / 26.04 | AMD64 | Targeted |
 
-Ubuntu and Debian packages are built independently in their native environments. Complete migration testing on these and derivative distributions is still required. Other Linux families are not supported. See the [installation and compatibility guide](docs/INSTALLATION.md).
+Ubuntu 24.04, Ubuntu 26.04 and Debian 13 are the only supported build targets. Packages are built independently in their matching native environments. Derivative distributions may be technically compatible but are not supported or validated targets; do not infer support from a shared APT base. Full migration testing remains outstanding. See the [installation and compatibility guide](docs/INSTALLATION.md).
 
 ## System Requirements
 
 | Component | Requirement |
 | --- | --- |
 | Processor | AMD64 / x86-64 |
-| Operating System | Ubuntu 24.04, Ubuntu 26.04 or Debian 13; Debian-family derivatives are unvalidated |
+| Operating System | Ubuntu 24.04, Ubuntu 26.04 or Debian 13; Only the three listed releases are supported |
 | Package Manager | APT |
 | Graphical Toolkit | GTK3 |
 | Authentication | PolicyKit |
