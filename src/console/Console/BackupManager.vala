@@ -109,7 +109,15 @@ public class BackupManager : GLib.Object {
 			return false;
 		}
 
-		foreach(string raw_name in file_read(selections_list).split("\n")){
+		string? selections_content = file_read(selections_list);
+		if (selections_content == null){
+			log_error(_("Failed to read selection file") + ": %s".printf(selections_list));
+			selections_loaded = true;
+			selections_valid = false;
+			return false;
+		}
+
+		foreach(string raw_name in selections_content.split("\n")){
 			string name = raw_name.strip();
 			if (name.length == 0){ continue; }
 			if (name.has_prefix("+ ") && name.substring(2).strip().length > 0){
