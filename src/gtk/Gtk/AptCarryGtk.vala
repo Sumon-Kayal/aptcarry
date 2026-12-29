@@ -224,7 +224,7 @@ public class AptCarryGtk : GLib.Object {
 
 	private static void set_locale() {
 		
-		Intl.setlocale(GLib.LocaleCategory.MESSAGES, "aptcarry-gtk");
+		Intl.setlocale(GLib.LocaleCategory.MESSAGES, "");
 		Intl.textdomain(GETTEXT_DOMAIN);
 		Intl.bind_textdomain_codeset(GETTEXT_DOMAIN, "utf-8");
 		Intl.bindtextdomain(GETTEXT_DOMAIN, LOCALE_DIR);
@@ -332,7 +332,7 @@ public class AptCarryGtk : GLib.Object {
 
 	private async void connect_appearance_portal(){
 		try {
-			var proxy = yield DBusProxy.for_bus(BusType.SESSION,
+			var proxy = yield new DBusProxy.for_bus(BusType.SESSION,
 				DBusProxyFlags.DO_NOT_LOAD_PROPERTIES, null, PORTAL_NAME,
 				"/org/freedesktop/portal/desktop", "org.freedesktop.portal.Settings", null);
 			appearance_portal = proxy;
