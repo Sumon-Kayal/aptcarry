@@ -412,13 +412,13 @@ public class PackageManager : BackupManager {
 
 	// list --------------------------
 
-	public void dump_info(bool include_foreign, bool exclude_icons, bool exclude_themes, bool exclude_fonts){
+	public bool dump_info(bool include_foreign, bool exclude_icons, bool exclude_themes, bool exclude_fonts){
 
 		string txt = "";
 
 		log_msg("O:icon:%s".printf(exclude_icons.to_string()));
 
-		if (!read_selections()) { return; }
+		if (!read_selections()) { return false; }
 		
 		foreach(var pkg in packages_sorted){
 
@@ -462,14 +462,15 @@ public class PackageManager : BackupManager {
 		}
 		
 		log_msg(txt);
+		return true;
 	}
 
-	public void dump_info_backup(){
+	public bool dump_info_backup(){
 
 		if (!dir_exists(files_path)) {
 			string msg = "%s: %s".printf(Messages.DIR_MISSING, files_path);
 			log_error(msg);
-			return;
+			return false;
 		}
 
 		string backup_file = path_combine(files_path, "selected.list");
@@ -477,10 +478,10 @@ public class PackageManager : BackupManager {
 		if (!file_exists(backup_file)) {
 			string msg = "%s: %s".printf(Messages.FILE_MISSING, backup_file);
 			log_error(msg);
-			return;
+			return false;
 		}
 
-		if (!read_selections()) { return; }
+		if (!read_selections()) { return false; }
 		
 		string txt = "";
 
@@ -517,6 +518,7 @@ public class PackageManager : BackupManager {
 		}
 		
 		log_msg(txt);
+		return true;
 	}
 	
 	public void list_available(){
