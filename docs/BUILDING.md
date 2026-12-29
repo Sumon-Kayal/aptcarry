@@ -147,12 +147,15 @@ The **Regression gate** job fails if any requested build, test or installation f
 5. Select a distribution, combination (or `all`) and choose `packages`, `debug`, or `both` as the artifact type.
 6. Run the workflow.
 
-### Manual Test Release Bundle
+### Manual Test Release DEB
 
-1. Open **Actions → Release → Run workflow**.
-2. Select the source branch or tag.
-3. Keep `release_mode` set to `test-artifacts`.
-4. Run the workflow to build and upload the unsigned four-asset bundle without publishing a GitHub Release.
+1. Open **Actions → Test release → Run workflow**.
+2. Select the branch in GitHub's **Run workflow** branch selector. The optional `branch` input can override it when you need to build a different branch.
+3. Select `amd64` or `arm64`. The ARM64 job is an experimental native test build and is not an officially supported release target.
+4. Run the workflow. It executes the regression suite, builds one native DEB, and uploads a `.tar.gz` bundle plus a portable `.sha256` sidecar.
+5. Extract the archive and run `./verify.sh` before using the package. It checks the inner SHA256 manifest and rejects the bundle after its exact 73-hour validity window.
+
+GitHub artifact retention only accepts whole-day values, so the uploaded artifact is stored for four days; the embedded expiry check is the authoritative 73-hour validity limit. This workflow does not create a GitHub Release or sign/publish a production package. For the complete unsigned four-asset release candidate, use **Actions → Release → Run workflow** with `release_mode` set to `test-artifacts`.
 
 Available build targets:
 
