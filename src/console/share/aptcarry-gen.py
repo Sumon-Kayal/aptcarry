@@ -28,11 +28,23 @@ CATEGORIES = (
 def safe_tree_filter(info: tarfile.TarInfo) -> tarfile.TarInfo:
     if not (info.isdir() or info.isfile()):
         raise ValueError(f"links and special files are not allowed: {info.name}")
+    info.uid = 0
+    info.gid = 0
+    info.uname = ""
+    info.gname = ""
     return info
 
 
-def make_payload(backup_root: Path, title: str) -> tuple[bytes, list[str]]:
-    present = [name for name in CATEGORIES if (backup_root / name).exists()]
+def make_payload(backup_root: Path, title: str, exclude_scripts: bool = False) -> tuple[bytes, list[str]]:
+    present = []
+    for name in CATEGORIES:
+        source = backup_root / name
+        if source.is_symlink():
+            raise ValueError(f"refusing symlink backup category: {name}")
+        if name == "scripts" and exclude_scripts:
+            continue
+        if source.exists():
+            present.append(name)
     if not present:
         raise ValueError("no AptCarry backup categories were found in the installer work folder")
 
@@ -173,7 +185,7 @@ exit "$status"
 """
 
 
-def create_installer(appname: str, outname: str, outpath: Path, basepath: Path) -> Path:
+def create_installer(appname: str, outname: str, outpath: Path, basepath: Path, exclude_scripts: bool = False) -> Path:
     title = appname.strip()
     if not title or len(title) > 160 or any(ord(char) < 32 for char in title):
         raise ValueError("application title must contain 1-160 printable characters")
@@ -190,7 +202,7 @@ def create_installer(appname: str, outname: str, outpath: Path, basepath: Path) 
     backup_root = basepath.resolve().parent
     if backup_root == Path("/") or not backup_root.is_dir():
         raise ValueError("invalid installer backup root")
-    payload, categories = make_payload(backup_root, title)
+    payload, categories = make_payload(backup_root, title, exclude_scripts)
 
     outpath.mkdir(parents=True, exist_ok=True)
     output = outpath.resolve() / outname
@@ -234,11 +246,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--outname", default="aptcarry-migration.run")
     parser.add_argument("--outpath", default=".")
     parser.add_argument("--basepath", required=True, help="installer work folder (normally <backup-root>/files)")
+    parser.add_argument("--exclude-scripts", action="store_true", help="omit post-restore scripts from the bundle")
     args = parser.parse_args(argv)
     if not args.pack:
         parser.error("--pack is required")
     try:
-        create_installer(args.appname, args.outname, Path(args.outpath), Path(args.basepath))
+        create_installer(args.appname, args.outname, Path(args.outpath), Path(args.basepath), args.exclude_scripts)
     except (OSError, ValueError, tarfile.TarError) as error:
         print(f"aptcarry-gen: {error}", file=sys.stderr)
         return 1
