@@ -102,6 +102,7 @@ public class AptCarryConsole : GLib.Object {
 	public bool skip_cron = false;
 	public bool skip_files = false;
 	public bool skip_scripts = true;
+	public bool include_redist_scripts = true;
 
 	public uint64 config_size_limit = 0;
 
@@ -575,7 +576,8 @@ public class AptCarryConsole : GLib.Object {
 		msg += fmt.printf("--skip-dconf", _("Skip item: dconf"));
 		msg += fmt.printf("--skip-cron", _("Skip item: cron"));
 		msg += fmt.printf("--skip-files", _("Skip copying files in $basepath/files"));
-		msg += fmt.printf("--skip-scripts", _("Skip post-restore scripts (default)"));
+		msg += fmt.printf("--skip-scripts", _("Skip post-restore script execution (default)"));
+		msg += fmt.printf("--exclude-scripts", _("Exclude scripts from redistribution installers"));
 		msg += fmt.printf("--allow-scripts", _("Explicitly trust and execute backup scripts during restore-all"));
 		msg += "\n";
 
@@ -768,6 +770,10 @@ public class AptCarryConsole : GLib.Object {
 
 			case "--skip-scripts":
 				skip_scripts = true;
+				break;
+
+			case "--exclude-scripts":
+				include_redist_scripts = false;
 				break;
 
 			case "--allow-scripts":
@@ -1447,15 +1453,16 @@ public class AptCarryConsole : GLib.Object {
 			if (!ok){ status = false; }
 		}
 
-		/*if (!skip_files && redist){
+		// Redistribution bundles inherit existing custom-file backups and
+		// reviewed post-restore scripts from the parent backup directory.
+		if (redist && !skip_files){
 			ok = copy_files_for_dist();
 			if (!ok) { status = false; }
-		}*/
-		
-		/*if (!skip_scripts && redist){
+		}
+		if (redist && include_redist_scripts){
 			ok = copy_scripts_for_dist();
 			if (!ok) { status = false; }
-		}*/
+		}
 		
 		return status;
 	}
@@ -2622,17 +2629,29 @@ public class AptCarryConsole : GLib.Object {
 		string src = path_combine(file_parent(basepath), "files");
 		string dst = path_combine(basepath, "files");
 
-		if (!file_exists(src)){ return true; }
-		
-		string cmd = "cp -vf '%s' '%s'".printf(escape_single_quote(src), escape_single_quote(dst));
+		if (!dir_exists(src)){ return true; }
+		if (FileUtils.test(src, FileTest.IS_SYMLINK) || FileUtils.test(dst, FileTest.IS_SYMLINK)){
+			log_error(_("Refusing symlink in redistribution file backup path."));
+			return false;
+		}
+		if (!dir_exists(dst)){
+			dir_create(dst);
+			secure_backup_path(dst, true);
+		}
+		string cmd = "cp -a --no-preserve=ownership -- %s %s".printf(
+			Shell.quote(src + "/."), Shell.quote(dst + "/"));
 
 		log_debug(cmd);
-		
-		Posix.system(cmd);
-
-		log_msg(_("copied files to distribution directory"));
+		if (dry_run){
+			log_msg("$ %s".printf(cmd));
+			return true;
+		}
+		if (Posix.system(cmd) != 0){
+			log_error(_("Failed to copy custom file backups into the installer."));
+			return false;
+		}
+		log_msg(_("Copied custom file backups to redistribution directory"));
 		log_msg(string.nfill(70,'-'));
-
 		return true;
 	}
 
@@ -2793,22 +2812,34 @@ public class AptCarryConsole : GLib.Object {
 		return status;
 	}
 
-	public bool copy_scripts_for_dist2(){
+	public bool copy_scripts_for_dist(){
 
 		string src = path_combine(file_parent(basepath), "scripts");
 		string dst = path_combine(basepath, "scripts");
 
-		if (!file_exists(src)){ return true; }
-		
-		string cmd = "cp -vf '%s' '%s'".printf(escape_single_quote(src), escape_single_quote(dst));
+		if (!dir_exists(src)){ return true; }
+		if (FileUtils.test(src, FileTest.IS_SYMLINK) || FileUtils.test(dst, FileTest.IS_SYMLINK)){
+			log_error(_("Refusing symlink in redistribution scripts path."));
+			return false;
+		}
+		if (!dir_exists(dst)){
+			dir_create(dst);
+			secure_backup_path(dst, true);
+		}
+		string cmd = "cp -a --no-preserve=ownership -- %s %s".printf(
+			Shell.quote(src + "/."), Shell.quote(dst + "/"));
 
 		log_debug(cmd);
-		
-		Posix.system(cmd);
-
-		log_msg(_("Copied scripts to distribution directory"));
+		if (dry_run){
+			log_msg("$ %s".printf(cmd));
+			return true;
+		}
+		if (Posix.system(cmd) != 0){
+			log_error(_("Failed to copy post-restore scripts into the installer."));
+			return false;
+		}
+		log_msg(_("Copied post-restore scripts to redistribution directory"));
 		log_msg(string.nfill(70,'-'));
-
 		return true;
 	}
 
