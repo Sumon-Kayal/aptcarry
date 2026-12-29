@@ -73,7 +73,8 @@ jobs:
           sudo -u nobody -- "$build_root/source/build-packages.sh"
           mkdir -p "$RUNNER_TEMP/test-release"
           cp "$build_root/source/dist/aptcarry_"*.deb "$RUNNER_TEMP/test-release/"
-          test -s "$RUNNER_TEMP/test-release/$(basename "$build_root/source/dist/aptcarry_"*.deb)"
+          copied=("$RUNNER_TEMP/test-release"/aptcarry_*.deb)
+          [[ "${#copied[@]}" == 1 && -s "${copied[0]}" ]]
 
       - name: Assemble 73-hour test bundle and checksum
         env:
@@ -88,13 +89,14 @@ jobs:
           package_name="$(dpkg-deb -f "${debs[0]}" Package)"
           [[ "$package_arch" == "$SELECTED_ARCH" && "$package_name" == aptcarry ]]
           version="$(dpkg-deb -f "${debs[0]}" Version)"
+          commit_sha="$(git rev-parse HEAD)"
           built_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           expires_at="$(date -u -d '+73 hours' +%Y-%m-%dT%H:%M:%SZ)"
           cat > "$bundle/BUILD-INFO.txt" <<EOF
           package=aptcarry
           version=$version
           branch=$SELECTED_BRANCH
-          commit=$GITHUB_SHA
+          commit=$commit_sha
           architecture=$SELECTED_ARCH
           built_utc=$built_at
           expires_utc=$expires_at
@@ -115,9 +117,9 @@ jobs:
           chmod 0755 "$bundle/verify.sh"
           (cd "$bundle" && sha256sum -- aptcarry_*.deb BUILD-INFO.txt verify.sh > SHA256SUMS)
           "$bundle/verify.sh"
-          archive="$RUNNER_TEMP/AptCarry-test-$version-$SELECTED_ARCH-${GITHUB_SHA:0:12}.tar.gz"
+          archive="$RUNNER_TEMP/AptCarry-test-$version-$SELECTED_ARCH-${commit_sha:0:12}.tar.gz"
           tar -czf "$archive" -C "$bundle" .
-          sha256sum "$archive" > "$archive.sha256"
+          (cd "$RUNNER_TEMP" && sha256sum "$(basename "$archive")" > "$(basename "$archive").sha256")
           echo "TEST_ARCHIVE=$archive" >> "$GITHUB_ENV"
 
       - name: Upload test DEB bundle
