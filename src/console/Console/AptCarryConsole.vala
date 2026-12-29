@@ -129,9 +129,6 @@ public class AptCarryConsole : GLib.Object {
 		App = console;
 		
 		bool is_success = console.parse_arguments(args);
-		if (console.arguments_validated && console.uses_backup_layout(console.operation_command)){
-			if (!console.protect_backup_layout()){ is_success = false; }
-		}
 		finish_operation_log(is_success);
 		return (is_success) ? 0 : 1;
 	}
@@ -1004,6 +1001,8 @@ public class AptCarryConsole : GLib.Object {
 		if (!check_dependencies(command)){ return false; }
 
 		arguments_validated = true;
+		// Secure existing backup trees before any restore/list operation reads them.
+		if (uses_backup_layout(operation_command) && !protect_backup_layout()){ return false; }
 
 		// process command ----------------------------------
 		
