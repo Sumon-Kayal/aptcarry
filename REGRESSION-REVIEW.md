@@ -91,3 +91,20 @@ The new native regression gate requires every selected build to pass its configu
 ## Seven-file release bundle and universal installer — dev4
 
 Full test and tagged public releases share one assembly workflow. It requires three independent Debian-family package builds, experimental Arch/Fedora 45 native package installation and GUI regressions, three source archives, and a universal AMD64 AppImage. Arch and Fedora binaries are internal installer inputs, not separate public release assets. The installer has two non-destructive selection tests (43 source/helper test methods overall), and the build smoke checks extraction and host selection. Full authenticated installer execution, FUSE and desktop interaction across every target, migration round-trips, and exact runtime licensing evidence remain to be validated.
+
+
+## Post-merge security and documentation follow-up — PR #14
+
+PR [#14](https://github.com/Sumon-Kayal/aptcarry/pull/14) merged as [`ce81445`](https://github.com/Sumon-Kayal/aptcarry/commit/ce81445b1431a227d35ec29f75c4a026ac2b9ca9). The merged changes include:
+
+- Owner-only permissions for newly created sensitive user/group, mount, repository and cron backup files; existing sensitive backup trees are tightened only after validation by eligible, non-dry-run commands using the selected backup layout with administrator privileges.
+- Preservation of metadata for selected account/configuration files and `/etc/fstab`, subject to credential handling. `/etc/crypttab` is written as `root:root` mode `0600`; cron restore normalizes cron.d files to `root:root` mode `0644`, other cron scripts to `root:root` mode `0755`, and the top-level cron directories to `root:root` mode `0755`, so existing restrictive cron permissions may not survive restore.
+- Explicit persistence and validation of backup selections, with fail-closed handling for unsaved, missing, empty or invalid selections.
+- Rejection of repository restore entries containing embedded username/password credentials.
+- GTK restore loading that requests administrative access only when needed and reports load failures rather than presenting an empty list.
+
+The PR's configured Ubuntu 24.04, Ubuntu 26.04 and Debian 13 native jobs and the repository's configured regression/security checks completed successfully on the reviewed PR head before merge. These automated checks are not full privileged backup/restore round trips. CodeRabbit skipped the final rapid-commit review; no independent full CodeRabbit review is claimed here.
+
+The supported release matrix is now limited to Ubuntu 24.04, Ubuntu 26.04 and Debian 13 (AMD64). Earlier sections describing experimental Arch/Fedora GUI smoke tests, source builds or installer payloads are historical records of those development snapshots, not current support or release targets. The current public release bundle contains three DEB packages, one source archive and a SHA256SUMS manifest; no universal AppImage is produced.
+
+No complete system migration certification is implied. Disposable-VM round trips, interruption and low-space fault injection, and interactive privileged GTK testing remain outstanding.

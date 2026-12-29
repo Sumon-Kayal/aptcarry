@@ -13,7 +13,7 @@ AptCarry performs operations that may modify system packages, software repositor
 
 ### Repository Migration
 
-Modern APT repository handling (Debian/Ubuntu family only) includes:
+Modern APT repository handling on the supported Ubuntu 24.04, Ubuntu 26.04 and Debian 13 targets includes:
 
 - Support for scoped repository signing keys.
 - Protection against restoring official distribution repositories.
@@ -43,5 +43,9 @@ Custom file restoration validates archive paths and members before extraction. S
 ### Backup Privacy
 
 Backup archives and directories may contain personal information, application settings, account data, and other sensitive files.
+
+New backup files containing user/group account data, mount entries, repository definitions and cron data are created with owner-only permissions. Existing sensitive backup trees are tightened only after argument validation when an eligible, non-dry-run command using the selected backup layout runs with administrator privileges. Commands such as `--list-installed`, dry runs and other backup directories do not trigger or receive this protection. This protects backup contents from other local users; it does not encrypt them.
+
+Restore preserves existing ownership and permission metadata for selected account/configuration files and `/etc/fstab`, subject to credential handling. `/etc/crypttab` is written as `root:root` with mode `0600`; `/etc/fstab` is made more restrictive when restored entries contain inline credentials. Cron restore normalizes `cron.d` files to `root:root` mode `0644`, other cron scripts to `root:root` mode `0755`, and the top-level cron directories to `root:root` mode `0755`. This can make a previously private cron file readable by other local users, so do not assume restrictive cron permissions survive restore. Repository restore rejects source entries with embedded username/password credentials and directs users to protected APT authentication. These safeguards do not make an untrusted backup safe to restore.
 
 Backups are not encrypted by default. Store them securely and review their contents before sharing or transferring them.

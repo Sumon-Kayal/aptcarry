@@ -2,7 +2,7 @@
 
 [Back to README](../README.md)
 
-The CLI and GTK frontend are maintained together. Supported systems are Ubuntu 24.04, Ubuntu 26.04 and Debian 13 (AMD64).
+The CLI and GTK frontend are maintained together. The only supported build targets are Ubuntu 24.04, Ubuntu 26.04 and Debian 13 (AMD64).
 
 ## Building from Source
 
@@ -35,6 +35,48 @@ sudo apt install \
 ```
 
 The existing VTE compatibility fallback for versions older than 0.52 is retained for source compatibility. Current native build targets remain Ubuntu 24.04, Ubuntu 26.04 and Debian 13; the fallback does not imply support for older distributions.
+
+### Build a Debian package locally for the current machine
+
+The local package builder creates **one native DEB for the machine you are currently running**. It does not cross-build packages for the other supported distributions. Run it only on one of these supported AMD64 systems:
+
+- Ubuntu 24.04 LTS (Noble)
+- Ubuntu 26.04 LTS (Resolute)
+- Debian 13 (Trixie, the current supported Debian stable release)
+
+First, confirm the operating system release and architecture:
+
+```bash
+. /etc/os-release
+printf 'System: %s %s (%s)\n' "$ID" "$VERSION_ID" "$VERSION_CODENAME"
+printf 'Architecture: %s\n' "$(dpkg --print-architecture)"
+```
+
+Proceed only when the values identify Ubuntu `24.04` / `noble`, Ubuntu `26.04` / `resolute`, or Debian `13` / `trixie`, and the architecture is `amd64`. Do not use this procedure to produce a package for a different distribution or release.
+
+From the repository root, install the required build dependencies and build the package:
+
+```bash
+./build-packages.sh --install-deps
+```
+
+The script installs the Debian packaging and application build dependencies, checks the declared package build dependencies, and invokes `dpkg-buildpackage -us -uc -b` on the current machine. It builds the native package without signing it. The resulting DEB and its SHA256 checksum are written to `dist/`.
+
+Verify the generated checksum:
+
+```bash
+cd dist
+sha256sum -c SHA256SUMS
+```
+
+Install the locally built package when ready:
+
+```bash
+sudo apt install ./aptcarry_*.deb
+cd ..
+```
+
+Build on each target distribution separately if you need packages for all three supported systems. For cross-distribution release bundles, use the GitHub Actions native build/release workflows instead.
 
 ### Compile the Application
 
@@ -82,14 +124,13 @@ The regression suite covers repository migration, artwork, atomic home generatio
 
 ## GitHub Actions
 
-AptCarry uses six GitHub Actions workflows for compilation, package verification, regression testing, code quality and security analysis. External actions are pinned to exact release commits.
+AptCarry uses five GitHub Actions workflows: Build and test, Release, Test release, CodeQL and Code quality. Similar supported-distribution builds share a matrix in Build and test, while full release assembly is kept inside Release. Test release is a separate manual, single-branch and single-architecture package workflow. Third-party actions are pinned to exact commit SHAs, with their release versions noted in comments.
 
 | Workflow | Purpose |
 | --- | --- |
 | `build.yml` | Automatic CI, manual AMD64 packages/debug/both, installed CLI and GTK regression checks, and an aggregate Regression gate |
 | `release.yml` | Full test bundle or tagged public release |
-| `test-release.yml` | Manual full test release |
-| `release-assets.yml` | Shared package, source archive and release bundle assembly |
+| `test-release.yml` | Manual single-branch, single-architecture native DEB test bundle with checksum and 73-hour validity |
 | `codeql.yml` | Automated workflow security analysis |
 | `code-quality.yml` | Lint, workflow security and secret scanning |
 
@@ -99,7 +140,7 @@ The GitHub Actions bot checks the installed CLI command contract and launches GT
 
 The **Regression gate** job fails if any requested build, test or installation fails or is unexpectedly skipped. To enforce this on merges, make it a required status check in GitHub branch protection/rulesets. The workflows alone do not configure repository protection.
 
-### Manual Test Release
+### Manual Build and Test
 
 1. Open the repository's **Actions** tab.
 2. Select **Build and test**.
@@ -107,6 +148,16 @@ The **Regression gate** job fails if any requested build, test or installation f
 4. Select the desired source branch.
 5. Select a distribution, combination (or `all`) and choose `packages`, `debug`, or `both` as the artifact type.
 6. Run the workflow.
+
+### Manual Test Release DEB
+
+1. Open **Actions → Test release → Run workflow**.
+2. Select the branch in GitHub's **Run workflow** branch selector. The optional `branch` input can override it when you need to build a different branch.
+3. Select `amd64` or `arm64`. The ARM64 job is an experimental native test build and is not an officially supported release target.
+4. Run the workflow. It executes the regression suite, builds one native DEB, and uploads a `.tar.gz` bundle plus a portable `.sha256` sidecar.
+5. Extract the archive and run `./verify.sh` before using the package. It checks the inner SHA256 manifest and rejects the bundle after its exact 73-hour validity window.
+
+GitHub artifact retention only accepts whole-day values, so the uploaded artifact is stored for four days; the embedded expiry check is the authoritative 73-hour validity limit. This workflow does not create a GitHub Release or sign/publish a production package. For the complete unsigned four-asset release candidate, use **Actions → Release → Run workflow** with `release_mode` set to `test-artifacts`.
 
 Available build targets:
 
@@ -119,7 +170,7 @@ Available build targets:
 - Ubuntu 26.04 + Debian 13
 - Ubuntu 24.04 + Ubuntu 26.04 + Debian 13 (`ubuntu-24.04,ubuntu-26.04,debian-13`; equivalent to `all` for packages)
 
-All GitHub-hosted jobs use `ubuntu-latest` (rolling Ubuntu LTS). Distribution-specific package and debug builds run in native containers, so runner image updates cannot silently change the package target. Each package is built independently using its matching native environment.
+The Build and test, Release, CodeQL and Code quality workflows use `ubuntu-latest` (rolling Ubuntu LTS) for their GitHub-hosted jobs. Distribution-specific package and debug builds run in native containers, so runner image updates cannot silently change the package target. The dedicated Test release workflow uses native Ubuntu 24.04 x86-64 or ARM64 hosted runners to match the selected package architecture. Each supported AMD64 release package is built independently using its matching native distribution environment.
 
 | Distribution | Build Environment |
 | --- | --- |
@@ -148,9 +199,9 @@ The automated build process verifies:
 
 Public releases are generated using version tags matching `debian/changelog`. Prefix the Debian version with `v` and replace any `~` with `-` because Git does not permit `~` in tag names. For example, `1.0.0~dev4` requires `v1.0.0-dev4`, and `1.0.0` requires `v1.0.0`. Mismatched tags fail before native package builds or release publication.
 
-The release workflow independently builds packages for supported distributions and publishes the packages, source archive, and checksums. All prerelease tags are marked as GitHub prereleases. Stable tags require version-specific maintainer approval in [RELEASES.md](../RELEASES.md) after the documented runtime and security gates are met. Use **Test release → Run workflow** on a branch or tag for the full bundle, or **Release → Run workflow** with `test-artifacts` (the default). Both create the same seven deliverables plus SHA256SUMS without publication. Use Build and test for selected individual native/debug builds. To publish, dispatch from the actual existing version tag and choose `publish`; `release_tag` is optional confirmation, not a checkout override. Every release build uses the triggering commit, and publication requires that commit to be merged into the default branch. Actions cache access is disabled. Configure the GPG signing environment and secrets in [RELEASES.md](../RELEASES.md#manual-tag-selection-and-release-signing); publication requires a verified detached signature of SHA256SUMS. Test artifacts remain unsigned and do not require credentials. Tag pushes continue to publish automatically only after all three release DEB builds, experimental Arch/Fedora package and GUI checks, source archive generation and AppImage assembly pass. No branch dispatch or partial build can publish.
+Release workflows build three native AMD64 Debian packages (Ubuntu 24.04, Ubuntu 26.04 and Debian 13) plus one complete source archive. The assembled bundle contains exactly those four assets and `SHA256SUMS`; no AppImage or Arch/Fedora package is produced. All prerelease tags are marked as GitHub prereleases. Stable tags require version-specific maintainer approval in [RELEASES.md](../RELEASES.md) after the documented runtime and security gates are met. Use **Release → Run workflow** with `test-artifacts` (the default) for an unsigned artifact-only bundle. Use **Build and test** for selected individual native/debug builds. To publish, dispatch from the actual existing version tag and choose `publish`; `release_tag` is optional confirmation, not a checkout override. Every release build uses the triggering commit, and publication requires that commit to be merged into the default branch. Actions cache access is disabled. Configure the GPG signing environment and secrets in [RELEASES.md](../RELEASES.md#manual-tag-selection-and-release-signing); publication requires a verified detached signature of `SHA256SUMS`. Tag pushes publish only after all three native package builds, source archive assembly, exact four-asset validation and signature verification pass. No branch dispatch or partial build can publish.
 
-The fixed release cadence targets fortnightly development builds, monthly alpha/beta milestones during active development, and six-monthly stable feature releases when quality gates pass. AptCarry remains a development build: partial backup functionality has been observed on Linux Mint, but full migration is not yet verified.
+AptCarry remains a development build. Full backup and restore migration has not yet been verified; derivative distributions are not supported targets.
 
 ## Project Structure
 

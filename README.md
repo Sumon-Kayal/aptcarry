@@ -8,8 +8,8 @@
 
 *New installation. Same environment.*
 
-[![Build and Test](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/build.yml/badge.svg?branch=updatea)](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/build.yml)
-[![CodeQL](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/codeql.yml/badge.svg?branch=updatea)](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/codeql.yml)
+[![Build and Test](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/build.yml)
+[![CodeQL](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/codeql.yml)
 [![Version](https://img.shields.io/badge/version-1.0.0--dev4-blue)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-GPL--3.0--or--later-green)](LICENSE)
 [![Architecture](https://img.shields.io/badge/architecture-amd64-orange)](#system-requirements)
@@ -87,18 +87,15 @@ The project combines a Vala command-line interface and GTK3 frontend, distribute
 | Ubuntu | 24.04 LTS — Noble Numbat | AMD64 | Passing on tested builds |
 | Ubuntu | 26.04 LTS — Resolute Raccoon | AMD64 | Passing on tested builds |
 | Debian | 13 — Trixie | AMD64 | Passing on tested builds |
-| Linux Mint | 22.x | AMD64 | Targeted; partial backup tested |
-| LMDE | 7 | AMD64 | Targeted |
-| Ubuntu Cinnamon | 24.04 / 26.04 | AMD64 | Targeted |
 
-Ubuntu and Debian packages are built independently in their native environments. Complete migration testing on these and derivative distributions is still required. Other Linux families are not supported. See the [installation and compatibility guide](docs/INSTALLATION.md).
+Ubuntu 24.04, Ubuntu 26.04 and Debian 13 are the only supported build targets. Packages are built independently in their matching native environments. Derivative distributions may be technically compatible but are not supported or validated targets; do not infer support from a shared APT base. Full migration testing remains outstanding. See the [installation and compatibility guide](docs/INSTALLATION.md).
 
 ## System Requirements
 
 | Component | Requirement |
 | --- | --- |
 | Processor | AMD64 / x86-64 |
-| Operating System | Ubuntu 24.04, Ubuntu 26.04 or Debian 13; Debian-family derivatives are unvalidated |
+| Operating System | Ubuntu 24.04, Ubuntu 26.04 or Debian 13; Only the three listed releases are supported |
 | Package Manager | APT |
 | Graphical Toolkit | GTK3 |
 | Authentication | PolicyKit |
@@ -160,12 +157,12 @@ The project includes native package builds and automated regression tests. See [
 | Workflow | Purpose |
 | --- | --- |
 | [Build and test](.github/workflows/build.yml) | Native AMD64 builds, CLI/GTK regression gate, GUI diagnostics and manual multi-target packages/debug/both |
-| [Release](.github/workflows/release.yml) | Manual candidate artifacts or version-tagged publication gated on all regression checks |
+| [Release](.github/workflows/release.yml) | Manual full release bundle or version-tagged publication gated on all regression checks |
+| [Test release](.github/workflows/test-release.yml) | Manual branch and architecture selection; native DEB in a checksummed 73-hour test bundle |
 | [CodeQL](.github/workflows/codeql.yml) | Security analysis |
 | [Code quality](.github/workflows/code-quality.yml) | Lint, workflow security and secret scanning |
-| [Test release](.github/workflows/test-release.yml) | Manual full release bundle without publication |
 
-**Test release** (manual) and **Release** share the same four-file bundle plus SHA256SUMS: separate Ubuntu 24.04, Ubuntu 26.04 and Debian 13 AMD64 DEBs and a complete source tar.gz. Individual native/debug builds remain available in Build and test. A matching `v*` tag push automatically starts publication; manual dispatch on the actual tag is also supported. Publication requires all checks, an existing matching tag whose commit is merged into the default branch (`release_tag` optionally confirms the tag), and a valid GPG signature of SHA256SUMS. See [release signing setup](RELEASES.md#manual-tag-selection-and-release-signing). Development, alpha, beta and release-candidate tags are published as prereleases. Stable versions require exact-version approval and validation. See the [build guide](docs/BUILDING.md) and [release policy](RELEASES.md).
+**Release** provides a manual `test-artifacts` mode and tagged publication using the same four-file bundle plus SHA256SUMS: separate Ubuntu 24.04, Ubuntu 26.04 and Debian 13 AMD64 DEBs and a complete source tar.gz. Individual native/debug builds remain available in Build and test. **Test release** separately builds one selected branch and architecture (`amd64` or experimental `arm64`) and uploads a `.tar.gz` DEB bundle with an archive checksum, an inner SHA256 manifest and an exact 73-hour expiry check; GitHub stores the artifact for four days because its retention setting is day-granular. ARM64 is an experimental test-only runner target, not a supported AptCarry release architecture. A matching `v*` tag push automatically starts publication; manual dispatch on the actual tag is also supported. Publication requires all checks, an existing matching tag whose commit is merged into the default branch (`release_tag` optionally confirms the tag), and a valid GPG signature of SHA256SUMS. See [release signing setup](RELEASES.md#manual-tag-selection-and-release-signing). Development, alpha, beta and release-candidate tags are published as prereleases. Stable versions require exact-version approval and validation. See the [build guide](docs/BUILDING.md) and [release policy](RELEASES.md).
 
 ## Project Structure
 

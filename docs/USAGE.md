@@ -2,7 +2,7 @@
 
 [Back to README](../README.md)
 
-AptCarry provides both a GTK interface and a command-line interface, distributed together in native Debian packages. See [Installation](INSTALLATION.md).
+AptCarry provides both a GTK interface and a command-line interface, distributed together in native Debian packages for Ubuntu 24.04, Ubuntu 26.04 and Debian 13 (AMD64) only. See [Installation](INSTALLATION.md).
 
 ### Graphical Interface
 

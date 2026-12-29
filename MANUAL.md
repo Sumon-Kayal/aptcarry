@@ -1,8 +1,10 @@
 ## AptCarry User Manual
 
-AptCarry is an independently maintained fork of Tony George's Aptik. Supported systems are Ubuntu 24.04, Ubuntu 26.04 and Debian 13 (AMD64). Run `aptcarry --help` for the exact options in your installed build.
+AptCarry is an independently maintained fork of Tony George's Aptik. The only supported systems are Ubuntu 24.04, Ubuntu 26.04 and Debian 13 (AMD64). Run `aptcarry --help` for the exact options in your installed build.
 
-This is a development build for testing only. See the [release policy](RELEASES.md) for versioning, release gates and known limitations.
+This is a development build for testing only. The supported targets are Ubuntu 24.04, Ubuntu 26.04 and Debian 13 (AMD64); other distributions and derivatives are not supported. See the [release policy](RELEASES.md) for versioning, release gates and known limitations.
+
+New sensitive user/group, mount, repository and cron backup files are stored with owner-only permissions. Existing sensitive backup trees are tightened only after validation by an eligible, non-dry-run command using the selected backup layout with administrator privileges; unrelated commands such as `--list-installed`, dry runs and other backup directories are unaffected. Restore preserves metadata for selected account/configuration files and `/etc/fstab`, subject to credential handling. `/etc/crypttab` is written as `root:root` mode `0600`; cron restore normalizes cron.d files to `root:root` mode `0644`, other cron scripts to `root:root` mode `0755`, and the top-level cron directories to `root:root` mode `0755`, so previously private cron files may become readable by other local users. Repository restore rejects embedded username/password credentials. These safeguards do not encrypt backups or replace independent backups; see [Backup Safety](docs/SECURITY.md).
 
 ### Graphical Interface and Logs
 

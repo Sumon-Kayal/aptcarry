@@ -11,22 +11,17 @@ AptCarry provides one combined CLI and GTK package per native distribution. Choo
 | Ubuntu | 24.04 LTS — Noble Numbat | AMD64 | Passing |
 | Ubuntu | 26.04 LTS — Resolute Raccoon | AMD64 | Passing |
 | Debian | 13 — Trixie | AMD64 | Passing |
-| Linux Mint | 22.x | AMD64 | Targeted |
-| LMDE | 7 | AMD64 | Targeted |
-| Ubuntu Cinnamon | 24.04 / 26.04 | AMD64 | Targeted |
 
-Ubuntu and Debian builds are independently compiled and installation-tested through GitHub Actions. The [dev4 build and test run at 5220796](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48534240046) passed on all three targets; see current workflow runs for later revisions.
+Ubuntu 24.04, Ubuntu 26.04 and Debian 13 are the only supported targets. Each package is built and tested in its matching native environment by GitHub Actions. See the [current workflow runs](https://github.com/Sumon-Kayal/aptcarry/actions) for the latest results. Derivative distributions are not supported or validated targets, even when they share an APT base. Other Linux families are not supported.
 
-Partial backup functionality has been observed on Linux Mint. Complete backup and restore validation on Linux Mint and the other derivative distributions remains outstanding.
-
-Other Linux families are not supported. The optional installer-generation interface depends on a separately available `aptcarry-gen` executable, which is not bundled.
+The native package includes the CLI and GTK frontend. It also installs the `aptcarry-gen` helper used to create self-extracting migration bundles; this helper is distinct from a universal Linux installer.
 
 ## System Requirements
 
 | Component | Requirement |
 | --- | --- |
 | Processor | AMD64 / x86-64 |
-| Operating System | Ubuntu 24.04, Ubuntu 26.04 or Debian 13; Debian-family derivatives are unvalidated |
+| Operating System | Ubuntu 24.04, Ubuntu 26.04 or Debian 13 only |
 | Package Manager | APT |
 | Graphical Toolkit | GTK3 |
 | Authentication | PolicyKit |
@@ -86,6 +81,24 @@ sudo apt install ./aptcarry_*.deb
 
 > [!IMPORTANT]
 > Always install the package built for your distribution. Packages compiled for different distribution releases may have incompatible library dependencies.
+
+### Short-lived manual test package
+
+For targeted testing of an unreleased branch, use **Actions → Test release → Run workflow**. Select the branch in GitHub's workflow branch selector (or supply the optional `branch` override), then choose `amd64` or `arm64`. Both architecture options build on Ubuntu 24.04; the architecture choice does not select Debian 13 or Ubuntu 26.04. Use the matching native build from **Build and test** or **Release** for those distributions. ARM64 is an experimental CI test target only; AptCarry's supported release packages remain AMD64 for Ubuntu 24.04, Ubuntu 26.04 and Debian 13.
+
+Download the resulting `aptcarry-test-...` artifact. It contains a `.tar.gz` bundle and a detached `.sha256` checksum file. Verify the archive before extracting it. If checksum verification fails, stop: do not extract the archive or run its `verify.sh`:
+
+```bash
+sha256sum -c AptCarry-test-*.tar.gz.sha256 && tar -xzf AptCarry-test-*.tar.gz
+```
+
+Run the bundle's verifier before installing the DEB:
+
+```bash
+./verify.sh
+```
+
+The verifier checks the inner SHA256 manifest and rejects the bundle after its exact 73-hour validity window. GitHub's artifact retention is four days because Actions retention accepts whole-day values; the embedded expiry check, not the storage expiry, defines the package's test validity. This workflow does not create a GitHub Release or sign a production package. The sidecar is an integrity checksum, not a digital signature; it can detect accidental corruption but does not independently authenticate the publisher.
 
 ### Native Debian package uninstallation
 

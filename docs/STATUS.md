@@ -2,25 +2,24 @@
 
 [Back to README](../README.md)
 
-AptCarry is currently at the development stage (`1.0.0~dev4`). Partial backup functionality has been observed on Linux Mint. Stable approval remains blocked until full migration and licensing checks are complete.
+AptCarry is at the development stage (`1.0.0~dev4`). The supported build targets are Ubuntu 24.04 LTS, Ubuntu 26.04 LTS and Debian 13 (AMD64). No other distribution family or derivative is a supported target. Stable approval remains blocked until full migration validation and licensing checks are complete.
 
-| Area | Evidence / status |
+| Area | Current status |
 | --- | --- |
-| Native builds and installation | [native CI 48534240046](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48534240046) passed at 5220796; [initial dev4 CodeQL passed](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48524856781) |
-| Repository and artwork regression checks | 43 test methods, including five Linux GUI compatibility checks one donation-removal check and two installer selection checks; prior native workflow passed at 5220796 (40 methods); latest changes need validation |
-| Home generation publication and log cap | Atomic publication and bounded logging fixes covered by helper and logger tests; full privileged runtime testing remains necessary |
-| Fonts and dconf restore | Corrected category checks; full restore not yet verified |
-| GTK Logs and export | Implemented; interactive verification pending |
-| Source attribution | Seven missing Vala notices restored |
-| Artwork | 27 replacement UI SVGs; original main-branch application icon restored, provenance confirmation pending |
-| Dependency review | Installed evidence collected; free-form notice interpretation pending |
-| Installer generation | Packaged `aptcarry-gen` builds self-extracting migration bundles; target requires AptCarry CLI; automated generator tests added; full privileged round-trip remains pending |
-| Legacy VTE fallback | Retained; older VTE versions are not independently tested |
-| Data-only migration | CLI and GTK selection implemented; offline restore guard and category reporting revised; runtime validation pending |
-| Guided GTK workspace | Overview, profile/category review, storage and source summary, history and progress implemented; experimental GUI capability smoke passed; no full interactive or privileged round-trip validation |
-| Donation-free application | Inherited donation UI, payment links and unused icon removed; source regression check added; contributor attribution preserved |
-| Release assets | Three DEB packages and a source archive; CI validation of this change pending |
-| Regression bot | Installed CLI feature contract and GTK navigation/search smoke checks on native targets; aggregate build gate and release gate implemented |
-| Full migration | Not verified |
+| Native builds | Ubuntu 24.04, Ubuntu 26.04 and Debian 13 AMD64 package builds share one native distribution matrix. PR #14's required native build/regression jobs completed before merge; later workflow refactoring is being validated on PR #15. |
+| Backup privacy | New sensitive user/group, mount, repository and cron backup files are owner-only. Existing sensitive backup trees are tightened only after validation by an eligible, non-dry-run command using the selected backup layout with administrator privileges; unrelated commands, dry runs and other backup directories are unaffected. |
+| Restore permissions | Restore preserves metadata for selected account/configuration files and `/etc/fstab`, subject to credential handling. `/etc/crypttab` is written as `root:root` mode `0600`; cron restore normalizes cron.d files to `root:root` mode `0644`, other cron scripts to `root:root` mode `0755`, and the top-level cron directories to `root:root` mode `0755`. Existing restrictive cron permissions may not survive restore; inline mount credentials cause `/etc/fstab` to be made more restrictive. |
+| Repository restore | Embedded username/password credentials are rejected; protected APT authentication is the recommended alternative. |
+| Backup selection | Selections are persisted in the user's configuration directory and passed explicitly. Operations stop when selections cannot be saved or the supplied backup is missing, empty or invalid. |
+| GTK restore loading | Administrative access is requested only when the backup cannot be read; failed loading is reported rather than displayed as an empty selection. |
+| Guided GTK workspace | Overview, profiles, category review, storage summary, history, progress, terminal and logs are implemented. Full interactive desktop and privileged round-trip testing remain outstanding. |
+| Home generations and logs | Atomic publication for ordinary home generations and bounded private operation logs are implemented; filesystem limitations, retention and abrupt termination still require care. |
+| CI workflows | Five workflows: Build and test (native matrix and regression gate), Release (four-asset test/public bundles), Test release (manual branch/architecture DEB bundle with 73-hour verifier), CodeQL and Code quality. Third-party actions are pinned to commit SHAs. |
+| Installer generation | The package installs `aptcarry-gen` for self-extracting migration-bundle generation. This is not a universal cross-distribution installer. |
+| Artwork and attribution | 27 replacement UI SVGs and the restored original application icon are present. The original icon's individual provenance remains unresolved. |
+| Licensing | Native dependency evidence has been collected for the three build targets. Free-form notice interpretation and exact-release clearance remain pending. |
+| Full migration | Not certified. Complete backup/restore round trips, failure injection, low-space and interrupted-operation testing remain required. |
 
-See [release policy](../RELEASES.md), [regression review](../REGRESSION-REVIEW.md), [license audit](legal/AUDIT.md) and [current CI](https://github.com/Sumon-Kayal/aptcarry/actions) for evidence and planned milestones. The older reports describe the commits they reviewed, not a certification of this branch.
+PR [#14](https://github.com/Sumon-Kayal/aptcarry/pull/14) merged as [`ce81445`](https://github.com/Sumon-Kayal/aptcarry/commit/ce81445b1431a227d35ec29f75c4a026ac2b9ca9). Its automated checks passed for the Ubuntu 24.04, Ubuntu 26.04 and Debian 13 targets, along with the configured regression and security checks. CodeRabbit did not complete an independent full review of the final rapid-commit state; do not describe that as a completed review.
+
+See [release policy](../RELEASES.md), [regression review](../REGRESSION-REVIEW.md), [license audit](legal/AUDIT.md) and [current CI](https://github.com/Sumon-Kayal/aptcarry/actions). Historical reports describe only the commits and tests they explicitly identify; they are not certification of the current branch.

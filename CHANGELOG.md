@@ -2,7 +2,14 @@
 
 ## Unreleased
 
-- Removed Fedora, Arch and universal AppImage support. Supported targets are Ubuntu 24.04, Ubuntu 26.04 and Debian 13.
+- Consolidate the Ubuntu 24.04, Ubuntu 26.04 and Debian 13 package jobs into a single native distribution matrix; keep full release assembly in `release.yml` and retain independent CodeQL and code-quality workflows. Remove redundant release wrapper workflows.
+- Add a dedicated manual `test-release.yml` workflow with branch and architecture selection, regression tests, native DEB packaging, a `.tar.gz` bundle, archive and inner SHA256 checksums, and an exact 73-hour expiry verifier. GitHub artifact storage is configured for four days because retention is day-granular; ARM64 is experimental and not a supported release target.
+- Pin third-party GitHub Actions to verified release commits and synchronize the README, build, installation, release and project-status documentation with the five-workflow layout.
+- Keep the Release workflow's four deliverables (Ubuntu 24.04/26.04 and Debian 13 DEBs plus a complete source tar.gz) for test-artifact and public-release modes; preserve tag and approval checks.
+- Require immutable source checkout, tag revalidation and GPG signing of the four-asset checksum manifest through isolated GitHub Actions signing secrets. The separate Test release workflow remains unsigned.
+
+- Remove Fedora, Arch and universal AppImage support. The only supported targets are Ubuntu 24.04, Ubuntu 26.04 and Debian 13 (AMD64).
+- Create new sensitive backup files with owner-only permissions; conditionally tighten existing sensitive backup trees only when an eligible, non-dry-run command using the selected backup layout runs. Preserve metadata for selected restore targets with documented mount and cron exceptions; reject embedded repository credentials, validate persisted backup selections and report GTK restore-load failures (PR #14).
 
 ## 1.0.0-dev4 — development (2026-12-10)
 
@@ -11,13 +18,13 @@
 - Require preinstalled eCryptfs utilities rather than automatically installing packages during encrypted home restoration.
 - Recognize both gzip and xz theme archives; propagate theme, icon and font operation failures and check home restoration results.
 - Add six source-level regression checks for non-package migration, bringing the suite to 35 test methods. Native dev4 CI passed on all three targets; full privileged and cross-distribution runtime validation remains pending.
-- Document experimental Arch and Fedora source builds, required tools, manual installation/removal and feature portability without expanding the native release matrix.
+- Historical dev4 documentation described experimental Arch and Fedora source builds; those platforms have since been removed and are not supported targets.
 - Detect host Linux families from os-release, expose available GTK categories and preserve selections across interface modes. Disable unsupported Fedora repository/cache paths and avoid package cache operations when excluded.
-- Recognize modern Arch zstd cache archives, add five GUI compatibility regression checks and separate experimental Arch/Fedora source-build and X11 startup smoke tests. Start the terminal as the desktop user, request authorization per privileged command, and use a private temporary status file.
+- Historical dev4 work added host-aware category selection and temporary cross-family smoke tests. The experimental Arch/Fedora support and tests have since been removed; only the three native Debian-family targets remain supported.
 
 - Redesign the GTK workspace with an overview, grouped searchable navigation, guided backup/restore profiles, selected-user and XZ controls, optional custom backup path, and pre-execution review.
 - Add storage information, cautious repository source-OS display, bounded local operation history, read-only home-generation listing, indeterminate progress, keyboard shortcuts and terminal/log access. Keep scripts opt-in and preserve restore selection independently of custom backup path controls; fix startup with empty history.
-- At [5220796](https://github.com/Sumon-Kayal/aptcarry/commit/52207962b04898258789df8e60b944daa94fc8bc), [native CI 48534240046](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48534240046) and [Arch/Fedora GUI CI 48534240042](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48534240042) completed successfully. These results cover native build/test and experimental source-build/X11 capability smoke checks, not end-to-end privileged migration.
+- At [5220796](https://github.com/Sumon-Kayal/aptcarry/commit/52207962b04898258789df8e60b944daa94fc8bc), the three native build/test jobs completed successfully. Historical experimental GUI smoke evidence is not a supported-platform claim and is not part of the current release matrix.
 
 - Keep the root GPLv3 LICENSE as the sole repository-level license document; relocate the inherited LGPL text and provenance audit under `docs/legal/` without changing any license grants or notices.
 
@@ -27,12 +34,10 @@
 
 - Synchronize system requirements, installation and source-build instructions, CLI help and manual with host-dependent package backends. Clarify that APT is not required for non-package migration and that Fedora/RPM repository/cache operations are unavailable.
 
-- Add identical full test-release and public release bundles: Ubuntu 24.04/26.04 and Debian 13 DEBs, Fedora 45 and Arch rolling compilation source archives, universal AMD64 installer, and complete source tar.gz. Keep internal experimental package builds for installer payloads; preserve release tag and approval checks. Add two installer target-selection tests (43 methods).
 
-- Add manual existing-tag selection, immutable source checkout across all release jobs, tag revalidation and GPG signing of the seven-asset checksum manifest using isolated GitHub Actions signing secrets. Test releases remain unsigned.
 
 - Harden release trust boundaries: remove caller-controlled checkout refs, bind builds to the triggering commit, disable Actions caches, and require tag-only publication from default-branch history.
-- Retire the legacy Jammy development build and fix experimental Fedora RPM packaging by disabling empty debug subpackages. Keep the three supported DEB targets and all regression gates.
+- Retire the legacy Jammy development build. Keep the three supported DEB targets and all regression gates.
 - Standardize all GitHub-hosted jobs on `ubuntu-latest` and isolate each native DEB and debug build in its matching distribution container; preserve release targets, regression gates and signing.
 
 ## 1.0.0-dev3 — development (2026-12-10)
@@ -44,7 +49,7 @@
 
 - Adopt the fixed Debian-native release policy and synchronize public CLI, GTK and Debian package versions.
 - Mark development, alpha, beta and release-candidate tags as GitHub prereleases; require version-specific approval for stable publication.
-- Partial backup functionality observed on Linux Mint; full migration verification remains pending.
+- Historical partial backup functionality was observed on Linux Mint; Linux Mint is not a supported target. Full migration verification remains pending.
 - Adapt inherited logging for private, bounded per-operation administrative log files and add explicit GTK log export.
 - Stage ordinary home backups as a complete selected-user generation, verify archives, synchronize files and publish atomically on supported Linux filesystems. Retain previous generations separately; redistribution mode retains per-archive publication.
 - Reserve space within the 2 MiB operation log limit for the truncation warning and final normal-return status.
