@@ -7,7 +7,7 @@ polkitdir=$(sharedir)/polkit-1/actions
 app_name=aptcarry
 app_fullname=AptCarry
 
-.PHONY: all clean install uninstall
+.PHONY: all clean install uninstall test
 all:
 	valac -X -D'GETTEXT_PACKAGE="${app_name}"' --Xcc="-lm" --Xcc="-g" --Xcc="-Os" --Xcc="-D_DEFAULT_SOURCE" \
 		*.vala Console/*.vala Utility/Console/*.vala \
@@ -16,6 +16,9 @@ all:
 		--pkg gio-unix-2.0 \
 		--pkg posix \
 		--pkg gee-0.8
+
+test:
+	python3 -m unittest discover -s ../../tests -v
 
 clean:
 	rm -f *.c *.o *.mo ${app_name}
