@@ -254,6 +254,11 @@ def restore(base, exclude=frozenset()):
     doc = json.loads(manifest.read_text())
     if doc['release'] != release():
         raise ValueError('Cross-release repository restoration requires vendor compatibility review; no changes made')
+    # Validate the entire manifest before writing any source, so a later unsafe
+    # record cannot leave an earlier repository partially restored.
+    for record in doc['records']:
+        if has_embedded_credentials(record['entry']):
+            raise ValueError('Refusing repository URI with embedded credentials; use protected APT auth.conf configuration instead')
     # Never trust a backup key automatically: require an independently installed matching key.
     existing = []
     for path in list(Path('/etc/apt/sources.list.d').glob('*')) + [Path('/etc/apt/sources.list')]:
@@ -265,8 +270,6 @@ def restore(base, exclude=frozenset()):
         entry = record['entry']
         if official(entry) or is_ppa(entry):
             print('Skipped distribution archive or PPA in old manifest'); continue
-        if has_embedded_credentials(entry):
-            raise ValueError('Refusing repository URI with embedded credentials; use protected APT auth.conf configuration instead')
         key = scoped(entry)
         data = bytes.fromhex(record['key'])
         if digest(data) != record['sha256'] or fingerprints(data) != record['fingerprints']:
