@@ -121,6 +121,8 @@ public class MainWindow : Window {
 			int y = App.load_param_int(ConfigParam.WINDOW_Y, -1);
 			var display = Gdk.Display.get_default();
 			bool position_on_monitor = false;
+			// -1 is the unset first-run position; keep GTK's centering default.
+			if (x >= 0 && y >= 0){
 			for (int i = 0; i < display.get_n_monitors(); i++){
 				var monitor = display.get_monitor(i);
 				if (monitor == null){ continue; }
@@ -132,6 +134,7 @@ public class MainWindow : Window {
 					position_on_monitor = true;
 					break;
 				}
+			}
 			}
 			if (position_on_monitor){
 				window_position = WindowPosition.NONE;
@@ -1064,8 +1067,11 @@ public class MainWindow : Window {
 	}
 
 	public bool smoke_start_command(bool failure){
-		if (!term.shell_running && !term.shell_starting){ term.start_shell(); }
-		if (!term.shell_running && !term.shell_starting){ return false; }
+		if (!term.shell_running){
+			if (!term.shell_starting){ term.start_shell(); }
+			// Smoke tests must only report acceptance after the PTY is ready.
+			if (!term.shell_running){ return false; }
+		}
 		term.feed_command(failure ? "false" : "true", true, true);
 		return true;
 	}
