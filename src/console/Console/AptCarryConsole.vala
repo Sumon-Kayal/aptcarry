@@ -3183,9 +3183,31 @@ public class AptCarryConsole : GLib.Object {
 		if (operation_command.has_prefix("--backup-") && operation_command != "--backup-all"){
 			restore_command = "--restore-" + operation_command.substring(9);
 		}
+		bool selections_snapshot_ready = false;
+		string selections_snapshot = path_combine(basepath, "selections.list");
+		if (apply_selections){
+			if (App.selections_file.length > 0 && App.selections_file != selections_snapshot && file_exists(App.selections_file)){
+				string? selection_content = file_read(App.selections_file);
+				selections_snapshot_ready = selection_content != null
+					&& file_write(selections_snapshot, selection_content)
+					&& secure_backup_path(selections_snapshot, false, true);
+			}
+			else{
+				selections_snapshot_ready = file_exists(selections_snapshot);
+			}
+		}
+
 		string s = "#!/bin/bash\n";
 		s += """basepath="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )" """ + "\n";
 		s += "if [ ! -x /usr/bin/aptcarry ] || [ ! -x /usr/bin/python3 ] || [ ! -f /usr/share/aptcarry/aptcarry-archives.py ]; then echo 'Install AptCarry and its dependencies before restoring.' >&2; exit 1; fi\n";
+		if (apply_selections){
+			if (selections_snapshot_ready){
+				s += "if [ ! -r \"$basepath/selections.list\" ]; then echo 'Saved selections are missing; refusing to restore.' >&2; exit 1; fi\n";
+			}
+			else{
+				s += "echo 'Saved selections are missing; refusing to restore.' >&2; exit 1\n";
+			}
+		}
 		if ((restore_command == "--restore-all" && !skip_repos) || restore_command == "--restore-repos"){
 			s += "if [ ! -f /usr/share/aptcarry/aptcarry-repositories.py ]; then echo 'Repository helper missing.' >&2; exit 1; fi\n";
 		}
@@ -3207,7 +3229,7 @@ public class AptCarryConsole : GLib.Object {
 			if (skip_cron){ s += " --skip-cron"; }
 			if (skip_files){ s += " --skip-files"; }
 		}
-		if (apply_selections){ s += " --apply-selections"; }
+		if (apply_selections){ s += " --apply-selections --selections-file \"$basepath/selections.list\""; }
 		if (userlist.length > 0){ s += " --users " + Shell.quote(userlist); }
 		// Never opt in to executing scripts automatically.
 		s += " --skip-scripts\n";
