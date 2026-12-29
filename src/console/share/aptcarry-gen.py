@@ -13,11 +13,11 @@ import base64
 import io
 import json
 import os
-from pathlib import Path
 import shlex
 import sys
 import tarfile
 import tempfile
+from pathlib import Path
 
 CATEGORIES = (
     "repos", "packages", "home", "mounts", "icons", "themes", "fonts",
