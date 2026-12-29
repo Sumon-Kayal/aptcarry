@@ -4,7 +4,7 @@ AptCarry follows a fixed release cycle. Dates are targets, not permission to shi
 
 ## Current status
 
-Development version: **1.0.0~dev4**. The data-only migration option and scoped offline restore are implemented; follow-up restore fixes passed [native CI](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48526230626), but privileged runtime validation remains outstanding. At [5220796](https://github.com/Sumon-Kayal/aptcarry/commit/52207962b04898258789df8e60b944daa94fc8bc), [native CI 48534240046](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48534240046) and [Arch/Fedora GUI CI 48534240042](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48534240042) completed successfully. These results cover native build/test and experimental source-build/X11 capability smoke checks, not end-to-end privileged migration. Guided GTK profiles, review, storage, history and progress are implemented. Initial backup operations have been observed to work partially on Linux Mint. Private CLI operation logging, GTK export, atomic ordinary home-generation publication and corrected font/dconf restore checks are implemented. Native builds and automated regression tests have passed; full privileged runtime validation, log rotation, whole-system transaction recovery and final licensing clearance remain outstanding. Donation removal and the expanded regression gate have been implemented; fresh CI validation is pending. Development builds are for testing only.
+Development version: **1.0.0~dev4**. The only supported build targets are Ubuntu 24.04, Ubuntu 26.04 and Debian 13 (AMD64). PR [#14](https://github.com/Sumon-Kayal/aptcarry/pull/14) merged backup/restore hardening: sensitive backup files are owner-only, restore preserves existing system-file ownership and permissions for protected configuration categories, repository credentials embedded in source entries are rejected, backup selections are validated and persisted, and GTK restore loading reports failures. Its configured native, regression and security checks passed before merge. These checks do not establish complete privileged migration correctness. Guided GTK profiles, review, storage, history and progress are implemented. Private CLI operation logging, GTK export, atomic ordinary home-generation publication and corrected font/dconf restore checks are implemented. Full privileged runtime validation, failure injection, log rotation, whole-system transaction recovery and final licensing clearance remain outstanding. Development builds are for testing only.
 
 Approved stable version: none
 
@@ -39,7 +39,7 @@ All prereleases are published as GitHub prereleases. Do not promote a developmen
 
 ## Native build matrix
 
-Every full test release and public release produces the same four deliverables plus SHA256SUMS: Ubuntu 24.04 AMD64 DEB, Ubuntu 26.04 AMD64 DEB, Debian 13 AMD64 DEB and complete source tar.gz. Both workflows use the same assembly job and require all three DEB builds and the source archive to succeed. Manual Test release is artifact-only; public release requires a matching tag and existing approval rules. All archives correspond to the same selected commit. Public releases also include `SHA256SUMS.asc`, a detached OpenPGP signature covering all four deliverables through the checksum manifest. Full migration and derivative validation remain outstanding.
+Every full test release and public release produces the same four deliverables plus SHA256SUMS: Ubuntu 24.04 AMD64 DEB, Ubuntu 26.04 AMD64 DEB, Debian 13 AMD64 DEB and complete source tar.gz. Both workflows use the same assembly job and require all three DEB builds and the source archive to succeed. Manual Test release is artifact-only; public release requires a matching tag and existing approval rules. All archives correspond to the same selected commit. Public releases also include `SHA256SUMS.asc`, a detached OpenPGP signature covering all four deliverables through the checksum manifest. Full migration validation remains outstanding; derivatives are not supported targets.
 
 ## Milestones and planned exit criteria
 
@@ -57,7 +57,7 @@ Every full test release and public release produces the same four deliverables p
 ## Stable release gates
 
 - All native builds, regression tests and security checks pass.
-- Complete backup and restore verified in disposable VMs on each supported base, plus Linux Mint before claiming Mint runtime support.
+- Complete backup and restore verified in disposable VMs on each of the three supported targets.
 - Verify package, repository, configuration and home-data restoration, failure injection, insufficient disk space, interrupted backup and previous-backup retention.
 - No known data-loss, archive-integrity or critical security defects.
 - Review release notes, package version, checksums and supported-platform claims.
@@ -78,7 +78,7 @@ Configure the GitHub Actions environment named `release-signing` (Settings → E
 | `RELEASE_GPG_PASSPHRASE` | Key passphrase; optional for an unencrypted signing key |
 | `RELEASE_GPG_FINGERPRINT` | Full fingerprint of the intended signing key (no spaces) |
 
-Use a dedicated release-signing key. In the `release-signing` environment, set deployment branches and tags to **Selected branches and tags**, add only a **Tag** rule `v*`, and configure required reviewers where supported. Do not allow branch deployments. These repository-side settings are required in addition to workflow checks; YAML cannot enforce who can change repository rulesets or environments. Do not commit key material or enter it in workflow inputs. Signing is performed only in the isolated publication job, after verification of all four assets. Missing or invalid signing credentials or failed signature verification block publication. Test releases do not need the private key. The signature authenticates the checksum manifest, not an embedded native package or AppImage signature. Distribute the trusted public signing key and fingerprint independently of the release download.
+Use a dedicated release-signing key. In the `release-signing` environment, set deployment branches and tags to **Selected branches and tags**, add only a **Tag** rule `v*`, and configure required reviewers where supported. Do not allow branch deployments. These repository-side settings are required in addition to workflow checks; YAML cannot enforce who can change repository rulesets or environments. Do not commit key material or enter it in workflow inputs. Signing is performed only in the isolated publication job, after verification of all four assets. Missing or invalid signing credentials or failed signature verification block publication. Test releases do not need the private key. The signature authenticates the checksum manifest, not an embedded native package signature. Distribute the trusted public signing key and fingerprint independently of the release download.
 
 Verify the downloaded release using an independently trusted public key:
 
