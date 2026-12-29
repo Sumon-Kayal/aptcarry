@@ -30,7 +30,7 @@ class InstallerGenerationTests(unittest.TestCase):
         (parent_files / "custom-file.tar.gz").write_bytes(b"custom file fixture")
         parent_scripts = root / "scripts" / "files"
         parent_scripts.mkdir(parents=True, exist_ok=True)
-        (parent_scripts / "legacy-setup.sh").write_text("#!/bin/sh\necho legacy\\n", encoding="utf-8")
+        (parent_scripts / "legacy-setup.sh").write_text("#!/bin/sh\necho legacy\n", encoding="utf-8")
         scripts = root / "installer" / "scripts" / "files"
         scripts.mkdir(parents=True, exist_ok=True)
         (scripts / "setup.sh").write_text("#!/bin/sh\necho reviewed\n", encoding="utf-8")
