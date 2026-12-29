@@ -9,7 +9,7 @@
 - Require immutable source checkout, tag revalidation and GPG signing of the four-asset checksum manifest through isolated GitHub Actions signing secrets. The separate Test release workflow remains unsigned.
 
 - Remove Fedora, Arch and universal AppImage support. The only supported targets are Ubuntu 24.04, Ubuntu 26.04 and Debian 13 (AMD64).
-- Create new sensitive backup files with owner-only permissions; conditionally tighten existing files only when an eligible, non-dry-run backup operation runs for that category. Preserve metadata for selected restore targets with documented mount and cron exceptions; reject embedded repository credentials, validate persisted backup selections and report GTK restore-load failures (PR #14).
+- Create new sensitive backup files with owner-only permissions; conditionally tighten existing sensitive backup trees only when an eligible, non-dry-run command using the selected backup layout runs. Preserve metadata for selected restore targets with documented mount and cron exceptions; reject embedded repository credentials, validate persisted backup selections and report GTK restore-load failures (PR #14).
 
 ## 1.0.0-dev4 — development (2026-12-10)
 
