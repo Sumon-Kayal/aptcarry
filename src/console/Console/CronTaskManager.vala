@@ -35,7 +35,9 @@ public class CronTaskManager : BackupManager {
 
 	// list ----------------------
 
-	public void dump_info(){
+	public bool dump_info(){
+
+		if (!read_selections()) { return false; }
 
 		string txt = "";
 
@@ -45,28 +47,30 @@ public class CronTaskManager : BackupManager {
 		foreach(var user in mgr.users_sorted){
 			
 			if (user.is_system) { continue; }
+
+			bool selected = true;
+			if (exclude_list.contains(user.name)){ selected = false; }
+			if (include_list.contains(user.name)){ selected = true; }
 			
 			txt += "NAME='%s'".printf(user.name);
-			
 			txt += ",DESC='%s'".printf(user.full_name);
-
-			txt += ",ACT='%s'".printf("1");
-			
+			txt += ",ACT='%s'".printf(selected ? "1" : "0");
 			txt += ",SENS='%s'".printf("1");
-			
 			txt += "\n";
 		}
 
 		log_msg(txt);
+		return true;
 	}
 
-	public void dump_info_backup(){
+	public bool dump_info_backup(){
 
 		if (!dir_exists(files_path)) {
 			string msg = "%s: %s".printf(Messages.DIR_MISSING, files_path);
 			log_error(msg);
-			return;
+			return false;
 		}
+		if (!read_selections()) { return false; }
 
 		string txt = "";
 
@@ -78,21 +82,21 @@ public class CronTaskManager : BackupManager {
 			if (user.is_system) { continue; }
 
 			string bkup_file = path_combine(files_path, "%s.crontab".printf(user.name));
-
 			if (!file_exists(bkup_file)){ continue; }
+
+			bool selected = true;
+			if (exclude_list.contains(user.name)){ selected = false; }
+			if (include_list.contains(user.name)){ selected = true; }
 			
 			txt += "NAME='%s'".printf(user.name);
-			
 			txt += ",DESC='%s'".printf(user.full_name);
-
-			txt += ",ACT='%s'".printf("1");
-			
+			txt += ",ACT='%s'".printf(selected ? "1" : "0");
 			txt += ",SENS='%s'".printf("1");
-			
 			txt += "\n";
 		}
 
 		log_msg(txt);
+		return true;
 	}
 	
 	public void list_cron_tasks(string userlist){
