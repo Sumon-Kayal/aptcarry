@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add a dedicated pull-request regression bot that runs the complete Python/Vala regression suite and Python/shell syntax checks on Ubuntu 24.04, Ubuntu 26.04 and Debian 13. Publish per-environment job summaries and retain test logs for diagnosis.
 - Modernize deprecated GTK3/GLib/VTE call sites in the CLI and GTK frontend, improve terminal startup handling and secondary-monitor window restoration, and pass compiler debug information to Debian packaging. Document the API-maintenance approach and local build diagnostics; remaining compiler warnings still require review against a fresh build log.
 
 - Add a shared local build logger for `make` and Debian package builds. Stream output to the terminal and timestamped private logs, preserve command exit status, and document log location/configuration.
