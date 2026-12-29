@@ -12,11 +12,27 @@ work=$(mktemp -d)
 mkdir "$work/backup"
 user=aptcarry-perm
 group=aptcarry-permgrp
-trap 'userdel -r "$user" 2>/dev/null || true; groupdel "$group" 2>/dev/null || true; rm -rf "$work"' EXIT
+had_fstab=0
+fstab_replaced=0
+cleanup() {
+    if ((fstab_replaced)); then
+        if ((had_fstab)); then cp -a "$work/fstab" /etc/fstab; else rm -f /etc/fstab; fi
+    fi
+    userdel -r "$user" 2>/dev/null || true
+    groupdel "$group" 2>/dev/null || true
+    rm -rf "$work"
+}
+trap cleanup EXIT
 fail() { echo "FAIL: $*" >&2; exit 1; }
 cli() { aptcarry "$@" --basepath "$work/backup" --scripted >"$work/log" 2>&1 || { cat "$work/log"; fail "aptcarry $*"; }; }
 
-[[ -e /etc/fstab ]] || printf 'UUID=0000-0000 / ext4 defaults 0 1\n' >/etc/fstab
+if [[ -e /etc/fstab || -L /etc/fstab ]]; then
+    cp -a /etc/fstab "$work/fstab"
+    had_fstab=1
+fi
+fstab_replaced=1
+rm -f /etc/fstab
+printf 'UUID=0000-0000 / ext4 defaults 0 1\n' >/etc/fstab
 snapshot() { stat -c '%a %U:%G %n' /etc /etc/passwd /etc/group /etc/shadow /etc/gshadow /etc/fstab; }
 
 # Listing must survive a missing, empty and comment-only crypttab.

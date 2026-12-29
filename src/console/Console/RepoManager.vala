@@ -995,6 +995,15 @@ public class RepoManager : BackupManager {
 
 			if (repos.has_key(name)){ continue; }
 
+			if (has_embedded_repo_credentials(txt)){
+				log_msg("%s: %s\n".printf(_("Repo"), name));
+				log_error("%s: %s".printf(_("Skipping File"), backup_file));
+				log_error(_("Refusing repository URI with embedded credentials; use protected APT auth.conf configuration instead"));
+				log_msg(string.nfill(70,'-'));
+				status = false;
+				continue;
+			}
+
 			log_msg("%s: %s\n".printf(_("Repo"), name)); 
 
 			string list_name = file_basename(backup_file);
@@ -1023,6 +1032,60 @@ public class RepoManager : BackupManager {
 		}
 
 		return status;
+	}
+
+	private static bool has_embedded_repo_credentials(string? txt){
+		if (txt == null){ return false; }
+
+		foreach (string raw_line in txt.split("\n")){
+			string line = raw_line;
+			int hash = line.index_of_char('#');
+			if (hash >= 0){ line = line.substring(0, hash); }
+			line = line.strip();
+			if (line.length == 0){ continue; }
+
+			string rest = "";
+			if (line.has_prefix("deb-src ") || line.has_prefix("deb-src\t")){
+				rest = line.substring(7).strip();
+			}
+			else if (line.has_prefix("deb ") || line.has_prefix("deb\t")){
+				rest = line.substring(3).strip();
+			}
+			else{
+				continue;
+			}
+
+			if (rest.has_prefix("[")){
+				int close = rest.index_of_char(']');
+				if (close < 0){ continue; }
+				rest = rest.substring(close + 1).strip();
+			}
+
+			int end = -1;
+			for (int i = 0; i < rest.length; i++){
+				if (rest[i] == ' ' || rest[i] == '\t'){
+					end = i;
+					break;
+				}
+			}
+			string uri = (end >= 0) ? rest.substring(0, end) : rest;
+
+			int scheme_sep = uri.index_of("://");
+			if (scheme_sep < 0){ continue; }
+			string authority = uri.substring(scheme_sep + 3);
+			for (int i = 0; i < authority.length; i++){
+				char ch = authority[i];
+				if (ch == '/' || ch == '?' || ch == '#'){
+					authority = authority.substring(0, i);
+					break;
+				}
+			}
+			if (authority.index_of_char('@') >= 0){
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	public bool check_package_installed_debian(string pkgname){

@@ -253,3 +253,57 @@ class ReviewRegressionTests(unittest.TestCase):
                 subprocess.run(["bash", "-c", 'set -C; { '+command+'; }; printf "%s\\n" "$?" >| "$1"', "bash", str(marker)], check=True)
                 self.assertEqual(marker.read_text().strip(), expected)
 
+    def test_file_replace_uses_mkstemp_descriptor(self):
+        source = (ROOT / "src/console/Utility/Console/TeeJee.FileSystem.vala").read_text()
+        body = source.split("private bool file_replace_keeping_attributes(", 1)[1].split("public bool file_copy", 1)[0]
+        self.assertIn("FileUtils.mkstemp(temp_path)", body)
+        self.assertIn("new UnixOutputStream(fd, false)", body)
+        self.assertIn("Posix.fchown(fd,", body)
+        self.assertIn("Posix.fchmod(fd,", body)
+        self.assertNotIn("append_to(", body)
+        self.assertNotIn("Posix.chown(temp_path", body)
+        self.assertNotIn("Posix.chmod(temp_path", body)
+        self.assertLess(body.index("Posix.fchown(fd,"), body.index("Posix.fchmod(fd,"))
+        self.assertLess(body.index("Posix.fchmod(fd,"), body.index("FileUtils.rename(temp_path, file_path)"))
+
+    def test_protect_backup_layout_gated_on_validated_commands(self):
+        cli = (ROOT / "src/console/Console/AptCarryConsole.vala").read_text()
+        main_body = cli.split("public static int main (string[] args) {", 1)[1].split("private bool uses_backup_layout", 1)[0]
+        self.assertIn("if (console.arguments_validated && console.uses_backup_layout(console.operation_command))", main_body)
+        self.assertIn("arguments_validated = true;", cli.split("if (!check_dependencies(command)){ return false; }", 1)[1].split("// process command", 1)[0])
+        protect_body = cli.split("public void protect_backup_layout(){", 1)[1].split("private static bool real_dir", 1)[0]
+        self.assertIn("if (!arguments_validated || !uses_backup_layout(operation_command)){ return; }", protect_body)
+        self.assertIn('if (real_dir(home) && real_dir(path_combine(home, "files"))){ Posix.chmod(home, 0755); }', protect_body)
+        uses_body = cli.split("private bool uses_backup_layout(string cmd){", 1)[1].split("public void protect_backup_layout", 1)[0]
+        self.assertIn('!cmd.has_prefix("--list-installed")', uses_body)
+        self.assertIn('cmd != "--list-available"', uses_body)
+
+    def test_save_fstab_preserves_existing_permissions(self):
+        source = (ROOT / "src/console/Console/MountEntryManager.vala").read_text()
+        body = source.split("public static bool save_fstab_file(", 1)[1].split("public static bool save_crypttab_file(", 1)[0]
+        self.assertIn("Posix.lstat(file_path, out orig_info)", body)
+        self.assertIn("Posix.mode_t mode = has_orig ? (orig_info.st_mode & 0777) : 0644;", body)
+        self.assertIn("Posix.chown(file_path, uid, gid) == 0 && Posix.chmod(file_path, mode) == 0;", body)
+        self.assertNotIn("Posix.chmod(file_path, 0644)", body)
+        self.assertLess(body.index("Posix.lstat(file_path, out orig_info)"), body.index("Posix.system(cmd)"))
+
+    def test_legacy_repo_restore_rejects_embedded_credentials(self):
+        source = (ROOT / "src/console/Console/RepoManager.vala").read_text()
+        self.assertIn("if (has_embedded_repo_credentials(txt)){", source)
+        self.assertLess(
+            source.index("if (has_embedded_repo_credentials(txt)){"),
+            source.index("ok = file_copy(backup_file, list_file, false);"),
+        )
+        helper = source.split("private static bool has_embedded_repo_credentials(", 1)[1].split("public bool check_package_installed_debian", 1)[0]
+        self.assertIn('uri.index_of("://")', helper)
+        self.assertIn("authority.index_of_char('@') >= 0", helper)
+
+    def test_smoke_script_replaces_and_restores_fstab_fixture(self):
+        script = (ROOT / "scripts/restore-permissions-smoke.sh").read_text()
+        self.assertNotIn("[[ -e /etc/fstab ]] || printf", script)
+        self.assertIn('cp -a /etc/fstab "$work/fstab"', script)
+        self.assertIn('if ((had_fstab)); then cp -a "$work/fstab" /etc/fstab; else rm -f /etc/fstab; fi', script)
+        self.assertIn("if ((fstab_replaced)); then", script)
+        self.assertIn("trap cleanup EXIT", script)
+        self.assertIn("printf 'UUID=0000-0000 / ext4 defaults 0 1\\n' >/etc/fstab", script)
+

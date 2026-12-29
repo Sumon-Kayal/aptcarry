@@ -226,12 +226,17 @@ public class MountEntryManager : BackupManager {
 			var t = Time.local (time_t ());
 
 			string file_path = "/etc/fstab";
+			Posix.Stat orig_info;
+			bool has_orig = (Posix.lstat(file_path, out orig_info) == 0 && Posix.S_ISREG(orig_info.st_mode));
+			Posix.mode_t mode = has_orig ? (orig_info.st_mode & 0777) : 0644;
+			Posix.uid_t uid = has_orig ? orig_info.st_uid : 0;
+			Posix.gid_t gid = has_orig ? orig_info.st_gid : 0;
 		
 			string cmd = "mv -vf %s %s.bkup.%s".printf(file_path, file_path, t.format("%Y-%d-%m_%H-%M-%S"));
 			Posix.system(cmd);
 		
 			bool ok = file_write(file_path, txt)
-			&& Posix.chown(file_path, 0, 0) == 0 && Posix.chmod(file_path, 0644) == 0;
+			&& Posix.chown(file_path, uid, gid) == 0 && Posix.chmod(file_path, mode) == 0;
 
 			if (ok){ log_msg("%s: %s".printf(_("Saved"), file_path)); }
 			

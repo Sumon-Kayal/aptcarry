@@ -87,6 +87,7 @@ public class AptCarryConsole : GLib.Object {
 
 	public bool data_only = false;
 	private string operation_command = "";
+	private bool arguments_validated = false;
 	public bool skip_repos = false;
 	public bool skip_cache = false;
 	public bool skip_packages = false;
@@ -128,15 +129,32 @@ public class AptCarryConsole : GLib.Object {
 		App = console;
 		
 		bool is_success = console.parse_arguments(args);
-		console.protect_backup_layout();
+		if (console.arguments_validated && console.uses_backup_layout(console.operation_command)){
+			console.protect_backup_layout();
+		}
 		finish_operation_log(is_success);
 		return (is_success) ? 0 : 1;
 	}
 
-	// Applied to old and new backups on every root run: secrets become owner-only,
+	private bool uses_backup_layout(string cmd){
+		if (cmd.has_prefix("--backup-") || cmd.has_prefix("--restore-")
+			|| cmd == "--remove-all" || cmd == "--exec-scripts" || cmd == "--import-missing-keys"){
+			return true;
+		}
+		if (cmd.has_prefix("--dump-") && cmd.has_suffix("-backup")){
+			return true;
+		}
+		if (cmd.has_prefix("--list-") && !cmd.has_prefix("--list-installed") && cmd != "--list-available"){
+			return true;
+		}
+		return false;
+	}
+
+	// Applied to old and new backups on applicable root runs: secrets become owner-only,
 	// while the two things the unprivileged GUI shows stay reachable.
 	public void protect_backup_layout(){
 
+		if (!arguments_validated || !uses_backup_layout(operation_command)){ return; }
 		if (Posix.geteuid() != 0 || dry_run || basepath.length == 0 || !real_dir(basepath)){ return; }
 
 		foreach(string category in new string[] { "users", "groups", "mounts", "repos" }){
@@ -169,7 +187,7 @@ public class AptCarryConsole : GLib.Object {
 
 		// History lists generation names; the generations themselves stay 0700.
 		string home = path_combine(basepath, "home");
-		if (real_dir(home)){ Posix.chmod(home, 0755); }
+		if (real_dir(home) && real_dir(path_combine(home, "files"))){ Posix.chmod(home, 0755); }
 	}
 
 	private static bool real_dir(string path){
@@ -969,6 +987,8 @@ public class AptCarryConsole : GLib.Object {
 		}
 
 		if (!check_dependencies(command)){ return false; }
+
+		arguments_validated = true;
 
 		// process command ----------------------------------
 		

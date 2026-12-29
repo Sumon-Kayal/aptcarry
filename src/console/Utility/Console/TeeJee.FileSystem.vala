@@ -321,23 +321,39 @@ namespace TeeJee.FileSystem{
 			log_error("%s: %s".printf(file_path, Posix.strerror(Posix.errno)));
 			return false;
 		}
-		Posix.close(fd);
 
 		try {
-			var stream = new DataOutputStream(File.new_for_path(temp_path).append_to(FileCreateFlags.NONE));
+			var stream = new DataOutputStream(new UnixOutputStream(fd, false));
 			stream.put_string(contents);
+			stream.flush();
+
+			if ((Posix.fchown(fd, info.st_uid, info.st_gid) != 0 && Posix.geteuid() == 0)
+				|| Posix.fchmod(fd, info.st_mode & 07777) != 0){
+
+				log_error("%s: %s".printf(file_path, Posix.strerror(Posix.errno)));
+				Posix.close(fd);
+				fd = -1;
+				FileUtils.unlink(temp_path);
+				return false;
+			}
+
 			stream.close();
+			if (Posix.close(fd) != 0){
+				log_error("%s: %s".printf(file_path, Posix.strerror(Posix.errno)));
+				fd = -1;
+				FileUtils.unlink(temp_path);
+				return false;
+			}
+			fd = -1;
 
-			if ((Posix.chown(temp_path, info.st_uid, info.st_gid) != 0 && Posix.geteuid() == 0)
-				|| Posix.chmod(temp_path, info.st_mode & 07777) != 0
-				|| FileUtils.rename(temp_path, file_path) != 0){
-
+			if (FileUtils.rename(temp_path, file_path) != 0){
 				log_error("%s: %s".printf(file_path, Posix.strerror(Posix.errno)));
 				FileUtils.unlink(temp_path);
 				return false;
 			}
 		}
 		catch (Error e){
+			if (fd >= 0){ Posix.close(fd); }
 			FileUtils.unlink(temp_path);
 			throw e;
 		}

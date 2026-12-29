@@ -204,4 +204,21 @@ Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
                          r.source_coverage(target) - r.source_coverage(e))
         self.assertEqual(r.uncovered_sources(target, [e] + missing), [])
 
+    def test_embedded_credentials_refused_on_restore(self):
+        rel = {'ID':'ubuntu','VERSION_CODENAME':'noble','UBUNTU_CODENAME':'noble'}
+        for uri in (
+            'https://user:secret@example.org/apt/',
+            'https://token@example.org/apt/',
+            'https://@example.org/apt/',
+            'https://example.org/ok/ https://user:secret@other.example.org/apt/',
+        ):
+            with self.subTest(uri=uri):
+                entry = {'Types':'deb','URIs':uri,'Suites':'noble','Components':'main','Signed-By':'/etc/apt/keyrings/vendor.gpg'}
+                self.fixture('scoped-repositories.json', json.dumps({'release':rel,'records':[{'name':'vendor','entry':entry}]}))
+                with patch.object(r, 'release', return_value=rel), \
+                        self.assertRaisesRegex(ValueError, 'embedded credentials'):
+                    r.restore(self.base)
+        self.assertFalse(r.has_embedded_credentials({'URIs': 'https://example.org/@scope/apt/'}))
+        self.assertTrue(r.has_embedded_credentials({'uris': 'https://user:secret@example.org/apt/'}))
+
 if __name__ == '__main__': unittest.main()

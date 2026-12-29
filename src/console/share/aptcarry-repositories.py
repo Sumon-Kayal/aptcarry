@@ -234,6 +234,17 @@ def uncovered_sources(entry, existing):
     return result
 
 
+def has_embedded_credentials(entry):
+    for key, value in entry.items():
+        if key.lower() != 'uris' or not isinstance(value, str):
+            continue
+        for uri in value.split():
+            parsed = urlparse(uri)
+            if parsed.username is not None or parsed.password is not None or '@' in parsed.netloc:
+                return True
+    return False
+
+
 def restore(base, exclude=frozenset()):
     manifest = base / 'scoped-repositories.json'
     if not manifest.is_file():
@@ -252,6 +263,8 @@ def restore(base, exclude=frozenset()):
         entry = record['entry']
         if official(entry) or is_ppa(entry):
             print('Skipped distribution archive or PPA in old manifest'); continue
+        if has_embedded_credentials(entry):
+            raise ValueError('Refusing repository URI with embedded credentials; use protected APT auth.conf configuration instead')
         key = scoped(entry)
         data = bytes.fromhex(record['key'])
         if digest(data) != record['sha256'] or fingerprints(data) != record['fingerprints']:
