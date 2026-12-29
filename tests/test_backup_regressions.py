@@ -266,8 +266,8 @@ class ReviewRegressionTests(unittest.TestCase):
         main_body = cli.split("public static int main (string[] args) {", 1)[1].split("private bool uses_backup_layout", 1)[0]
         self.assertIn("if (console.arguments_validated && console.uses_backup_layout(console.operation_command))", main_body)
         self.assertIn("arguments_validated = true;", cli.split("if (!check_dependencies(command)){ return false; }", 1)[1].split("// process command", 1)[0])
-        protect_body = cli.split("public void protect_backup_layout(){", 1)[1].split("private static bool real_dir", 1)[0]
-        self.assertIn("if (!arguments_validated || !uses_backup_layout(operation_command)){ return; }", protect_body)
+        protect_body = cli.split("public bool protect_backup_layout(){", 1)[1].split("private static bool real_dir", 1)[0]
+        self.assertIn("if (!arguments_validated || !uses_backup_layout(operation_command)){ return true; }", protect_body)
         self.assertIn('if (real_dir(home) && real_dir(path_combine(home, "files"))){', protect_body)
         self.assertIn('--protect-tree %s', protect_body)
         self.assertIn('--protect %s 755', protect_body)
@@ -308,3 +308,61 @@ class ReviewRegressionTests(unittest.TestCase):
         self.assertIn("trap cleanup EXIT", script)
         self.assertIn("printf 'UUID=0000-0000 / ext4 defaults 0 1\\n' >/etc/fstab", script)
 
+
+
+class ReviewHardeningFollowupTests(unittest.TestCase):
+    def test_selection_loading_is_cached_and_fails_closed(self):
+        source = (ROOT / "src/console/Console/BackupManager.vala").read_text()
+        self.assertIn("public bool read_selections()", source)
+        self.assertIn("if (selections_loaded){ return selections_valid; }", source)
+        self.assertIn("if (!file_exists(selections_list))", source)
+        self.assertIn("selections_valid = false;", source)
+        self.assertIn("Invalid selection entry", source)
+
+    def test_backup_managers_read_selections_before_destructive_init(self):
+        cases = [
+            ("GroupManager.vala", "backup_groups"),
+            ("RepoManager.vala", "save_repos"),
+            ("PackageManager.vala", "save_package_list"),
+            ("ThemeManager.vala", "save_themes"),
+            ("MountEntryManager.vala", "backup_mount_entries"),
+            ("CronTaskManager.vala", "backup_cron_tasks"),
+            ("PackageCacheManager.vala", "backup_cache"),
+        ]
+        for filename, method in cases:
+            source = (ROOT / "src/console/Console" / filename).read_text()
+            start = source.index("public bool " + method + "(")
+            body = source[start:source.index("\n\tpublic ", start + 1)]
+            self.assertLess(body.index("read_selections()"), body.index("init_backup_path"))
+
+    def test_backup_hardening_failure_and_cron_are_propagated(self):
+        source = (ROOT / "src/console/Console/AptCarryConsole.vala").read_text()
+        self.assertIn("public bool protect_backup_layout()", source)
+        self.assertIn("if (!console.protect_backup_layout()){ is_success = false; }", source)
+        body = source.split("public bool protect_backup_layout()", 1)[1].split("private static bool real_dir", 1)[0]
+        self.assertIn('"cron"', body)
+        self.assertIn("return status;", body)
+
+    def test_fstab_inline_credentials_force_private_mode(self):
+        source = (ROOT / "src/console/Console/MountEntryManager.vala").read_text()
+        body = source.split("public static bool save_fstab_file(", 1)[1].split("public static bool save_crypttab_file(", 1)[0]
+        self.assertIn("has_inline_fstab_credentials(txt)", body)
+        self.assertIn("mode &= 0600;", body)
+        for marker in ("credentials=", "password=", "passwd=", "username=", "keyfile="):
+            self.assertIn(marker, source)
+
+    def test_cache_permissions_only_follow_successful_deb_restore(self):
+        source = (ROOT / "src/console/Console/PackageCacheManager.vala").read_text()
+        body = source.split("public bool restore_cache()", 1)[1]
+        self.assertIn("if (!dry_run && status == 0)", body)
+        self.assertIn("-name '*.deb'", body)
+        self.assertIn("permission_status = Posix.system", body)
+        self.assertIn("if (status != 0)", body)
+        self.assertLess(body.index("if (status != 0)"), body.index("Messages.RESTORE_OK"))
+
+    def test_legacy_repo_parser_accepts_ascii_whitespace_separators(self):
+        source = (ROOT / "src/console/Console/RepoManager.vala").read_text()
+        body = source.split("private static bool has_embedded_repo_credentials(", 1)[1].split("public bool check_package_installed_debian", 1)[0]
+        self.assertIn('line.has_prefix("deb\\v")', body)
+        self.assertIn('line.has_prefix("deb-src\\f")', body)
+        self.assertIn("rest[i] == '\\v'", body)
