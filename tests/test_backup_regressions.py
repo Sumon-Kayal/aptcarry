@@ -318,6 +318,8 @@ class ReviewHardeningFollowupTests(unittest.TestCase):
         self.assertIn("if (!file_exists(selections_list))", source)
         self.assertIn("selections_valid = false;", source)
         self.assertIn("Invalid selection entry", source)
+        self.assertIn("Selection file contains no entries", source)
+        self.assertIn("selections_content == null", source)
 
     def test_backup_managers_read_selections_before_destructive_init(self):
         cases = [
@@ -350,6 +352,8 @@ class ReviewHardeningFollowupTests(unittest.TestCase):
         body = source.split("public static bool save_fstab_file(", 1)[1].split("public static bool save_crypttab_file(", 1)[0]
         self.assertIn("has_inline_fstab_credentials(txt)", body)
         self.assertIn("mode &= 0600;", body)
+        self.assertIn("resolve_system_file_path(\"/etc/fstab\")", body)
+        self.assertIn("Posix.chmod(backup_file, 0600)", body)
         for marker in ("credentials=", "password=", "passwd=", "username=", "keyfile="):
             self.assertIn(marker, source)
 
@@ -381,3 +385,19 @@ class SelectionCallsiteCoverageTests(unittest.TestCase):
             source = (ROOT / "src/console/Console" / filename).read_text()
             self.assertNotIn("read_selections();", source, filename)
             self.assertGreaterEqual(source.count("if (!read_selections())"), 1, filename)
+
+
+class SystemConfigBackupPermissionTests(unittest.TestCase):
+    def test_fstab_and_crypttab_backups_are_private(self):
+        source = (ROOT / "src/console/Console/MountEntryManager.vala").read_text()
+        for method, next_method in (
+            ("save_fstab_file", "save_crypttab_file"),
+            ("save_crypttab_file", "// list"),
+        ):
+            body = source.split("public static bool " + method, 1)[1].split(next_method, 1)[0]
+            self.assertIn("Posix.chmod(backup_file, 0600)", body)
+
+    def test_fstab_symlink_target_is_resolved_before_replacement(self):
+        source = (ROOT / "src/console/Console/MountEntryManager.vala").read_text()
+        self.assertIn('resolve_system_file_path("/etc/fstab")', source)
+        self.assertIn("resolve_realpath(path, null)", source)
