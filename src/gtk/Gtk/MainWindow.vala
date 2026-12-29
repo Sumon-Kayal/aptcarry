@@ -119,15 +119,21 @@ public class MainWindow : Window {
 		if (Gdk.Display.get_default().get_type().name().contains("X11")){
 			int x = App.load_param_int(ConfigParam.WINDOW_X, -1);
 			int y = App.load_param_int(ConfigParam.WINDOW_Y, -1);
-			var monitor = Gdk.Display.get_default().get_primary_monitor();
-			Gdk.Rectangle geometry;
-			if (monitor != null){
+			var display = Gdk.Display.get_default();
+			bool position_on_monitor = false;
+			for (int i = 0; i < display.get_n_monitors(); i++){
+				var monitor = display.get_monitor(i);
+				if (monitor == null){ continue; }
+				Gdk.Rectangle geometry;
 				monitor.get_geometry(out geometry);
+				if (x >= geometry.x && y >= geometry.y
+					&& x < geometry.x + geometry.width - 100
+					&& y < geometry.y + geometry.height - 100){
+					position_on_monitor = true;
+					break;
+				}
 			}
-			else {
-				geometry = Gdk.Rectangle() { x = 0, y = 0, width = 0, height = 0 };
-			}
-			if (monitor != null && x >= geometry.x && y >= geometry.y && x < geometry.x + geometry.width - 100 && y < geometry.y + geometry.height - 100){
+			if (position_on_monitor){
 				window_position = WindowPosition.NONE;
 				move(x, y);
 			}
