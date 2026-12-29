@@ -259,6 +259,10 @@ public class MountEntryManager : BackupManager {
 
 			Posix.Stat path_info;
 			if (Posix.lstat(file_path, out path_info) == 0){
+				if (!Posix.S_ISREG(path_info.st_mode)){
+					log_error(_("Refusing to replace a non-regular fstab target"));
+					return false;
+				}
 				string backup_file = "%s.bkup.%s".printf(file_path, t.format("%Y-%d-%m_%H-%M-%S"));
 				if (FileUtils.rename(file_path, backup_file) != 0 || Posix.chmod(backup_file, 0600) != 0){
 					log_error(_("Failed to create a private fstab backup"));
@@ -313,6 +317,10 @@ public class MountEntryManager : BackupManager {
 		string file_path = resolved_path;
 		Posix.Stat path_info;
 		if (Posix.lstat(file_path, out path_info) == 0){
+			if (!Posix.S_ISREG(path_info.st_mode)){
+				log_error(_("Refusing to replace a non-regular crypttab target"));
+				return false;
+			}
 			string backup_file = "%s.bkup.%s".printf(file_path, t.format("%Y-%d-%m_%H-%M-%S"));
 			if (FileUtils.rename(file_path, backup_file) != 0 || Posix.chmod(backup_file, 0600) != 0){
 				log_error(_("Failed to create a private crypttab backup"));
