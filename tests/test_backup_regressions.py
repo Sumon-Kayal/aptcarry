@@ -199,6 +199,50 @@ class LinuxGuiCompatibilityTests(unittest.TestCase):
         self.assertNotIn("exit(1)", window.split("private void on_term_shell_exited(){", 1)[1].split("private void ", 1)[0])
 
 
+class BackupHardeningRegressionTests(unittest.TestCase):
+    def test_selection_parser_preserves_names_and_rejects_empty_files(self):
+        source = (ROOT / "src/console/Console/BackupManager.vala").read_text()
+        body = source.split("public bool read_selections(){", 1)[1].split("public virtual bool update_permissions", 1)[0]
+        self.assertIn('include_list.add(name.substring(2));', body)
+        self.assertIn('exclude_list.add(name.substring(2));', body)
+        self.assertIn('if (!has_entries){', body)
+        self.assertIn('selections_valid = false;', body)
+
+    def test_restore_selection_validation_covers_fonts(self):
+        source = (ROOT / "src/console/Console/FontManager.vala").read_text()
+        body = source.split("public bool restore_fonts(){", 1)[1].split("public bool ", 1)[0]
+        self.assertIn("if (!read_selections()) { return false; }", body)
+
+    def test_mount_table_replacement_preserves_symlink_target_and_rolls_back(self):
+        source = (ROOT / "src/console/Console/MountEntryManager.vala").read_text()
+        self.assertIn('resolve_system_file_path("/etc/fstab")', source)
+        self.assertIn('resolve_system_file_path("/etc/crypttab")', source)
+        self.assertIn('Posix.chmod(backup_file, 0600)', source)
+        self.assertIn("Failed to restore the original fstab after a write failure", source)
+        self.assertIn("Failed to restore the original crypttab after a write failure", source)
+
+    def test_backup_hardening_runs_before_dispatch_and_covers_cron(self):
+        source = (ROOT / "src/console/Console/AptCarryConsole.vala").read_text()
+        self.assertIn('new string[] { "users", "groups", "mounts", "repos", "cron" }', source)
+        self.assertIn('Shell.quote(home_files)', source)
+        parse = source.split("public bool parse_arguments(string[] args)", 1)[1].split("// process command", 1)[0]
+        self.assertIn("if (uses_backup_layout(operation_command) && !protect_backup_layout()){ return false; }", parse)
+
+    def test_archive_tree_walk_keeps_scandir_descriptor_separate(self):
+        source = HELPER.read_text()
+        self.assertIn("with os.scandir(os.dup(directory_fd)) as entries:", source)
+
+    def test_selection_dump_errors_reach_cli_exit_status(self):
+        package = (ROOT / "src/console/Console/PackageManager.vala").read_text()
+        group = (ROOT / "src/console/Console/GroupManager.vala").read_text()
+        cli = (ROOT / "src/console/Console/AptCarryConsole.vala").read_text()
+        self.assertIn("public bool dump_info(){", package)
+        self.assertIn("public bool dump_info(){", group)
+        self.assertIn("return mgr.dump_info();", cli)
+        self.assertIn("return mgr.dump_info_backup();", cli)
+
+
+
 class DonationFreeTests(unittest.TestCase):
     def test_no_donation_ui_or_payment_links(self):
         root = Path(__file__).resolve().parents[1]
