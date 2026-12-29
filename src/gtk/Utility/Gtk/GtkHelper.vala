@@ -636,7 +636,7 @@ namespace TeeJee.GtkHelper{
 		
 		var lbl = new Gtk.Label(label);
 		lbl.xalign = 0.0f;
-		lbl.margin_right = 6;
+		lbl.margin_end = 6;
 		lbl.set_use_markup(true);
 		box.add(lbl);
 
@@ -1041,7 +1041,7 @@ namespace TeeJee.GtkHelper{
 			scroll.set_shadow_type (ShadowType.ETCHED_IN);
 		}
 		else{
-			label.margin_left = 0;
+			label.margin_start = 0;
 		}
 		
 		return label;
@@ -1117,7 +1117,7 @@ namespace TeeJee.GtkHelper{
 		Gtk.Box box, string text){
 		
 		var label = add_label(box, text, false, true);
-		label.margin_left = 6;
+		label.margin_start = 6;
 		return label;
 	}
 
@@ -1252,7 +1252,7 @@ namespace TeeJee.GtkHelper{
 		// Entry
 		var entry = new Gtk.Entry();
 		entry.hexpand = true;
-		//entry.margin_left = 6;
+		//entry.margin_start = 6;
 		entry.secondary_icon_stock = "gtk-open";
 		entry.placeholder_text = _("Enter path or browse for directory");
 		box.add (entry);
