@@ -97,7 +97,6 @@ public class TermBox : Gtk.Box {
 		term.backspace_binding = Vte.EraseBinding.AUTO;
 		term.cursor_blink_mode = Vte.CursorBlinkMode.SYSTEM;
 		term.cursor_shape = Vte.CursorShape.UNDERLINE;
-		term.rewrap_on_resize = true;
 		term.allow_bold = false;
 
 		term.scroll_on_keystroke = false;
