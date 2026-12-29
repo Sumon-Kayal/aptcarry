@@ -41,7 +41,7 @@ public const string AptCarryVersionRequired = "18.08.0";
 public const string AppAuthor = "Tony George";
 public const string AppAuthorEmail = "teejeetech@gmail.com";
 
-const string GETTEXT_PACKAGE = "";
+const string GETTEXT_DOMAIN = "aptcarry-gtk";
 const string LOCALE_DIR = "/usr/share/locale";
 
 extern void exit(int exit_code);
@@ -225,9 +225,9 @@ public class AptCarryGtk : GLib.Object {
 	private static void set_locale() {
 		
 		Intl.setlocale(GLib.LocaleCategory.MESSAGES, "aptcarry-gtk");
-		Intl.textdomain(GETTEXT_PACKAGE);
-		Intl.bind_textdomain_codeset(GETTEXT_PACKAGE, "utf-8");
-		Intl.bindtextdomain(GETTEXT_PACKAGE, LOCALE_DIR);
+		Intl.textdomain(GETTEXT_DOMAIN);
+		Intl.bind_textdomain_codeset(GETTEXT_DOMAIN, "utf-8");
+		Intl.bindtextdomain(GETTEXT_DOMAIN, LOCALE_DIR);
 	}
 
 	public bool parse_arguments(string[] args) {
