@@ -11,22 +11,17 @@ AptCarry provides one combined CLI and GTK package per native distribution. Choo
 | Ubuntu | 24.04 LTS — Noble Numbat | AMD64 | Passing |
 | Ubuntu | 26.04 LTS — Resolute Raccoon | AMD64 | Passing |
 | Debian | 13 — Trixie | AMD64 | Passing |
-| Linux Mint | 22.x | AMD64 | Targeted |
-| LMDE | 7 | AMD64 | Targeted |
-| Ubuntu Cinnamon | 24.04 / 26.04 | AMD64 | Targeted |
 
-Ubuntu and Debian builds are independently compiled and installation-tested through GitHub Actions. The [dev4 build and test run at 5220796](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48534240046) passed on all three targets; see current workflow runs for later revisions.
+Ubuntu 24.04, Ubuntu 26.04 and Debian 13 are the only supported targets. Each package is built and tested in its matching native environment by GitHub Actions. See the [current workflow runs](https://github.com/Sumon-Kayal/aptcarry/actions) for the latest results. Derivative distributions are not supported or validated targets, even when they share an APT base. Other Linux families are not supported.
 
-Partial backup functionality has been observed on Linux Mint. Complete backup and restore validation on Linux Mint and the other derivative distributions remains outstanding.
-
-Other Linux families are not supported. The optional installer-generation interface depends on a separately available `aptcarry-gen` executable, which is not bundled.
+The native package includes the CLI and GTK frontend. It also installs the `aptcarry-gen` helper used to create self-extracting migration bundles; this helper is distinct from a universal Linux installer.
 
 ## System Requirements
 
 | Component | Requirement |
 | --- | --- |
 | Processor | AMD64 / x86-64 |
-| Operating System | Ubuntu 24.04, Ubuntu 26.04 or Debian 13; Debian-family derivatives are unvalidated |
+| Operating System | Ubuntu 24.04, Ubuntu 26.04 or Debian 13 only |
 | Package Manager | APT |
 | Graphical Toolkit | GTK3 |
 | Authentication | PolicyKit |
