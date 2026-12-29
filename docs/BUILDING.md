@@ -104,7 +104,7 @@ A failed build retains its log and returns the original non-zero command exit st
 
 ### Compiler debug information
 
-The Vala build rules pass `-g` to the generated C compiler so Debian's `dh_dwz` stage receives DWARF information instead of reporting missing `.debug_info` sections. The normal package pipeline strips the installed binaries. CI and release builds retain Debian's automatic debug-symbol package behavior; the local `build-packages.sh` path opts out of the separate `-dbgsym.ddeb` artifact and still produces the regular DEB.
+The Vala build rules pass `-g` to the generated C compiler so Debian's `dh_dwz` stage receives DWARF information instead of reporting missing `.debug_info` sections. The normal package pipeline strips the installed binaries. The current `build-packages.sh` wrapper sets `APT_CARRY_NO_DBGSYM=1`, so local builds and the native CI jobs that call this wrapper omit the separate `-dbgsym.ddeb` artifact while still producing the regular DEB. Release assembly reuses those native package artifacts; it does not independently regenerate debug-symbol packages.
 
 ### GTK, GLib and VTE API maintenance
 
