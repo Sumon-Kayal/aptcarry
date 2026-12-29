@@ -396,7 +396,9 @@ public class UserManager : BackupManager {
 			if (exclude_list.contains(user.name)){ continue; }
 	
 			string backup_file = path_combine(files_path, "%s.passwd".printf(user.name));
+			Posix.mode_t old_umask = Posix.umask(0077);
 			bool ok = file_write(backup_file, user.get_passwd_line());
+			Posix.umask(old_umask);
 			if (ok && Posix.chmod(backup_file, 0600) != 0){ ok = false; }
 			if (!ok){ FileUtils.unlink(backup_file); }
 			
@@ -404,7 +406,9 @@ public class UserManager : BackupManager {
 			else{ log_error(_("Failed to save a private passwd backup")); status = false; }
 
 			backup_file = path_combine(files_path, "%s.shadow".printf(user.name));
+			old_umask = Posix.umask(0077);
 			ok = file_write(backup_file, user.get_shadow_line());
+			Posix.umask(old_umask);
 			if (ok && Posix.chmod(backup_file, 0600) != 0){ ok = false; }
 			if (!ok){ FileUtils.unlink(backup_file); }
 			
