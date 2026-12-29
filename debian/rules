@@ -7,3 +7,12 @@ override_dh_auto_install:
 
 override_dh_auto_test:
 	python3 -m unittest discover -s tests -v
+
+# Local package builds can opt out of the separate automatic dbgsym package.
+# CI and release builds retain Debian's default dbgsym generation.
+override_dh_strip:
+ifeq ($(APT_CARRY_NO_DBGSYM),1)
+	dh_strip --no-automatic-dbgsym
+else
+	dh_strip
+endif
