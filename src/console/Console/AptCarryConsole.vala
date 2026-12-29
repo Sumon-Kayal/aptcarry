@@ -2346,8 +2346,7 @@ public class AptCarryConsole : GLib.Object {
 		//check_admin_access();
 		
 		var mgr = new DconfManager(distro, current_user, basepath, dry_run, redist, apply_selections);
-		mgr.dump_info();
-		return true;
+		return mgr.dump_info();
 	}
 
 	public bool dump_dconf_backup(){
@@ -2355,8 +2354,7 @@ public class AptCarryConsole : GLib.Object {
 		//check_admin_access();
 		
 		var mgr = new DconfManager(distro, current_user, basepath, dry_run, redist, apply_selections);
-		mgr.dump_info_backup();
-		return true;
+		return mgr.dump_info_backup();
 	}
 	
 	public bool list_dconf_settings(){
