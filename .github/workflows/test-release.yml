@@ -69,8 +69,9 @@ jobs:
           trap 'rm -rf -- "$build_root"' EXIT
           mkdir -p "$build_root/source"
           cp -a "$GITHUB_WORKSPACE/." "$build_root/source/"
-          sudo chown -R nobody:nogroup "$build_root"
-          sudo -u nobody -- "$build_root/source/build-packages.sh"
+          sudo useradd --create-home --shell /bin/bash builder
+          sudo chown -R builder:builder "$build_root"
+          sudo -u builder -- "$build_root/source/build-packages.sh"
           mkdir -p "$RUNNER_TEMP/test-release"
           cp "$build_root/source/dist/aptcarry_"*.deb "$RUNNER_TEMP/test-release/"
           copied=("$RUNNER_TEMP/test-release"/aptcarry_*.deb)
