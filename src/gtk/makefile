@@ -15,7 +15,7 @@ vte_symbol=-D VTE_291_OLD
 endif
 symbols=$(vte_symbol)
 
-.PHONY: all clean install uninstall
+.PHONY: all clean install uninstall test
 all:
 	valac -X -D'GETTEXT_PACKAGE="${app_name}"' --Xcc="-lm" ${symbols} --Xcc="-g" --Xcc="-O3" \
 		*.vala Gtk/*.vala Utility/Console/*.vala Utility/Gtk/*.vala Utility/*.vala \
@@ -27,6 +27,9 @@ all:
 		--pkg json-glib-1.0 \
 		--pkg vte-2.91 \
 		--pkg gtk+-3.0
+
+test:
+	python3 -m unittest discover -s ../../tests -v
 
 clean:
 	rm -f *.c *.o *.mo ${app_name}
