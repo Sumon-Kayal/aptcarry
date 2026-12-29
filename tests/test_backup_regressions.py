@@ -273,7 +273,7 @@ class BackupHardeningRegressionTests(unittest.TestCase):
         package = (ROOT / "src/console/Console/PackageManager.vala").read_text()
         group = (ROOT / "src/console/Console/GroupManager.vala").read_text()
         cli = (ROOT / "src/console/Console/AptCarryConsole.vala").read_text()
-        self.assertIn("public bool dump_info(){", package)
+        self.assertIn("public bool dump_info(bool include_foreign, bool exclude_icons, bool exclude_themes, bool exclude_fonts){", package)
         self.assertIn("public bool dump_info(){", group)
         self.assertIn("return mgr.dump_info();", cli)
         self.assertIn("return mgr.dump_info_backup();", cli)
@@ -349,7 +349,8 @@ class ReviewRegressionTests(unittest.TestCase):
         self.assertIn("arguments_validated = true;", cli.split("if (!check_dependencies(command)){ return false; }", 1)[1].split("// process command", 1)[0])
         protect_body = cli.split("public bool protect_backup_layout(){", 1)[1].split("private static bool real_dir", 1)[0]
         self.assertIn("if (!arguments_validated || !uses_backup_layout(operation_command)){ return true; }", protect_body)
-        self.assertIn('if (real_dir(home) && real_dir(path_combine(home, "files"))){', protect_body)
+        self.assertIn('string home_files = path_combine(home, "files");', protect_body)
+        self.assertIn("if (real_dir(home) && real_dir(home_files)){", protect_body)
         self.assertIn('--protect-tree %s', protect_body)
         self.assertIn('--protect %s 755', protect_body)
         self.assertIn('--protect %s 711', protect_body)
