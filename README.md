@@ -248,10 +248,4 @@ The combined application is distributed under GPL-3.0-or-later, preserving the o
 
 The original main-branch application icon is restored unchanged; its individual licensing provenance remains under review. See the [License Audit](docs/legal/AUDIT.md).
 
----
 
-Made for the Linux community.
-
-[GitHub](https://github.com/Sumon-Kayal/aptcarry) · [Issues](https://github.com/Sumon-Kayal/aptcarry/issues) · [Releases](https://github.com/Sumon-Kayal/aptcarry/releases)
-
-</div>
