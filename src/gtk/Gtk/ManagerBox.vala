@@ -863,6 +863,10 @@ public class ManagerBox : Gtk.Box {
 			gtk_messagebox(_("Unavailable"), App.unavailable_reason(item_type), window, false);
 			return;
 		}
+		if (selection_load_failed){
+			gtk_messagebox(_("Selections Not Loaded"), _("The saved selections file could not be read. Check its permissions, then reopen this page."), window, true);
+			return;
+		}
 		
 		//check if no action required
 		bool none_selected = true;
@@ -918,6 +922,7 @@ public class ManagerBox : Gtk.Box {
 
 	private uint tmr_save_selections = 0;
 	private bool load_failed = false;
+	private bool selection_load_failed = false;
 	
 	public void save_selections_delayed(){
 
@@ -990,6 +995,7 @@ public class ManagerBox : Gtk.Box {
 
 	public void load_selections(){
 
+		selection_load_failed = false;
 		string selections_list = selections_path();
 		if (!file_exists(selections_list)){
 			// Load legacy backup-local selections once; future saves stay in config.
@@ -1000,10 +1006,17 @@ public class ManagerBox : Gtk.Box {
 		}
 		if (!file_exists(selections_list)){ return; }
 
+		string? selections_content = file_read(selections_list);
+		if (selections_content == null){
+			log_error(_("Could not read saved selections") + ": %s".printf(selections_list));
+			selection_load_failed = true;
+			return;
+		}
+
 		var exclude_list = new Gee.ArrayList<string>();
 		var include_list = new Gee.ArrayList<string>();
 	
-		foreach(string name in file_read(selections_list).split("\n")){
+		foreach(string name in selections_content.split("\n")){
 			if (name.has_prefix("+ ")){
 				include_list.add(name[2:name.length]);
 			}
@@ -1250,6 +1263,10 @@ public class ManagerBox : Gtk.Box {
 		log_debug("ManagerBox.btn_restore_clicked()");
 		if (!App.category_available(item_type)){
 			gtk_messagebox(_("Unavailable"), App.unavailable_reason(item_type), window, false);
+			return;
+		}
+		if (selection_load_failed){
+			gtk_messagebox(_("Selections Not Loaded"), _("The saved selections file could not be read. Check its permissions, then reopen this page."), window, true);
 			return;
 		}
 		
