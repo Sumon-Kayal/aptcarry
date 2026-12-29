@@ -254,10 +254,11 @@ class BackupHardeningRegressionTests(unittest.TestCase):
     def test_repository_restore_preflights_all_credentials_before_writes(self):
         source = (ROOT / "src/console/share/aptcarry-repositories.py").read_text()
         body = source.split("def restore(base", 1)[1].split("\ndef main", 1)[0]
-        preflight = body.index("for record in doc['records']:")
-        restore_loop = body.index("for record in doc['records']:", body.index("existing = []"))
+        preflight = body.index("for record in records:")
+        restore_loop = body.index("for record, entry, key, data in prepared:")
         first_write = body.index("with dest.open('x')", restore_loop)
-        self.assertIn("has_embedded_credentials(record['entry'])", body[:body.index("existing = []")])
+        self.assertIn("has_embedded_credentials(entry)", body[:body.index("existing = []")])
+        self.assertIn("fingerprints(data)", body[:body.index("existing = []")])
         self.assertLess(preflight, body.index("existing = []"))
         self.assertLess(restore_loop, first_write)
 
