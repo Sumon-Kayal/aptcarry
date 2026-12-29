@@ -19,10 +19,12 @@ fi
 dpkg-checkbuilddeps
 version=$(dpkg-parsechangelog --show-field Version)
 arch=$(dpkg --print-architecture)
-dpkg-buildpackage -us -uc -b
+# Keep local builds lean: omit the separate automatic -dbgsym package.
+# This opt-in is scoped to this script; CI/release builds keep default behavior.
+APT_CARRY_NO_DBGSYM=1 dpkg-buildpackage -us -uc -b
 package="../aptcarry_${version}_${arch}.deb"
 test -f "$package"
 mkdir -p dist
-rm -f dist/aptcarry_*.deb dist/SHA256SUMS
+rm -f dist/aptcarry_*.deb dist/aptcarry-*.ddeb dist/SHA256SUMS
 cp "$package" dist/
 (cd dist && sha256sum aptcarry_*.deb > SHA256SUMS)
