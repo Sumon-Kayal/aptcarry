@@ -123,7 +123,7 @@ The regression suite covers repository migration, artwork, atomic home generatio
 
 ## GitHub Actions
 
-AptCarry uses five GitHub Actions workflows for compilation, package verification, regression testing, code quality and security analysis. Similar native builds share a distribution matrix, and release assembly is kept inside the single release workflow. External actions are pinned to exact release commits.
+AptCarry uses five GitHub Actions workflows: Build and test, Release, Test release, CodeQL and Code quality. Similar supported-distribution builds share a matrix in Build and test, while full release assembly is kept inside Release. Test release is a separate manual, single-branch and single-architecture package workflow. Third-party actions are pinned to exact commit SHAs, with their release versions noted in comments.
 
 | Workflow | Purpose |
 | --- | --- |
@@ -168,7 +168,7 @@ Available build targets:
 - Ubuntu 26.04 + Debian 13
 - Ubuntu 24.04 + Ubuntu 26.04 + Debian 13 (`ubuntu-24.04,ubuntu-26.04,debian-13`; equivalent to `all` for packages)
 
-All GitHub-hosted jobs use `ubuntu-latest` (rolling Ubuntu LTS). Distribution-specific package and debug builds run in native containers, so runner image updates cannot silently change the package target. Each package is built independently using its matching native environment.
+The Build and test, Release, CodeQL and Code quality workflows use `ubuntu-latest` (rolling Ubuntu LTS) for their GitHub-hosted jobs. Distribution-specific package and debug builds run in native containers, so runner image updates cannot silently change the package target. The dedicated Test release workflow uses native Ubuntu 24.04 x86-64 or ARM64 hosted runners to match the selected package architecture. Each supported AMD64 release package is built independently using its matching native distribution environment.
 
 | Distribution | Build Environment |
 | --- | --- |
