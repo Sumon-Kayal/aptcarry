@@ -19,6 +19,9 @@ class InstallerGenerationTests(unittest.TestCase):
         packages = root / "installer" / "packages"
         packages.mkdir(parents=True, exist_ok=True)
         (packages / "selected.list").write_text("vim\n", encoding="utf-8")
+        debs = root / "installer" / "debs" / "files"
+        debs.mkdir(parents=True, exist_ok=True)
+        (debs / "local-package.deb").write_bytes(b"deb fixture")
         scripts = root / "installer" / "scripts" / "files"
         scripts.mkdir(parents=True, exist_ok=True)
         (scripts / "setup.sh").write_text("#!/bin/sh\necho reviewed\n", encoding="utf-8")
@@ -52,6 +55,10 @@ class InstallerGenerationTests(unittest.TestCase):
             with tarfile.open(fileobj=io.BytesIO(archive_bytes), mode="r:gz") as archive:
                 names = archive.getnames()
             self.assertIn("packages/selected.list", names)
+            self.assertIn("debs/files/local-package.deb", names)
+            self.assertFalse(any(name == "cache" or name.startswith("cache/") for name in names))
+            self.assertFalse(any(name == "users" or name.startswith("users/") for name in names))
+            self.assertFalse(any(name == "groups" or name.startswith("groups/") for name in names))
             self.assertIn("scripts/files/setup.sh", names)
             self.assertIn("aptcarry-installer.json", names)
 
