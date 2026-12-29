@@ -102,7 +102,6 @@ public class AptCarryConsole : GLib.Object {
 	public bool skip_cron = false;
 	public bool skip_files = false;
 	public bool skip_scripts = true;
-	public bool include_redist_scripts = true;
 
 	public uint64 config_size_limit = 0;
 
@@ -577,7 +576,6 @@ public class AptCarryConsole : GLib.Object {
 		msg += fmt.printf("--skip-cron", _("Skip item: cron"));
 		msg += fmt.printf("--skip-files", _("Skip copying files in $basepath/files"));
 		msg += fmt.printf("--skip-scripts", _("Skip post-restore script execution (default)"));
-		msg += fmt.printf("--exclude-scripts", _("Exclude scripts from redistribution installers"));
 		msg += fmt.printf("--allow-scripts", _("Explicitly trust and execute backup scripts during restore-all"));
 		msg += "\n";
 
@@ -772,9 +770,6 @@ public class AptCarryConsole : GLib.Object {
 				skip_scripts = true;
 				break;
 
-			case "--exclude-scripts":
-				include_redist_scripts = false;
-				break;
 
 			case "--allow-scripts":
 				skip_scripts = false;
@@ -1459,7 +1454,7 @@ public class AptCarryConsole : GLib.Object {
 			ok = copy_files_for_dist();
 			if (!ok) { status = false; }
 		}
-		if (redist && include_redist_scripts){
+		if (redist){
 			ok = copy_scripts_for_dist();
 			if (!ok) { status = false; }
 		}
