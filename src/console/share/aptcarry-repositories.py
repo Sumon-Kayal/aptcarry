@@ -252,6 +252,8 @@ def restore(base, exclude=frozenset()):
     if not manifest.is_file():
         raise ValueError('Legacy backup: manual review required; no global keys imported')
     doc = json.loads(manifest.read_text())
+    if not isinstance(doc, dict):
+        raise ValueError('Invalid repository manifest')
     if doc['release'] != release():
         raise ValueError('Cross-release repository restoration requires vendor compatibility review; no changes made')
     records = doc.get('records')
@@ -262,7 +264,7 @@ def restore(base, exclude=frozenset()):
     # or corrupt record must never leave an earlier repository partially restored.
     prepared = []
     for record in records:
-        if not isinstance(record, dict):
+        if not isinstance(record, dict) or not isinstance(record.get('name'), str):
             raise ValueError('Invalid repository manifest record')
         entry = record.get('entry')
         if not isinstance(entry, dict) or not all(
