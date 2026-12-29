@@ -26,6 +26,9 @@ using TeeJee.FileSystem;
 using TeeJee.ProcessHelper;
 using TeeJee.Misc;
 
+[CCode (cname = "realpath", cheader_filename = "stdlib.h")]
+private static extern string? resolve_realpath(string path, string? resolved_path);
+
 public class MountEntryManager : BackupManager {
 
 	public Gee.ArrayList<FsTabEntry> fstab = new Gee.ArrayList<FsTabEntry>();
@@ -192,6 +195,14 @@ public class MountEntryManager : BackupManager {
 		}
 	}
 	
+	private static string? resolve_system_file_path(string path){
+		Posix.Stat link_info;
+		if (Posix.lstat(path, out link_info) == 0 && Posix.S_ISLNK(link_info.st_mode)){
+			return resolve_realpath(path, null);
+		}
+		return path;
+	}
+
 	private static bool has_inline_fstab_credentials(string text){
 		string lower = text.down();
 		foreach(string marker in new string[] { "credentials=", "password=", "passwd=", "pass=", "username=", "keyfile=" }){
@@ -233,20 +244,28 @@ public class MountEntryManager : BackupManager {
 
 			var t = Time.local (time_t ());
 
-			string file_path = "/etc/fstab";
+			string? resolved_path = resolve_system_file_path("/etc/fstab");
+			if (resolved_path == null){
+				log_error(_("Unable to resolve /etc/fstab symlink"));
+				return false;
+			}
+			string file_path = resolved_path;
 			Posix.Stat orig_info;
-			// Follow a valid fstab symlink to preserve the target's access mode.
-			// A missing/dangling/non-regular target gets a private default because
-			// restored mount options may contain inline credentials.
 			bool has_orig = (Posix.stat(file_path, out orig_info) == 0 && Posix.S_ISREG(orig_info.st_mode));
 			Posix.mode_t mode = has_orig ? (orig_info.st_mode & 0777) : 0600;
 			if (has_inline_fstab_credentials(txt)){ mode &= 0600; }
 			Posix.uid_t uid = has_orig ? orig_info.st_uid : 0;
 			Posix.gid_t gid = has_orig ? orig_info.st_gid : 0;
-		
-			string cmd = "mv -vf %s %s.bkup.%s".printf(file_path, file_path, t.format("%Y-%d-%m_%H-%M-%S"));
-			Posix.system(cmd);
-		
+
+			Posix.Stat path_info;
+			if (Posix.lstat(file_path, out path_info) == 0){
+				string backup_file = "%s.bkup.%s".printf(file_path, t.format("%Y-%d-%m_%H-%M-%S"));
+				if (FileUtils.rename(file_path, backup_file) != 0 || Posix.chmod(backup_file, 0600) != 0){
+					log_error(_("Failed to create a private fstab backup"));
+					return false;
+				}
+			}
+
 			bool ok = file_write(file_path, txt)
 			&& Posix.chown(file_path, uid, gid) == 0 && Posix.chmod(file_path, mode) == 0;
 
@@ -286,11 +305,21 @@ public class MountEntryManager : BackupManager {
 		
 		var t = Time.local (time_t ());
 
-		string file_path = "/etc/crypttab";
+		string? resolved_path = resolve_system_file_path("/etc/crypttab");
+		if (resolved_path == null){
+			log_error(_("Unable to resolve /etc/crypttab symlink"));
+			return false;
+		}
+		string file_path = resolved_path;
+		Posix.Stat path_info;
+		if (Posix.lstat(file_path, out path_info) == 0){
+			string backup_file = "%s.bkup.%s".printf(file_path, t.format("%Y-%d-%m_%H-%M-%S"));
+			if (FileUtils.rename(file_path, backup_file) != 0 || Posix.chmod(backup_file, 0600) != 0){
+				log_error(_("Failed to create a private crypttab backup"));
+				return false;
+			}
+		}
 
-		string cmd = "mv -vf %s %s.bkup.%s".printf(file_path, file_path, t.format("%Y-%d-%m_%H-%M-%S"));
-		Posix.system(cmd);
-		
 		bool ok = file_write(file_path, txt)
 			&& Posix.chown(file_path, 0, 0) == 0 && Posix.chmod(file_path, 0600) == 0;
 
