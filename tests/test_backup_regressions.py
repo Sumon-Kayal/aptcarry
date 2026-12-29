@@ -243,9 +243,12 @@ class BackupHardeningRegressionTests(unittest.TestCase):
     def test_repository_restore_preflights_all_credentials_before_writes(self):
         source = (ROOT / "src/console/share/aptcarry-repositories.py").read_text()
         body = source.split("def restore(base", 1)[1].split("\ndef main", 1)[0]
-        self.assertLess(body.index("for record in doc['records']:"), body.index("existing = []"))
-        self.assertIn("has_embedded_credentials(record['entry'])", body)
-        self.assertLess(body.index("has_embedded_credentials(record['entry'])"), body.index("for record in doc['records']:", body.index("existing = []")) if False else len(body))
+        preflight = body.index("for record in doc['records']:")
+        restore_loop = body.index("for record in doc['records']:", body.index("existing = []"))
+        first_write = body.index("with dest.open('x')", restore_loop)
+        self.assertIn("has_embedded_credentials(record['entry'])", body[:body.index("existing = []")])
+        self.assertLess(preflight, body.index("existing = []"))
+        self.assertLess(restore_loop, first_write)
 
     def test_selection_dump_errors_reach_cli_exit_status(self):
         package = (ROOT / "src/console/Console/PackageManager.vala").read_text()
