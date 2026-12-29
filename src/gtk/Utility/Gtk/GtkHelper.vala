@@ -888,7 +888,6 @@ namespace TeeJee.GtkHelper{
 		// TreeView
 		var treeview = new Gtk.TreeView();
 		treeview.get_selection().mode = selection_mode;
-		treeview.set_rules_hint (true);
 		treeview.show_expanders = true;
 		treeview.enable_tree_lines = true;
 
@@ -1253,7 +1252,7 @@ namespace TeeJee.GtkHelper{
 		var entry = new Gtk.Entry();
 		entry.hexpand = true;
 		//entry.margin_start = 6;
-		entry.secondary_icon_stock = "gtk-open";
+		entry.secondary_icon_name = "document-open";
 		entry.placeholder_text = _("Enter path or browse for directory");
 		box.add (entry);
 
