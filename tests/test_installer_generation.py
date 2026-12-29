@@ -22,6 +22,15 @@ class InstallerGenerationTests(unittest.TestCase):
         debs = root / "installer" / "debs" / "files"
         debs.mkdir(parents=True, exist_ok=True)
         (debs / "local-package.deb").write_bytes(b"deb fixture")
+        parent_debs = root / "debs" / "files"
+        parent_debs.mkdir(parents=True, exist_ok=True)
+        (parent_debs / "legacy-package.deb").write_bytes(b"legacy deb fixture")
+        parent_files = root / "files" / "data"
+        parent_files.mkdir(parents=True, exist_ok=True)
+        (parent_files / "custom-file.tar.gz").write_bytes(b"custom file fixture")
+        parent_scripts = root / "scripts" / "files"
+        parent_scripts.mkdir(parents=True, exist_ok=True)
+        (parent_scripts / "legacy-setup.sh").write_text("#!/bin/sh\\necho legacy\\n", encoding="utf-8")
         scripts = root / "installer" / "scripts" / "files"
         scripts.mkdir(parents=True, exist_ok=True)
         (scripts / "setup.sh").write_text("#!/bin/sh\necho reviewed\n", encoding="utf-8")
@@ -56,10 +65,13 @@ class InstallerGenerationTests(unittest.TestCase):
                 names = archive.getnames()
             self.assertIn("packages/selected.list", names)
             self.assertIn("debs/files/local-package.deb", names)
+            self.assertIn("debs/files/legacy-package.deb", names)
+            self.assertIn("files/data/custom-file.tar.gz", names)
             self.assertFalse(any(name == "cache" or name.startswith("cache/") for name in names))
             self.assertFalse(any(name == "users" or name.startswith("users/") for name in names))
             self.assertFalse(any(name == "groups" or name.startswith("groups/") for name in names))
             self.assertIn("scripts/files/setup.sh", names)
+            self.assertIn("scripts/files/legacy-setup.sh", names)
             self.assertIn("aptcarry-installer.json", names)
 
     def test_can_exclude_post_restore_scripts(self):
