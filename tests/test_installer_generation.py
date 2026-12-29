@@ -19,6 +19,9 @@ class InstallerGenerationTests(unittest.TestCase):
         packages = root / "installer" / "packages"
         packages.mkdir(parents=True, exist_ok=True)
         (packages / "selected.list").write_text("vim\n", encoding="utf-8")
+        scripts = root / "installer" / "scripts" / "files"
+        scripts.mkdir(parents=True, exist_ok=True)
+        (scripts / "setup.sh").write_text("#!/bin/sh\necho reviewed\n", encoding="utf-8")
         output = root / "out"
         result = subprocess.run(
             ["python3", str(GENERATOR), "--pack", "--appname", "Test migration",
@@ -46,7 +49,23 @@ class InstallerGenerationTests(unittest.TestCase):
             with tarfile.open(fileobj=io.BytesIO(archive_bytes), mode="r:gz") as archive:
                 names = archive.getnames()
             self.assertIn("packages/selected.list", names)
+            self.assertIn("scripts/files/setup.sh", names)
             self.assertIn("aptcarry-installer.json", names)
+
+
+    def test_can_exclude_post_restore_scripts(self):
+        with tempfile.TemporaryDirectory() as directory:
+            result, output = self.run_generator(Path(directory), "--exclude-scripts")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            content = output.read_text(encoding="utf-8")
+            payload_line = next(
+                int(line.split("=", 1)[1]) for line in content.splitlines()
+                if line.startswith("PAYLOAD_LINE=")
+            )
+            archive_bytes = base64.b64decode("".join(content.splitlines()[payload_line - 1:]))
+            with tarfile.open(fileobj=io.BytesIO(archive_bytes), mode="r:gz") as archive:
+                names = archive.getnames()
+            self.assertFalse(any(name == "scripts" or name.startswith("scripts/") for name in names))
 
     def test_rejects_output_path_traversal(self):
         with tempfile.TemporaryDirectory() as directory:
