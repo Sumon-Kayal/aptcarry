@@ -6,7 +6,7 @@ AptCarry is at the development stage (`1.0.0~dev4`). The supported build targets
 
 | Area | Current status |
 | --- | --- |
-| Native builds | Ubuntu 24.04, Ubuntu 26.04 and Debian 13 package jobs are defined in the native build workflow. The PR #14 head completed the required native build/regression jobs before merge. |
+| Native builds | Ubuntu 24.04, Ubuntu 26.04 and Debian 13 AMD64 package builds share one native distribution matrix. PR #14's required native build/regression jobs completed before merge; later workflow refactoring is being validated on PR #15. |
 | Backup privacy | Sensitive user/group, mount, repository and cron backup files are owner-only; older sensitive backup files are tightened on the next administrative run. |
 | Restore permissions | Restore preserves existing system-file owners and permissions for account, mount and configuration files; inline mount credentials are made private. |
 | Repository restore | Embedded username/password credentials are rejected; protected APT authentication is the recommended alternative. |
@@ -14,7 +14,7 @@ AptCarry is at the development stage (`1.0.0~dev4`). The supported build targets
 | GTK restore loading | Administrative access is requested only when the backup cannot be read; failed loading is reported rather than displayed as an empty selection. |
 | Guided GTK workspace | Overview, profiles, category review, storage summary, history, progress, terminal and logs are implemented. Full interactive desktop and privileged round-trip testing remain outstanding. |
 | Home generations and logs | Atomic publication for ordinary home generations and bounded private operation logs are implemented; filesystem limitations, retention and abrupt termination still require care. |
-| Installer generation | The package installs `aptcarry-gen` for self-extracting migration-bundle generation. This is not a universal cross-distribution installer. |
+| CI workflows | Five workflows: Build and test (native matrix and regression gate), Release (four-asset test/public bundles), Test release (manual branch/architecture DEB bundle with 73-hour verifier), CodeQL and Code quality. Third-party actions are pinned to commit SHAs. |\n| Installer generation | The package installs `aptcarry-gen` for self-extracting migration-bundle generation. This is not a universal cross-distribution installer. |
 | Artwork and attribution | 27 replacement UI SVGs and the restored original application icon are present. The original icon's individual provenance remains unresolved. |
 | Licensing | Native dependency evidence has been collected for the three build targets. Free-form notice interpretation and exact-release clearance remain pending. |
 | Full migration | Not certified. Complete backup/restore round trips, failure injection, low-space and interrupted-operation testing remain required. |
