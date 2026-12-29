@@ -71,7 +71,8 @@ The project combines a Vala command-line interface and GTK3 frontend, distribute
 - GTK3 frontend and Vala CLI, shipped together in native Debian packages.
 - PolicyKit authentication and independent application resources.
 - Guided GTK backup and restore profiles, category review, searchable navigation, storage overview, operation history and progress.
-- GTK Logs page with refresh, copy and save actions; private CLI operation logs.
+- GTK Logs page with refresh, copy and save actions; private CLI operation logs
+- Packaged self-extracting migration-bundle generator with explicit consent for post-restore scripts.
 
 ### Modernization
 
