@@ -326,8 +326,10 @@ namespace TeeJee.ProcessHelper{
 						string line;
 						string text = "";
 						size_t length;
-						while((line = dis.read_upto ("\0", -1, out length)) != null){
+						while((line = dis.read_upto ("\0", 1, out length)) != null){
 							text += " " + line;
+							// read_upto leaves the NUL separator in the stream.
+							dis.read_byte();
 						}
 
 						if ((text != null) && text.contains(cmdline)){
