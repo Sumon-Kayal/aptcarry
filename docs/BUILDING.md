@@ -73,6 +73,7 @@ Install the locally built package when ready:
 
 ```bash
 sudo apt install ./aptcarry_*.deb
+cd ..
 ```
 
 Build on each target distribution separately if you need packages for all three supported systems. For cross-distribution release bundles, use the GitHub Actions native build/release workflows instead.
