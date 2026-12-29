@@ -269,7 +269,6 @@ public class MountEntryManager : BackupManager {
 					return false;
 				}
 				if (Posix.chmod(backup_file, 0600) != 0){
-					int saved_errno = Posix.errno;
 					if (FileUtils.rename(backup_file, file_path) != 0){
 						log_error(_("Failed to secure the fstab backup and restore the original file"));
 					}
@@ -335,7 +334,6 @@ public class MountEntryManager : BackupManager {
 				return false;
 			}
 			if (Posix.chmod(backup_file, 0600) != 0){
-				int saved_errno = Posix.errno;
 				if (FileUtils.rename(backup_file, file_path) != 0){
 					log_error(_("Failed to secure the crypttab backup and restore the original file"));
 				}
