@@ -108,3 +108,10 @@ The PR's configured Ubuntu 24.04, Ubuntu 26.04 and Debian 13 native jobs and the
 The supported release matrix is now limited to Ubuntu 24.04, Ubuntu 26.04 and Debian 13 (AMD64). Earlier sections describing experimental Arch/Fedora GUI smoke tests, source builds or installer payloads are historical records of those development snapshots, not current support or release targets. The current public release bundle contains three DEB packages, one source archive and a SHA256SUMS manifest; no universal AppImage is produced.
 
 No complete system migration certification is implied. Disposable-VM round trips, interruption and low-space fault injection, and interactive privileged GTK testing remain outstanding.
+
+
+## Post-merge maintenance and CI follow-up — PR #16
+
+PR [#16](https://github.com/Sumon-Kayal/aptcarry/pull/16) merged into `main` as [`acb9cb9`](https://github.com/Sumon-Kayal/aptcarry/commit/acb9cb954fa376a8c2e35c3d96044d226d108ad8). The merge includes GTK/GLib/VTE API modernization, asynchronous VTE shell spawning, queued terminal input until the PTY is ready, explicit spawn-failure handling, multi-monitor window-position restoration (including monitors with negative coordinates), safe handling of `/proc/PID/cmdline` files without a trailing NUL, build diagnostics and regression-workflow fixes.
+
+The four configured PR checks—Build and test, CodeQL, Code quality and Regression test bot—passed before merge. This confirms the configured automated checks on the merged PR; it does not replace interactive GTK/Wayland testing, terminal behavior testing on physical desktops, privileged backup/restore round trips, failure injection or full migration certification. The earlier sections above remain historical records of their explicitly named snapshots and test runs.
