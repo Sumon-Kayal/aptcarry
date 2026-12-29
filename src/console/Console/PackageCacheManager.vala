@@ -127,13 +127,14 @@ public class PackageCacheManager : BackupManager {
 			log_msg(string.nfill(70,'-'));
 		}
 		
+		if (!read_selections()) { return false; }
 		init_backup_path(true);
 		
 		string backup_path_distro = path_combine(files_path, distro.dist_type);
 		dir_create(backup_path_distro);
 		chmod(backup_path_distro, "a+rwx");
 
-		read_selections();
+		
 		
 		string system_cache = "";
 		string filter = "";
@@ -198,7 +199,7 @@ public class PackageCacheManager : BackupManager {
 			return false;
 		}
 
-		read_selections();
+		if (!read_selections()) { return false; }
 
 		string system_cache = "";
 		string filter = "";
@@ -236,15 +237,23 @@ public class PackageCacheManager : BackupManager {
 		}
 
 		log_msg("");
-		if (!dry_run){
-			// Only the package files: partial/ belongs to the _apt user.
-			Posix.system("find '%s' -maxdepth 1 -type f ! -name lock -exec chown root:root '{}' + -exec chmod 644 '{}' +".printf(escape_single_quote(system_cache)));
+		if (!dry_run && status == 0){
+			// Only restored package archives: partial/ and unrelated files are untouched.
+			int permission_status = Posix.system("find '%s' -maxdepth 1 -type f -name '*.deb' -exec chown root:root '{}' + -exec chmod 644 '{}' +".printf(escape_single_quote(system_cache)));
+			if (permission_status != 0){
+				log_error(_("Failed to set restored package cache permissions"));
+				status = permission_status;
+			}
 		}
-		
+
+		if (status != 0){
+			log_error(_("Package cache restore failed"));
+			return false;
+		}
+
 		log_msg("");
 		log_msg(Messages.RESTORE_OK);
-
-		return (status == 0);
+		return true;
 	}
 
 	// clear -----------------------------------------
