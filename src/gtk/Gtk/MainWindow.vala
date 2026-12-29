@@ -1027,7 +1027,7 @@ public class MainWindow : Window {
 		App.guimode = GUIMode.EXPERT;
 		guimode_changed();
 		bool ok = true;
-		foreach (string page in new string[] {"overview", "history", "progress", "general", "all", "repos", "cache", "packages", "users", "groups", "home", "mounts", "dconf", "cron", "icons", "themes", "fonts", "files", "scripts", "console", "logs"}){
+		foreach (string page in new string[] {"overview", "history", "progress", "general", "all", "installer", "repos", "cache", "packages", "users", "groups", "home", "mounts", "dconf", "cron", "icons", "themes", "fonts", "files", "scripts", "console", "logs"}){
 			bool expected = App.category_available(page);
 			if (App.redist && (page == "cache" || page == "users" || page == "groups")){ expected = false; }
 			if ((stack.get_child_by_name(page) != null) != expected){
