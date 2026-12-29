@@ -328,8 +328,10 @@ namespace TeeJee.ProcessHelper{
 						size_t length;
 						while((line = dis.read_upto ("\0", 1, out length)) != null){
 							text += " " + line;
-							// read_upto leaves the NUL separator in the stream.
-							dis.read_byte();
+							// Consume the NUL separator when present. proc cmdline
+							// files may end at EOF without a trailing separator.
+							try { dis.read_byte(); }
+							catch (Error e) { break; }
 						}
 
 						if ((text != null) && text.contains(cmdline)){
