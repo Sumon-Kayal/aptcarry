@@ -227,8 +227,11 @@ public class MountEntryManager : BackupManager {
 
 			string file_path = "/etc/fstab";
 			Posix.Stat orig_info;
-			bool has_orig = (Posix.lstat(file_path, out orig_info) == 0 && Posix.S_ISREG(orig_info.st_mode));
-			Posix.mode_t mode = has_orig ? (orig_info.st_mode & 0777) : 0644;
+			// Follow a valid fstab symlink to preserve the target's access mode.
+			// A missing/dangling/non-regular target gets a private default because
+			// restored mount options may contain inline credentials.
+			bool has_orig = (Posix.stat(file_path, out orig_info) == 0 && Posix.S_ISREG(orig_info.st_mode));
+			Posix.mode_t mode = has_orig ? (orig_info.st_mode & 0777) : 0600;
 			Posix.uid_t uid = has_orig ? orig_info.st_uid : 0;
 			Posix.gid_t gid = has_orig ? orig_info.st_gid : 0;
 		
@@ -280,7 +283,7 @@ public class MountEntryManager : BackupManager {
 		Posix.system(cmd);
 		
 		bool ok = file_write(file_path, txt)
-			&& Posix.chown(file_path, 0, 0) == 0 && Posix.chmod(file_path, 0644) == 0;
+			&& Posix.chown(file_path, 0, 0) == 0 && Posix.chmod(file_path, 0600) == 0;
 
 		if (ok){ log_msg("%s: %s".printf(_("Saved"), file_path)); }
 		

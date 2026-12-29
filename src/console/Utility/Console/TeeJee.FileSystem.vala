@@ -315,7 +315,8 @@ namespace TeeJee.FileSystem{
 	// /etc/passwd are never left missing or with the process umask.
 	private bool file_replace_keeping_attributes(string file_path, string contents, Posix.Stat info) throws Error {
 
-		string temp_path = file_path + ".aptcarry-XXXXXX";
+		// Keep the temporary basename short for targets near NAME_MAX.
+		string temp_path = path_combine(file_parent(file_path), ".aptcarry-XXXXXX");
 		int fd = FileUtils.mkstemp(temp_path);
 		if (fd < 0){
 			log_error("%s: %s".printf(file_path, Posix.strerror(Posix.errno)));

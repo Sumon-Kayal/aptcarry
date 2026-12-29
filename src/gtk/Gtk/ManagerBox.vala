@@ -882,7 +882,10 @@ public class ManagerBox : Gtk.Box {
 
 		if (!window.check_backup_folder()){ return; }
 
-		save_selections();
+		if (!save_selections()){
+			gtk_messagebox(_("Error"), _("Could not save the current selections. Backup was not started."), window, true);
+			return;
+		}
 		
 		// save backup ---------------------
 
@@ -929,7 +932,7 @@ public class ManagerBox : Gtk.Box {
 		});
 	}
 	
-	public void save_selections(){
+	public bool save_selections(){
 
 		log_debug("save_selections()");
 		
@@ -939,11 +942,14 @@ public class ManagerBox : Gtk.Box {
 		}
 		
 		string path = selections_path();
-		file_write(path, txt, false);
+		bool ok = file_write(path, txt, false);
+		if (!ok){
+			log_error(_("Failed to save selections") + ": %s".printf(path));
+			return false;
+		}
 		
 		log_debug("saved: %s".printf(path));
-
-		//log_debug("txt: %s".printf(txt));
+		return true;
 	}
 
 	// Kept in the user's own configuration: backups written through pkexec are
@@ -985,7 +991,13 @@ public class ManagerBox : Gtk.Box {
 	public void load_selections(){
 
 		string selections_list = selections_path();
-
+		if (!file_exists(selections_list)){
+			// Load legacy backup-local selections once; future saves stay in config.
+			string backup_root = App.redist
+				? path_combine(App.basepath, "installer") : App.basepath;
+			selections_list = path_combine(
+				path_combine(backup_root, item_type), "selections.list");
+		}
 		if (!file_exists(selections_list)){ return; }
 
 		var exclude_list = new Gee.ArrayList<string>();
@@ -1276,7 +1288,10 @@ public class ManagerBox : Gtk.Box {
 		
 		if (item_type == "scripts" && gtk_messagebox_yes_no(_("Trust backup scripts?"), _("Only execute scripts you have inspected. They run with administrative privileges. Continue?"), window, true) != Gtk.ResponseType.YES){ return; }
 
-		save_selections();
+		if (!save_selections()){
+			gtk_messagebox(_("Error"), _("Could not save the current selections. Restore was not started."), window, true);
+			return;
+		}
 		
 		// restore backup ---------------------
 

@@ -380,9 +380,10 @@ public class UserManager : BackupManager {
 		log_msg("%s: %s".printf(_("Backup"), Messages.TASK_USERS));
 		log_msg(string.nfill(70,'-'));
 
-		init_backup_path();
-
+		// Read external selections before init_backup_path() can clear the
+		// backup files directory containing the supplied selections file.
 		read_selections();
+		init_backup_path();
 		
 		bool status = true;
 

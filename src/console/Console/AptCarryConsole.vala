@@ -157,42 +157,51 @@ public class AptCarryConsole : GLib.Object {
 		if (!arguments_validated || !uses_backup_layout(operation_command)){ return; }
 		if (Posix.geteuid() != 0 || dry_run || basepath.length == 0 || !real_dir(basepath)){ return; }
 
+		string helper = "/usr/share/aptcarry/aptcarry-archives.py";
+		if (!file_exists(helper)){
+			log_error("%s: %s".printf(Messages.FILE_MISSING, helper));
+			return;
+		}
+
 		foreach(string category in new string[] { "users", "groups", "mounts", "repos" }){
 			string top = path_combine(basepath, category);
 			string files = path_combine(top, "files");
 			if (!real_dir(top) || !real_dir(files)){ continue; }
 
-			foreach(string dir in new string[] { top, files }){
-				try {
-					var names = Dir.open(dir);
-					string? name;
-					while ((name = names.read_name()) != null){
-						string path = path_combine(dir, name);
-						Posix.Stat info;
-						// lstat: never follow a link out of the backup folder.
-						if (Posix.lstat(path, out info) == 0 && Posix.S_ISREG(info.st_mode)){
-							Posix.chmod(path, 0600);
-						}
-					}
-				}
-				catch (FileError e){ log_error(e.message); }
+			// The helper opens each object with O_NOFOLLOW and changes permissions
+			// through the descriptor, avoiding lstat/chmod replacement races.
+			string cmd = "/usr/bin/python3 %s --protect-tree %s".printf(
+				Shell.quote(helper), Shell.quote(top));
+			if (Posix.system(cmd) != 0){
+				log_error(_("Failed to secure backup directory") + ": %s".printf(top));
+				continue;
 			}
 
 			if (category == "repos"){
-				// Traverse only: the GUI user can open its own metadata file by name.
-				Posix.chmod(top, 0711);
-				Posix.chmod(files, 0711);
+				foreach(string dir in new string[] { top, files }){
+					cmd = "/usr/bin/python3 %s --protect %s 711".printf(
+						Shell.quote(helper), Shell.quote(dir));
+					if (Posix.system(cmd) != 0){
+						log_error(_("Failed to set repository backup access") + ": %s".printf(dir));
+					}
+				}
 			}
 		}
 
-		// History lists generation names; the generations themselves stay 0700.
+		// History lists generation names; the generations themselves stay private.
 		string home = path_combine(basepath, "home");
-		if (real_dir(home) && real_dir(path_combine(home, "files"))){ Posix.chmod(home, 0755); }
+		if (real_dir(home) && real_dir(path_combine(home, "files"))){
+			string cmd = "/usr/bin/python3 %s --protect %s 755".printf(
+				Shell.quote(helper), Shell.quote(home));
+			if (Posix.system(cmd) != 0){
+				log_error(_("Failed to secure home backup history") + ": %s".printf(home));
+			}
+		}
 	}
 
 	private static bool real_dir(string path){
-		Posix.Stat info;
-		return Posix.lstat(path, out info) == 0 && Posix.S_ISDIR(info.st_mode);
+		return FileUtils.test(path, FileTest.IS_DIR)
+			&& !FileUtils.test(path, FileTest.IS_SYMLINK);
 	}
 
 	private static void set_locale() {

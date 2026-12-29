@@ -14,7 +14,16 @@ user=aptcarry-perm
 group=aptcarry-permgrp
 had_fstab=0
 fstab_replaced=0
+had_crypttab=0
+crypttab_replaced=0
+if [[ -e /etc/crypttab || -L /etc/crypttab ]]; then
+    cp -a /etc/crypttab "$work/crypttab"
+    had_crypttab=1
+fi
 cleanup() {
+    if ((crypttab_replaced)); then
+        if ((had_crypttab)); then cp -a "$work/crypttab" /etc/crypttab; else rm -f /etc/crypttab; fi
+    fi
     if ((fstab_replaced)); then
         if ((had_fstab)); then cp -a "$work/fstab" /etc/fstab; else rm -f /etc/fstab; fi
     fi
@@ -36,8 +45,7 @@ printf 'UUID=0000-0000 / ext4 defaults 0 1\n' >/etc/fstab
 snapshot() { stat -c '%a %U:%G %n' /etc /etc/passwd /etc/group /etc/shadow /etc/gshadow /etc/fstab; }
 
 # Listing must survive a missing, empty and comment-only crypttab.
-had_crypttab=0
-[[ ! -e /etc/crypttab ]] || { had_crypttab=1; cp -a /etc/crypttab "$work/crypttab"; }
+crypttab_replaced=1
 rm -f /etc/crypttab; cli --list-mounts
 : >/etc/crypttab; cli --list-mounts
 echo '# comment' >/etc/crypttab; cli --list-mounts
@@ -76,5 +84,4 @@ if aptcarry --restore-users --basepath "$work/backup" --scripted --selections-fi
 fi
 ! id "$user" >/dev/null 2>&1 || fail "restore ran without its selections"
 
-if ((had_crypttab)); then cp -a "$work/crypttab" /etc/crypttab; else rm -f /etc/crypttab; fi
 echo "Restore permission smoke: OK"

@@ -267,12 +267,12 @@ public class GeneralBox : Gtk.Box {
 		window.guimode_changed.connect(()=>{
 
 			if (App.category_available("installer")){
-				opt_installer.parent.visible = true;
-				//gtk_show(opt_installer);
+				opt_installer.parent.no_show_all = false;
+				opt_installer.parent.show_all();
 			}
 			else{
-				opt_installer.parent.visible = false;
-				//gtk_hide(opt_installer);
+				opt_installer.parent.no_show_all = true;
+				opt_installer.parent.hide();
 			}
 
 			/*switch(App.guimode){
