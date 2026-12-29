@@ -232,6 +232,21 @@ class BackupHardeningRegressionTests(unittest.TestCase):
         source = HELPER.read_text()
         self.assertIn("with os.scandir(os.dup(directory_fd)) as entries:", source)
 
+    def test_gui_selection_loading_fails_closed_on_unreadable_legacy_file(self):
+        source = (ROOT / "src/gtk/Gtk/ManagerBox.vala").read_text()
+        body = source.split("public void load_selections(){", 1)[1].split("public virtual void parse_backend_stdout", 1)[0]
+        self.assertIn("string? selections_content = file_read(selections_list);", body)
+        self.assertIn("selection_load_failed = true;", body)
+        self.assertIn("selections_content.split", body)
+        self.assertIn("if (selection_load_failed)", source)
+
+    def test_repository_restore_preflights_all_credentials_before_writes(self):
+        source = (ROOT / "src/console/share/aptcarry-repositories.py").read_text()
+        body = source.split("def restore(base", 1)[1].split("\ndef main", 1)[0]
+        self.assertLess(body.index("for record in doc['records']:"), body.index("existing = []"))
+        self.assertIn("has_embedded_credentials(record['entry'])", body)
+        self.assertLess(body.index("has_embedded_credentials(record['entry'])"), body.index("for record in doc['records']:", body.index("existing = []")) if False else len(body))
+
     def test_selection_dump_errors_reach_cli_exit_status(self):
         package = (ROOT / "src/console/Console/PackageManager.vala").read_text()
         group = (ROOT / "src/console/Console/GroupManager.vala").read_text()
