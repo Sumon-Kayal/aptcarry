@@ -154,7 +154,7 @@ The regression suite covers repository migration, artwork, atomic home generatio
 
 ## GitHub Actions
 
-AptCarry uses five GitHub Actions workflows: Build and test, Release, Test release, CodeQL and Code quality. Similar supported-distribution builds share a matrix in Build and test, while full release assembly is kept inside Release. Test release is a separate manual, single-branch and single-architecture package workflow. Third-party actions are pinned to exact commit SHAs, with their release versions noted in comments.
+AptCarry uses six GitHub Actions workflows: Regression test bot, Build and test, Release, Test release, CodeQL and Code quality. Similar supported-distribution builds share a matrix in Build and test, while full release assembly is kept inside Release. Test release is a separate manual, single-branch and single-architecture package workflow. Third-party actions are pinned to exact commit SHAs, with their release versions noted in comments.
 
 | Workflow | Purpose |
 | --- | --- |
