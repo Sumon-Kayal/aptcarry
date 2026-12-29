@@ -122,7 +122,7 @@ public class MainWindow : Window {
 			var display = Gdk.Display.get_default();
 			bool position_on_monitor = false;
 			// -1 is the unset first-run position; keep GTK's centering default.
-			if (x >= 0 && y >= 0){
+			if (x != -1 || y != -1){
 				for (int i = 0; i < display.get_n_monitors(); i++){
 				var monitor = display.get_monitor(i);
 				if (monitor == null){ continue; }
