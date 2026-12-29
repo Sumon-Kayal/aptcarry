@@ -228,6 +228,17 @@ class BackupHardeningRegressionTests(unittest.TestCase):
         parse = source.split("public bool parse_arguments(string[] args)", 1)[1].split("// process command", 1)[0]
         self.assertIn("if (uses_backup_layout(operation_command) && !protect_backup_layout()){ return false; }", parse)
 
+    def test_mount_rollback_restores_original_metadata_or_removes_new_file(self):
+        source = (ROOT / "src/console/Console/MountEntryManager.vala").read_text()
+        fstab = source.split("public static bool save_fstab_file", 1)[1].split("public static bool save_crypttab_file", 1)[0]
+        crypttab = source.split("public static bool save_crypttab_file", 1)[1].split("// list", 1)[0]
+        self.assertIn("Posix.chown(file_path, uid, gid)", fstab)
+        self.assertIn("Posix.chmod(file_path, mode)", fstab)
+        self.assertIn("else{\n\t\t\t\t\tFileUtils.unlink(file_path);", fstab)
+        self.assertIn("Posix.chown(file_path, orig_uid, orig_gid)", crypttab)
+        self.assertIn("Posix.chmod(file_path, orig_mode)", crypttab)
+        self.assertIn("else{\n\t\t\t\tFileUtils.unlink(file_path);", crypttab)
+
     def test_archive_tree_walk_keeps_scandir_descriptor_separate(self):
         source = HELPER.read_text()
         self.assertIn("with os.scandir(os.dup(directory_fd)) as entries:", source)
