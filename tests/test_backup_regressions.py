@@ -264,7 +264,7 @@ class ReviewRegressionTests(unittest.TestCase):
     def test_protect_backup_layout_gated_on_validated_commands(self):
         cli = (ROOT / "src/console/Console/AptCarryConsole.vala").read_text()
         main_body = cli.split("public static int main (string[] args) {", 1)[1].split("private bool uses_backup_layout", 1)[0]
-        self.assertIn("if (console.arguments_validated && console.uses_backup_layout(console.operation_command))", main_body)
+        self.assertNotIn("protect_backup_layout", main_body)
         self.assertIn("arguments_validated = true;", cli.split("if (!check_dependencies(command)){ return false; }", 1)[1].split("// process command", 1)[0])
         protect_body = cli.split("public bool protect_backup_layout(){", 1)[1].split("private static bool real_dir", 1)[0]
         self.assertIn("if (!arguments_validated || !uses_backup_layout(operation_command)){ return true; }", protect_body)
@@ -344,7 +344,7 @@ class ReviewHardeningFollowupTests(unittest.TestCase):
     def test_backup_hardening_failure_and_cron_are_propagated(self):
         source = (ROOT / "src/console/Console/AptCarryConsole.vala").read_text()
         self.assertIn("public bool protect_backup_layout()", source)
-        self.assertIn("if (!console.protect_backup_layout()){ is_success = false; }", source)
+        self.assertIn("if (uses_backup_layout(operation_command) && !protect_backup_layout()){ return false; }", source)
         body = source.split("public bool protect_backup_layout()", 1)[1].split("private static bool real_dir", 1)[0]
         self.assertIn('"cron"', body)
         self.assertIn("return status;", body)
@@ -403,3 +403,24 @@ class SystemConfigBackupPermissionTests(unittest.TestCase):
         source = (ROOT / "src/console/Console/MountEntryManager.vala").read_text()
         self.assertIn('resolve_system_file_path("/etc/fstab")', source)
         self.assertIn("resolve_realpath(path, null)", source)
+
+
+class BackupTreeProtectionTests(unittest.TestCase):
+    def test_protect_tree_keeps_directory_descriptors_open_during_walk(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "backup"
+            nested = root / "nested"
+            nested.mkdir(parents=True, mode=0o777)
+            payload = nested / "secret"
+            payload.write_text("private")
+            archives.protect_tree(root)
+            self.assertEqual(root.stat().st_mode & 0o777, 0o700)
+            self.assertEqual(nested.stat().st_mode & 0o777, 0o700)
+            self.assertEqual(payload.stat().st_mode & 0o777, 0o600)
+
+    def test_restore_hardening_runs_before_command_dispatch(self):
+        source = (ROOT / "src/console/Console/AptCarryConsole.vala").read_text()
+        parse = source.split("arguments_validated = true;", 1)[1].split("// process command", 1)[0]
+        self.assertIn("uses_backup_layout(operation_command) && !protect_backup_layout()", parse)
+        main = source.split("public static int main (string[] args) {", 1)[1].split("private bool uses_backup_layout", 1)[0]
+        self.assertNotIn("protect_backup_layout", main)
