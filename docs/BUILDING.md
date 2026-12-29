@@ -123,14 +123,12 @@ The regression suite covers repository migration, artwork, atomic home generatio
 
 ## GitHub Actions
 
-AptCarry uses six GitHub Actions workflows for compilation, package verification, regression testing, code quality and security analysis. External actions are pinned to exact release commits.
+AptCarry uses four GitHub Actions workflows for compilation, package verification, regression testing, code quality and security analysis. Similar native builds share a distribution matrix, and release assembly is kept inside the single release workflow. External actions are pinned to exact release commits.
 
 | Workflow | Purpose |
 | --- | --- |
 | `build.yml` | Automatic CI, manual AMD64 packages/debug/both, installed CLI and GTK regression checks, and an aggregate Regression gate |
 | `release.yml` | Full test bundle or tagged public release |
-| `test-release.yml` | Manual full test release |
-| `release-assets.yml` | Shared package, source archive and release bundle assembly |
 | `codeql.yml` | Automated workflow security analysis |
 | `code-quality.yml` | Lint, workflow security and secret scanning |
 
@@ -140,7 +138,7 @@ The GitHub Actions bot checks the installed CLI command contract and launches GT
 
 The **Regression gate** job fails if any requested build, test or installation fails or is unexpectedly skipped. To enforce this on merges, make it a required status check in GitHub branch protection/rulesets. The workflows alone do not configure repository protection.
 
-### Manual Test Release
+### Manual Build and Test
 
 1. Open the repository's **Actions** tab.
 2. Select **Build and test**.
@@ -148,6 +146,13 @@ The **Regression gate** job fails if any requested build, test or installation f
 4. Select the desired source branch.
 5. Select a distribution, combination (or `all`) and choose `packages`, `debug`, or `both` as the artifact type.
 6. Run the workflow.
+
+### Manual Test Release Bundle
+
+1. Open **Actions → Release → Run workflow**.
+2. Select the source branch or tag.
+3. Keep `release_mode` set to `test-artifacts`.
+4. Run the workflow to build and upload the unsigned four-asset bundle without publishing a GitHub Release.
 
 Available build targets:
 
@@ -189,7 +194,7 @@ The automated build process verifies:
 
 Public releases are generated using version tags matching `debian/changelog`. Prefix the Debian version with `v` and replace any `~` with `-` because Git does not permit `~` in tag names. For example, `1.0.0~dev4` requires `v1.0.0-dev4`, and `1.0.0` requires `v1.0.0`. Mismatched tags fail before native package builds or release publication.
 
-Release workflows build three native AMD64 Debian packages (Ubuntu 24.04, Ubuntu 26.04 and Debian 13) plus one complete source archive. The assembled bundle contains exactly those four assets and `SHA256SUMS`; no AppImage or Arch/Fedora package is produced. All prerelease tags are marked as GitHub prereleases. Stable tags require version-specific maintainer approval in [RELEASES.md](../RELEASES.md) after the documented runtime and security gates are met. Use **Test release → Run workflow** or **Release → Run workflow** with `test-artifacts` (the default) for an unsigned artifact-only bundle. Use **Build and test** for selected individual native/debug builds. To publish, dispatch from the actual existing version tag and choose `publish`; `release_tag` is optional confirmation, not a checkout override. Every release build uses the triggering commit, and publication requires that commit to be merged into the default branch. Actions cache access is disabled. Configure the GPG signing environment and secrets in [RELEASES.md](../RELEASES.md#manual-tag-selection-and-release-signing); publication requires a verified detached signature of `SHA256SUMS`. Tag pushes publish only after all three native package builds, source archive assembly, exact four-asset validation and signature verification pass. No branch dispatch or partial build can publish.
+Release workflows build three native AMD64 Debian packages (Ubuntu 24.04, Ubuntu 26.04 and Debian 13) plus one complete source archive. The assembled bundle contains exactly those four assets and `SHA256SUMS`; no AppImage or Arch/Fedora package is produced. All prerelease tags are marked as GitHub prereleases. Stable tags require version-specific maintainer approval in [RELEASES.md](../RELEASES.md) after the documented runtime and security gates are met. Use **Release → Run workflow** with `test-artifacts` (the default) for an unsigned artifact-only bundle. Use **Build and test** for selected individual native/debug builds. To publish, dispatch from the actual existing version tag and choose `publish`; `release_tag` is optional confirmation, not a checkout override. Every release build uses the triggering commit, and publication requires that commit to be merged into the default branch. Actions cache access is disabled. Configure the GPG signing environment and secrets in [RELEASES.md](../RELEASES.md#manual-tag-selection-and-release-signing); publication requires a verified detached signature of `SHA256SUMS`. Tag pushes publish only after all three native package builds, source archive assembly, exact four-asset validation and signature verification pass. No branch dispatch or partial build can publish.
 
 AptCarry remains a development build. Full backup and restore migration has not yet been verified; derivative distributions are not supported targets.
 
