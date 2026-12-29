@@ -14,7 +14,7 @@ AptCarry is currently at the development stage (`1.0.0~dev4`). Partial backup fu
 | Source attribution | Seven missing Vala notices restored |
 | Artwork | 27 replacement UI SVGs; original main-branch application icon restored, provenance confirmation pending |
 | Dependency review | Installed evidence collected; free-form notice interpretation pending |
-| Installer-generation integration | Retained; external `aptcarry-gen` required, not bundled or validated |
+| Installer generation | Packaged `aptcarry-gen` builds self-extracting migration bundles; target requires AptCarry CLI; automated generator tests added; full privileged round-trip remains pending |
 | Legacy VTE fallback | Retained; older VTE versions are not independently tested |
 | Data-only migration | CLI and GTK selection implemented; offline restore guard and category reporting revised; runtime validation pending |
 | Guided GTK workspace | Overview, profile/category review, storage and source summary, history and progress implemented; experimental GUI capability smoke passed; no full interactive or privileged round-trip validation |
