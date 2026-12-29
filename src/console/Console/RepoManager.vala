@@ -56,62 +56,9 @@ public class RepoManager : BackupManager {
 		repos = new Gee.HashMap<string,Repo>();
 		
 		switch(distro.dist_type){
-		case "fedora":
-			check_repos_fedora();
-			break;
-		case "arch":
-			check_repos_arch();
-			break;
 		case "debian":
 			check_repos_debian();
 			break;
-		}
-	}
-
-	public void check_repos_fedora(){
-		
-		// NOT IMPLEMENTED
-
-		log_msg(_("Not Implemented"));
-	}
-
-	public void check_repos_arch(){
-		
-		string txt = file_read("/etc/pacman.conf");
-
-		Repo repo = null;
-		
-		foreach(string line in txt.split("\n")){
-
-			if (line.strip().has_prefix("#")){ continue; }
-
-			var match = regex_match("""\[(.*)\]""", line);
-				
-			if (match != null){
-				
-				string name = match.fetch(1).strip();
-
-				if (name == "options"){ continue; }
-
-				repo = new Repo.from_name(name);
-				repo.is_selected = true;
-				repo.is_installed = true;
-				repo.type = "unofficial";
-				repos[name] = repo;
-
-				repo.text = "%s\n".printf(line);
-				
-				continue;
-			}
-
-			if (repo != null){
-				if (line.strip().length > 0){
-					repo.text += "%s\n".printf(line);
-				}
-				else{
-					repo = null; // finish appending lines
-				}
-			}
 		}
 	}
 
@@ -490,58 +437,12 @@ public class RepoManager : BackupManager {
 		chmod(backup_file, "600");
 		
 		switch(distro.dist_type){
-		case "fedora":
-			return save_repos_fedora(backup_path + "/files");
-		case "arch":
-			return save_repos_arch(backup_path + "/files");
 		case "debian":
 			return save_repos_debian(backup_path + "/files");
 		default:
 			log_msg(_("Nothing to save"));
 			return false;
 		}
-	}
-
-	public bool save_repos_fedora(string backup_path){
-
-		// NOT IMPLEMENTED
-
-		log_msg(_("Not Implemented"));
-		return false;
-	}
-
-	public bool save_repos_arch(string backup_path){
-
-		bool status = true;
-
-		foreach(var repo in repos_sorted){
-	
-			if (repo.is_installed && (repo.name.length > 0)){
-
-				if (exclude_list.contains(repo.name)){ continue; }
-				
-				string backup_file = path_combine(backup_path, "%s.repo".printf(repo.name));
-				
-				bool ok = file_write(backup_file, repo.text);
-				
-				if (!ok){ status = false; continue; }
-				
-				chmod(backup_file, "600");
-				log_msg("%s: %s".printf(_("Saved"), backup_file));
-			}
-		}
-
-		bool ok = export_keys_arch(backup_path);
-		if (!ok){ status = false; }
-
-		if (status){
-			log_msg(Messages.BACKUP_OK);
-		}
-		else{
-			log_error(Messages.BACKUP_ERROR);
-		}
-
-		return status;
 	}
 
 	public bool save_repos_debian(string backup_path){
@@ -655,98 +556,11 @@ public class RepoManager : BackupManager {
 		read_selections();
 
 		switch(distro.dist_type){
-		case "fedora":
-			return restore_repos_fedora(backup_path + "/files");
-		case "arch":
-			return restore_repos_arch(backup_path + "/files");
 		case "debian":
 			return restore_repos_debian(backup_path + "/files");
 		}
 
 		return false;
-	}
-
-	public bool restore_repos_fedora(string backup_path){
-
-		bool status = true;
-
-		// add repos -------------------------------------
-		
-		// NOT IMPLEMENTED
-
-		// update repos -------------------------------------
-		
-		string temp_file;
-		bool ok = update_repos_fedora(out temp_file);
-		if (!ok){ status = false; }
-		
-		return status;
-	}
-
-	public bool restore_repos_arch(string backup_path){
-
-		bool status = true, ok = true;
-
-		// add repos -------------------------------------
-		
-		var list = dir_list_names(backup_path, true);
-		
-		foreach(var backup_file in list){
-
-			string file_name = file_basename(backup_file);
-			
-			if (file_name == "sources.list"){ continue; } // ignore debian file
-
-			if (file_name == "installed.list"){ continue; } // ignore debian file
-
-			if (file_name == "exclude.list"){ continue; } // ignore exclude file
-
-			if (!file_name.has_suffix(".repo")){ continue; }
-
-			string name = file_name.replace(".repo","");
-
-			if (exclude_list.contains(name)){ continue; }
-
-			if (name == "options"){ continue; }
-			
-			if (repos.has_key(name)){ continue; }
-
-			string pacman_file = "/etc/pacman.conf";
-			string pacman_text = file_read(pacman_file);
-			string repo_text = file_read(backup_file);
-			pacman_text += "\n%s\n".printf(repo_text);
-
-			if (dry_run){
-				log_msg("updated: %s".printf(pacman_file));
-				ok = true;
-			}
-			else{
-				ok = file_write(pacman_file, pacman_text);
-				if (!ok){ status = false; continue; }
-			}
-
-			log_msg("%s: %s".printf(_("Added Repo"), name));
-		}
-
-		ok = import_keys_arch(backup_path);
-		if (!ok){ status = false; }
-
-		// update repos -------------------------------------
-		
-		string temp_file;
-		ok = update_repos_arch(out temp_file);
-		if (!ok){ status = false; }
-		
-		if (status){
-			log_msg(Messages.RESTORE_OK);
-		}
-		else{
-			log_error(Messages.RESTORE_ERROR);
-		}
-		
-		log_msg(string.nfill(70,'-'));
-
-		return status;
 	}
 
 	public bool restore_repos_debian(string backup_path){
@@ -1129,97 +943,11 @@ public class RepoManager : BackupManager {
 		}
 
 		switch(distro.dist_type){
-		case "fedora":
-			return import_keys_fedora(backup_path);
-		case "arch":
-			return import_keys_arch(backup_path);
 		case "debian":
 			return import_keys_debian(backup_path);
 		}
 
 		return false;
-	}
-
-	public bool import_keys_fedora(string backup_path){
-
-		// NOT IMPLEMENTED
-
-		log_msg(_("Not Implemented"));
-		return false;
-	}
-
-	public bool export_keys_arch(string backup_path){
-
-		if (!cmd_exists("pacman-key")){
-			log_error("%s: %s".printf(_("Missing command"), "pacman-key"));
-			log_error(_("Install required packages and try again"));
-			return false; // exit method
-		}
-
-		string backup_file = path_combine(backup_path, "pacman.keys");
-
-		file_delete(backup_file); // delete existing
-
-		string cmd = "pacman-key -e > '%s'".printf(escape_single_quote(backup_file));
-
-		int retval = 0;
-		
-		if (dry_run){
-			log_msg("$ %s".printf(cmd));
-		}
-		else{
-			log_debug("$ %s".printf(cmd));
-			retval = Posix.system(cmd);
-		}
-		
-		if (file_exists(backup_file)){
-			log_msg("%s: %s".printf(_("Keys exported"), backup_file));
-			log_msg(string.nfill(70,'-'));
-		}
-		else{
-			log_error(_("Failed to export keys"));
-			log_error(string.nfill(70,'-'));
-		}
-
-		return (retval == 0);
-	}
-	
-	public bool import_keys_arch(string backup_path){
-
-		if (!cmd_exists("pacman-key")){
-			log_error("%s: %s".printf(_("Missing command"), "pacman-key"));
-			log_error(_("Install required packages and try again"));
-			return false; // exit method
-		}
-
-		string backup_file = path_combine(backup_path, "pacman.keys");
-
-		if (!file_exists(backup_file)){
-			return true;
-		}
-
-		string cmd = "pacman-key --add '%s'".printf(escape_single_quote(backup_file));
-
-		int retval = 0;
-		
-		if (dry_run){
-			log_msg("$ %s".printf(cmd));
-		}
-		else{
-			log_debug("$ %s".printf(cmd));
-			retval = Posix.system(cmd);
-		}
-		
-		if (retval == 0){
-			log_msg("%s: %s".printf(_("Keys imported"), backup_file));
-			log_msg(string.nfill(70,'-'));
-		}
-		else{
-			log_error(_("Error while importing keys"));
-			log_error(string.nfill(70,'-'));
-		}
-
-		return (retval == 0);
 	}
 
 	public bool export_scoped_repos_debian(string backup_path){
@@ -1336,12 +1064,6 @@ public class RepoManager : BackupManager {
 	public bool import_missing_keys(bool show_message){
 
 		switch(distro.dist_type){
-		case "fedora":
-			log_error("%s".printf(_("NOT SUPPORTED")));
-			return false;
-		case "arch":
-			log_error("%s".printf(_("NOT SUPPORTED")));
-			return false;
 		case "debian":
 			return import_missing_keys_debian(show_message);
 		}
@@ -1446,10 +1168,6 @@ public class RepoManager : BackupManager {
 		string temp_file = "";
 		
 		switch(distro.dist_type){
-		case "fedora":
-			return update_repos_fedora(out temp_file);
-		case "arch":
-			return update_repos_arch(out temp_file);
 		case "debian":
 			return update_repos_debian(out temp_file);
 		}
@@ -1457,54 +1175,6 @@ public class RepoManager : BackupManager {
 		temp_file = "";
 
 		return false;
-	}
-
-	public bool update_repos_fedora(out string temp_file){
-
-		log_msg("%s\n".printf(_("Updating package information...")));
-		
-		temp_file = get_temp_file_path();
-		log_debug(temp_file);
-
-		string cmd = distro.package_manager;
-		cmd += " check-update | tee '%s'".printf(escape_single_quote(temp_file));
-		log_debug(cmd);
-		
-		int status = 0;
-		
-		if (dry_run){
-			log_msg("$ %s".printf(cmd));
-		}
-		else{
-			log_debug("$ %s".printf(cmd));
-			status = Posix.system(cmd);
-		}
-
-		return (status == 0);
-	}
-
-	public bool update_repos_arch(out string temp_file){
-
-		log_msg("%s\n".printf(_("Updating package information...")));
-		
-		temp_file = get_temp_file_path();
-		log_debug(temp_file);
-
-		string cmd = distro.package_manager;
-		cmd += " -Sy | tee '%s'".printf(escape_single_quote(temp_file));
-		log_debug(cmd);
-		
-		int status = 0;
-		
-		if (dry_run){
-			log_msg("$ %s".printf(cmd));
-		}
-		else{
-			log_debug("$ %s".printf(cmd));
-			status = Posix.system(cmd);
-		}
-
-		return (status == 0);
 	}
 
 	public bool update_repos_debian(out string temp_file){

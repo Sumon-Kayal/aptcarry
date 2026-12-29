@@ -111,7 +111,7 @@ jobs:
         with:
           name: AptCarry-release-bundle-amd64
           path: release-artifacts
-      - name: Validate exact seven release assets
+      - name: Validate exact four release assets
         env:
           VERSION: ${{ needs.validate.outputs.version }}
         run: |
@@ -122,15 +122,12 @@ jobs:
             "AptCarry-$version-ubuntu-24.04-amd64.deb"
             "AptCarry-$version-ubuntu-26.04-amd64.deb"
             "AptCarry-$version-debian-13-amd64.deb"
-            "AptCarry-$version-fedora-45-source.tar.gz"
-            "AptCarry-$version-arch-rolling-source.tar.gz"
-            "AptCarry-Universal-AMD64.AppImage"
             "AptCarry-$version-source.tar.gz"
           )
           # Regenerate the canonical manifest without executing any artifact.
           shopt -s nullglob dotglob
           files=(*)
-          [[ "${#files[@]}" == 8 && -f SHA256SUMS && ! -L SHA256SUMS ]]
+          [[ "${#files[@]}" == 5 && -f SHA256SUMS && ! -L SHA256SUMS ]]
           for file in "${expected[@]}"; do
             [[ -f "$file" && ! -L "$file" ]]
           done

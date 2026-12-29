@@ -336,11 +336,11 @@ public class AptCarryConsole : GLib.Object {
 		}
 
 		if (!cmd_exists("pv")){
-			PackageManager.install_package("pv", "pv", "pv");
+			PackageManager.install_package("pv");
 		}
 
 		if (!cmd_exists("xz")){
-			PackageManager.install_package("xz-utils", "xz", "xz");
+			PackageManager.install_package("xz-utils");
 		}
 
 		if (!cmd_exists("pv")){
@@ -376,7 +376,7 @@ public class AptCarryConsole : GLib.Object {
 		msg += fmt.printf("", _("global apt key import and keyserver retrieval (trusts the backup)"));
 		msg += "\n";
 
-		msg += "%s: %s, %s\n\n".printf(_("Backends"), "apt (Debian & Derivatives)", "pacman (Arch & Derivatives; experimental)");
+		msg += "%s: %s\n\n".printf(_("Backends"), "apt (Debian & Ubuntu)");
 		
 		msg += fmt2.printf(Messages.TASK_CACHE);
 
@@ -386,7 +386,7 @@ public class AptCarryConsole : GLib.Object {
 		msg += fmt.printf("--clear-cache", _("Remove downloaded packages from system cache"));
 		msg += "\n";
 
-		msg += "%s: %s, %s\n\n".printf(_("Backends"), "apt (Debian & Derivatives)", "pacman (Arch & Derivatives; experimental)");
+		msg += "%s: %s\n\n".printf(_("Backends"), "apt (Debian & Ubuntu)");
 
 		msg += fmt2.printf(Messages.TASK_PACKAGES);
 
@@ -407,7 +407,7 @@ public class AptCarryConsole : GLib.Object {
 		msg += fmt.printf("--exclude-pkg-fonts", _("Exclude font packages (included by default)"));
 		msg += "\n";
 
-		msg += "%s: %s, %s,\n%s\n\n".printf(_("Backends"), "apt (Debian & Derivatives)", "pacman (Arch & Derivatives; experimental)", "dnf/yum (Fedora & Derivatives; experimental)");
+		msg += "%s: %s\n\n".printf(_("Backends"), "apt (Debian & Ubuntu)");
 
 		msg += fmt2.printf(Messages.TASK_USERS);
 
@@ -3108,7 +3108,7 @@ public class AptCarryConsole : GLib.Object {
 		string extracted2 = path_combine(tempdir, "extracted2");
 		string theme_tempdir = "";
 		
-		if (pkg_file_path.has_suffix(".rpm") || pkg_file_path.has_suffix(".deb")){
+		if (pkg_file_path.has_suffix(".deb")){
 
 			cmd = "7z e '%s' -oextracted1".printf(escape_single_quote(pkg_file_path));
 			Posix.system(cmd);
@@ -3117,46 +3117,23 @@ public class AptCarryConsole : GLib.Object {
 			
 			string data_file = "";
 
-			if (pkg_file_path.has_suffix(".rpm")){
-
-				foreach(string file_path in list){
-					if (file_basename(file_path).has_suffix("cpio")){
-						data_file = file_path;
-						log_msg("FOUND: %s".printf(data_file));
-						break;
-					}
+			foreach(string file_path in list){
+				if (file_basename(file_path).has_prefix("data")){
+					data_file = file_path;
+					log_msg("FOUND: %s".printf(data_file));
+					break;
 				}
-
-				if (data_file.length == 0){
-					log_error("FILE_NOT_FOUND: %s/*.cpio".printf(extracted1));
-					exit(1);
-				}
-
-				cmd = "7z x '%s' -oextracted2".printf(escape_single_quote(data_file));
-				Posix.system(cmd);
-
-				theme_tempdir = path_combine(tempdir, "extracted2");
 			}
-			else if (pkg_file_path.has_suffix(".deb")){
 
-				foreach(string file_path in list){
-					if (file_basename(file_path).has_prefix("data")){
-						data_file = file_path;
-						log_msg("FOUND: %s".printf(data_file));
-						break;
-					}
-				}
-
-				if (data_file.length == 0){
-					log_error("FILE_NOT_FOUND: %s/data.*".printf(extracted1));
-					exit(1);
-				}
-
-				cmd = "tar -xf '%s'".printf(escape_single_quote(data_file));
-				Posix.system(cmd);
-
-				theme_tempdir = tempdir;
+			if (data_file.length == 0){
+				log_error("FILE_NOT_FOUND: %s/data.*".printf(extracted1));
+				exit(1);
 			}
+
+			cmd = "tar -xf '%s'".printf(escape_single_quote(data_file));
+			Posix.system(cmd);
+
+			theme_tempdir = tempdir;
 		}
 		else if (pkg_file_path.has_suffix(".tar.xz") || pkg_file_path.has_suffix(".tar.gz")){
 

@@ -8,12 +8,3 @@ version="${version//~/-}"
 mkdir -p source-artifact
 out="$PWD/source-artifact"
 git archive --format=tar.gz --prefix="aptcarry-$version/" HEAD > "$out/AptCarry-$version-source.tar.gz"
-stage="$(mktemp -d)"
-trap 'rm -rf -- "$stage"' EXIT
-for target in fedora-45 arch-rolling; do
-    prefix="aptcarry-$version-$target"
-    mkdir "$stage/$prefix"
-    git archive HEAD | tar -xf - -C "$stage/$prefix"
-    cp "packaging/$target-build.md" "$stage/$prefix/BUILD-FIRST.md"
-    tar -C "$stage" -czf "$out/AptCarry-$version-$target-source.tar.gz" "$prefix"
-done

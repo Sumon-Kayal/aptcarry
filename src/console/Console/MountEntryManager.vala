@@ -732,7 +732,7 @@ public class MountEntryManager : BackupManager {
 		if (!cmd_exists("cryptsetup")){
 			log_msg(string.nfill(70,'-'));
 			log_msg("%s\n".printf("Installing cryptsetup..."));
-			PackageManager.install_package(pkg, pkg, pkg);
+			PackageManager.install_package(pkg);
 		}
 
 		return ok;

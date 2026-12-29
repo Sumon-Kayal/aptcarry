@@ -153,10 +153,10 @@ class LinuxGuiCompatibilityTests(unittest.TestCase):
             exe = Path(tmp) / "family"
             src.write_text("public static string classify_family" + classifier(paths[0]) + """\nint main() {
     assert(classify_family("linuxmint", "ubuntu debian") == "debian");
-    assert(classify_family("fedora", "debian") == "fedora");
-    assert(classify_family("manjaro", "arch") == "arch");
-    assert(classify_family("rocky", "rhel fedora") == "fedora");
-    assert(classify_family("custom", "arch") == "arch");
+    assert(classify_family("ubuntu", "debian") == "debian");
+    assert(classify_family("debian", "") == "debian");
+    assert(classify_family("fedora", "") == "unknown");
+    assert(classify_family("arch", "") == "unknown");
     assert(classify_family("opensuse-tumbleweed", "suse") == "unknown");
     assert(classify_family("void", "") == "unknown");
     assert(classify_family("alpine", "") == "unknown");
@@ -172,7 +172,7 @@ class LinuxGuiCompatibilityTests(unittest.TestCase):
             text = (ROOT / path).read_text()
             for method in ("has_repo_backend", "has_cache_backend"):
                 body = text.split("public bool " + method + "(){", 1)[1].split("}", 1)[0]
-                self.assertIn('dist_type == "debian" || dist_type == "arch"', body)
+                self.assertIn('dist_type == "debian"', body)
         cli = (ROOT / "src/console/Console/AptCarryConsole.vala").read_text()
         self.assertIn("!distro.has_repo_backend() && (repo_action", cli)
         self.assertIn("!distro.has_cache_backend() && (cache_action", cli)
@@ -187,11 +187,6 @@ class LinuxGuiCompatibilityTests(unittest.TestCase):
         self.assertIn('chk_cache.sensitive = !App.redist && App.category_available("cache")', options)
         self.assertNotIn("chk_scripts.active = (App.mode == Mode.RESTORE)", options)
         self.assertIn("include_scripts = false;", app.split("public void load_settings(){", 1)[1])
-
-    def test_arch_cache_zstd_filters(self):
-        cache = (ROOT / "src/console/Console/PackageCacheManager.vala").read_text()
-        self.assertEqual(cache.count('has_suffix(".pkg.tar.zst")'), 2)
-        self.assertEqual(cache.count('*.pkg.tar.zst'), 2)
 
     def test_gui_terminal_stays_unprivileged(self):
         terminal = (ROOT / "src/gtk/Gtk/TermBox.vala").read_text()

@@ -9,7 +9,7 @@ app_fullname=AptCarry
 
 .PHONY: all clean install uninstall
 all:
-	valac -X -D'GETTEXT_PACKAGE="${app_name}"' --Xcc="-lm" --Xcc="-Os" \
+	valac -X -D'GETTEXT_PACKAGE="${app_name}"' --Xcc="-lm" --Xcc="-Os" --Xcc="-D_DEFAULT_SOURCE" \
 		*.vala Console/*.vala Utility/Console/*.vala \
 		-o ${app_name} \
 		--pkg glib-2.0 \

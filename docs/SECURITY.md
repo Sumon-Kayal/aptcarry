@@ -2,7 +2,7 @@
 
 [Back to README](../README.md)
 
-AptCarry is designed to help migrate Linux systems, with native Debian-family packages and experimental Arch/Fedora source builds, not to replace an independent disaster-recovery backup. Please review the following limitations before restoring system data.
+AptCarry is designed to help migrate Linux systems, not to replace an independent disaster-recovery backup. Please review the following limitations before restoring system data.
 
 ## Security and Backup Safety
 
@@ -24,11 +24,11 @@ Modern APT repository handling (Debian/Ubuntu family only) includes:
 
 Legacy repository restoration requires explicit `--legacy-repos` opt-in. Legacy global key operations are unavailable on systems where `apt-key` has been removed.
 
-Deleting a raw backed-up `.list` file does not exclude its scoped manifest entry. Use repository exclusions or remove the corresponding manifest record. Install the matching AptCarry package or compatible source build and its dependencies on the destination before using a generated `restore-all.sh`. Fedora/RPM repository and cache migration are disabled; experimental package backends do not translate package names across families.
+Deleting a raw backed-up `.list` file does not exclude its scoped manifest entry. Use repository exclusions or remove the corresponding manifest record. Install the matching AptCarry package and its dependencies on the destination before using a generated `restore-all.sh`.
 
 ### Non-package and cross-distribution restoration
 
-Data-only mode excludes package operations and post-restore scripts, but still permits privileged account, mount, cron and configuration changes. Select only necessary categories; prefer a home-only trial before attempting broader cross-family migration. Verify target users, device identifiers and desktop/application versions. Install prerequisites in advance; encrypted eCryptfs restore no longer attempts package installation. Existing home ownership correction can affect all contents of the target user's home. Keep SELinux enforcing on Fedora; metadata and security-label preservation are not guaranteed. Generated scripts must be inspected, especially when reusing a backup directory. See [experimental non-Debian guidance](NON-DEBIAN.md).
+Data-only mode excludes package operations and post-restore scripts, but still permits privileged account, mount, cron and configuration changes. Select only necessary categories; prefer a home-only trial before attempting broader migration. Verify target users, device identifiers and desktop/application versions. Install prerequisites in advance; encrypted eCryptfs restore no longer attempts package installation. Existing home ownership correction can affect all contents of the target user's home. Metadata and security-label preservation are not guaranteed. Generated scripts must be inspected, especially when reusing a backup directory.
 
 ### Guided GTK review boundaries
 

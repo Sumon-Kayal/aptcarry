@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Removed Fedora, Arch and universal AppImage support. Supported targets are Ubuntu 24.04, Ubuntu 26.04 and Debian 13.
+
 ## 1.0.0-dev4 — development (2026-12-10)
 
 - Add `--data-only` and a GTK shortcut to exclude package migration; retain current native OS targets and inherited backends.

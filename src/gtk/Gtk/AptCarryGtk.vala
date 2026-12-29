@@ -453,7 +453,7 @@ public class AptCarryGtk : GLib.Object {
 		ui_theme = load_param(ConfigParam.UI_THEME, "system");
 		if (ui_theme != "system" && ui_theme != "light" && ui_theme != "dark"){ ui_theme = "system"; }
 
-		// Non-Debian package migration is opt-in; inherited backends are experimental.
+		// Package migration needs a Debian backend; keep it off elsewhere.
 		bool default_packages = distro.dist_type == "debian";
 		include_repos    = load_param_bool(ConfigParam.INC_REPOS,    default_packages);
 		include_cache    = load_param_bool(ConfigParam.INC_CACHE,    default_packages);

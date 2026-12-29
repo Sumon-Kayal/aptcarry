@@ -2,7 +2,7 @@
 
 [Back to README](../README.md)
 
-AptCarry provides both a GTK interface and a command-line interface, distributed together in native Debian packages and installed from source on experimental Arch/Fedora hosts. See [Installation](INSTALLATION.md) and [Non-Debian Linux](NON-DEBIAN.md).
+AptCarry provides both a GTK interface and a command-line interface, distributed together in native Debian packages. See [Installation](INSTALLATION.md).
 
 ### Graphical Interface
 
@@ -59,4 +59,4 @@ sudo aptcarry --restore-all --data-only --basepath /path/to/backup
 
 The data-only option skips repositories, caches, packages and post-restore scripts. It is accepted with backup/restore-all and backup/restore-home. It does not automatically exclude accounts, mounts, cron or other system settings. Additional `--skip-*` options can exclude categories that are not needed or supported on the destination. A home-only backup can instead use `--backup-home --users username`; a matching restore uses `--restore-home --users username`. Custom paths can be added separately using `--backup-files --add /path/to/file`; combined backup also accepts one explicit `--add` path when files are not skipped. Generated category-specific and combined restore scripts can coexist in a reused backup directory; inspect the exact script and do not assume older scripts or archive categories are removed. The generated restore scripts retain the operation scope, selected users and skip options; always inspect them before execution.
 
-The combined non-package restore does not require network access. All required tools must already be installed, including dconf or cron when those categories are selected and eCryptfs utilities for encrypted home restoration. Backup content is not guaranteed compatible across desktop environments, application versions, account layouts or hardware. Arch Linux and Fedora have passed experimental source-build and X11 GUI smoke tests but remain outside the native package and validated migration matrix. ACLs, extended attributes and SELinux labels are not guaranteed to be preserved. Test on disposable systems before relying on migration. See [Non-Debian Linux](NON-DEBIAN.md) for experimental source builds, feature scope and conservative personal-data workflows.
+The combined non-package restore does not require network access. All required tools must already be installed, including dconf or cron when those categories are selected and eCryptfs utilities for encrypted home restoration. Backup content is not guaranteed compatible across desktop environments, application versions, account layouts or hardware. ACLs and extended attributes are not guaranteed to be preserved. Test on disposable systems before relying on migration.

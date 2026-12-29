@@ -44,14 +44,6 @@ public class PackageCacheManager : BackupManager {
 		string system_cache = "";
 
 		switch(distro.dist_type){
-		case "fedora":
-			//not supported
-			return;
-
-		case "arch":
-			system_cache = "/var/cache/pacman/pkg";
-			break;
-
 		case "debian":
 			system_cache = "/var/cache/apt/archives";
 			break;
@@ -67,9 +59,6 @@ public class PackageCacheManager : BackupManager {
 		
 		foreach(var name in list){
 			
-			if ((distro.dist_type == "arch") && !name.has_suffix(".tar.xz") && !name.has_suffix(".txz") && !name.has_suffix(".pkg.tar.zst")){
-				continue;
-			}
 
 			if ((distro.dist_type == "debian") && !name.has_suffix(".deb")){
 				continue;
@@ -106,9 +95,6 @@ public class PackageCacheManager : BackupManager {
 		
 		foreach(var name in list){
 			
-			if ((distro.dist_type == "arch") && !name.has_suffix(".tar.xz") && !name.has_suffix(".txz") && !name.has_suffix(".pkg.tar.zst")){
-				continue;
-			}
 
 			if ((distro.dist_type == "debian") && !name.has_suffix(".deb")){
 				continue;
@@ -153,15 +139,6 @@ public class PackageCacheManager : BackupManager {
 		string filter = "";
 
 		switch(distro.dist_type){
-		case "fedora":
-			log_error("%s: %s".printf(Messages.CACHE_NOT_SUPPORTED," dnf/yum"));
-			return false;
-
-		case "arch":
-			system_cache = "/var/cache/pacman/pkg";
-			filter = " --include=\"*.tar.xz\" --include=\"*.txz\" --include=\"*.pkg.tar.zst\" --exclude=\"*\"";
-			break;
-
 		case "debian":
 			system_cache = "/var/cache/apt/archives";
 			filter = " --include=\"*.deb\" --exclude=\"*\"";
@@ -227,15 +204,6 @@ public class PackageCacheManager : BackupManager {
 		string filter = "";
 
 		switch(distro.dist_type){
-		case "fedora":
-			log_error("%s: %s".printf(Messages.CACHE_NOT_SUPPORTED,"dnf/yum"));
-			return false;
-			
-		case "arch":
-			system_cache = "/var/cache/pacman/pkg";
-			filter = " --include=\"*.tar.xz\" --include=\"*.txz\" --include=\"*.pkg.tar.zst\" --exclude=\"*\"";
-			break;
-
 		case "debian":
 			system_cache = "/var/cache/apt/archives";
 			filter = " --include=\"*.deb\" --exclude=\"*\"";
@@ -287,20 +255,6 @@ public class PackageCacheManager : BackupManager {
 		
 		switch(distro.dist_type){
 			
-		case "fedora":
-			log_error("%s: %s".printf(Messages.CACHE_NOT_SUPPORTED,"dnf/yum"));
-			return false;
-
-		case "arch":
-			cmd = distro.package_manager;
-			
-			if (no_prompt){
-				cmd += " --noconfirm";
-			}
-			
-			cmd += " -Sc";
-			break;
-
 		case "debian":
 			cmd = distro.package_manager;
 			cmd += " clean";

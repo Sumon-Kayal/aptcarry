@@ -824,9 +824,6 @@ public class ManagerBox : Gtk.Box {
 		string std_out, std_err;
 		string cmd = "aptcarry --dump-%s".printf(item_type);
 
-		if ((App.distro.dist_type == "arch") && (item_type == "mounts")){
-			cmd = "pkexec " + cmd;
-		}
 
 		if (append_basepath_for_backup){
 			cmd += " --basepath '%s'".printf(escape_single_quote(App.basepath));
@@ -1205,7 +1202,7 @@ public class ManagerBox : Gtk.Box {
 		
 		cmd += " --basepath '%s'".printf(escape_single_quote(App.basepath));
 
-		if (((App.distro.dist_type == "arch") && (item_type == "mounts")) || backup_needs_admin()){
+		if (backup_needs_admin()){
 			cmd = "pkexec " + cmd;
 		}
 		
