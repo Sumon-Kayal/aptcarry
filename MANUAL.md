@@ -525,14 +525,15 @@ Scripts will be sorted alphanumerically on file name and executed one by one. Sc
 
 Scripts having file name ending with tilde character `~` will be ignored. This can be used to disable individual scripts.
 
-# AptCarry Generator Plugin
+# AptCarry Migration Installer
 
-The inherited generator integration is optional and requires a separately installed `aptcarry-gen` executable. AptCarry's current native package does not provide that executable, and standalone installer generation is not part of the current validation matrix. The integration is retained for compatibility; the following describes its intended redistribution workflow, not verified support. Backups are created for only the current user account from which the installer is being generated. Backups are skipped for other users. During restore, the same backups are restored for every user account on the target system.
+AptCarry includes `aptcarry-gen`, which is installed with the native package. In GTK, choose **Create Installer**, create the redistribution backup categories, then select **Generate Installer**. The generator creates a self-extracting `.run` migration bundle from the contents of `<basepath>/installer`.
 
-Backups are created in `<basepath>/distribution` folder for generating the installer. Existing backups in `<basepath>` are not used.
+The bundle includes available repository, package, home, mount, icon, theme, font, dconf, cron, custom-file and script backup categories. Redistribution mode intentionally omits package cache, user accounts and groups. Custom file backups and scripts from the parent backup are copied into the installer workspace unless custom files are skipped or `--exclude-scripts` is specified.
 
-> This plugin must be used from a fresh user account. If you use this from your regular user account, then all your personal files in your home directory will get included in the installer. Create a new user account, login, customize the desktop, and then use this plugin to generate an installer.
+**Target requirement:** the generated bundle contains the backup payload, not the AptCarry runtime. Install the matching AptCarry package on the target Ubuntu/Debian system before running the bundle. The bundle requests administrator access, displays a confirmation prompt, and runs `aptcarry --restore-all --redist`. Use `--dry-run` to validate and preview the restore without applying changes.
 
+Post-restore scripts may contain arbitrary commands. They are included as data but are **not executed by default**. Review them before running the generated bundle with `--allow-scripts`. Do not distribute a bundle until you have inspected its home data, custom files, repository definitions and scripts.
 ### Software Repositories
 
 No changes to backup and restore steps
