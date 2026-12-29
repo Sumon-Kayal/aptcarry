@@ -112,7 +112,7 @@ public class UserHomeDataManager : BackupManager {
 		use_xz = _use_xz;
 
 		var users = get_users(userlist, true);
-		read_selections();
+		if (!read_selections()) { return false; }
 
 		bool status = false;
 		string generation = files_path;
@@ -427,7 +427,7 @@ public class UserHomeDataManager : BackupManager {
 
 		var users = get_users(userlist, false);
 
-		read_selections();
+		if (!read_selections()) { return false; }
 		
 		// restore ----------------------------------------
 
