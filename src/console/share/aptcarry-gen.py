@@ -290,9 +290,14 @@ def create_installer(appname: str, outname: str, outpath: Path, basepath: Path, 
             stream.flush()
             os.fsync(stream.fileno())
         owner_uid, owner_gid = output_owner(outpath)
-        if os.geteuid() == 0:
-            os.chown(temporary_name, owner_uid, owner_gid)
-        elif os.getuid() != owner_uid:
+        current_uid = os.stat(temporary_name).st_uid
+        if current_uid != owner_uid and os.geteuid() == 0:
+            try:
+                os.chown(temporary_name, owner_uid, owner_gid)
+            except OSError:
+                if os.stat(temporary_name).st_uid != owner_uid:
+                    raise
+        elif current_uid != owner_uid:
             raise PermissionError("installer output owner does not match the invoking user")
         os.chmod(temporary_name, 0o700)
         os.replace(temporary_name, output)
