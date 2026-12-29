@@ -13,7 +13,7 @@ AptCarry performs operations that may modify system packages, software repositor
 
 ### Repository Migration
 
-Modern APT repository handling (Debian/Ubuntu family only) includes:
+Modern APT repository handling on the supported Ubuntu 24.04, Ubuntu 26.04 and Debian 13 targets includes:
 
 - Support for scoped repository signing keys.
 - Protection against restoring official distribution repositories.
@@ -43,5 +43,9 @@ Custom file restoration validates archive paths and members before extraction. S
 ### Backup Privacy
 
 Backup archives and directories may contain personal information, application settings, account data, and other sensitive files.
+
+New backup files containing user/group account data, mount entries, repository definitions and cron data are created with owner-only permissions. On the next administrative run, older backup files in these sensitive categories are tightened as well. This protects backup contents from other local users; it does not encrypt them.
+
+Restore operations preserve existing system-file owners and permissions for account, mount and configuration files rather than blindly applying metadata from the backup. Mount entries containing inline credentials are made private. Repository restore rejects source entries with embedded username/password credentials and directs users to protected APT authentication. These safeguards do not make an untrusted backup safe to restore.
 
 Backups are not encrypted by default. Store them securely and review their contents before sharing or transferring them.
