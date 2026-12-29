@@ -166,7 +166,9 @@ if [ "$ALLOW_SCRIPTS" -eq 1 ]; then
 else
     echo "Post-restore scripts are disabled. Review them and rerun with --allow-scripts if appropriate."
 fi
-aptcarry "$@"
+status=0
+aptcarry "$@" || status=$?
+exit "$status"
 # APTCARRY_PAYLOAD_BELOW
 """
 
