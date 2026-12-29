@@ -84,6 +84,24 @@ Build on each target distribution separately if you need packages for all three 
 make
 ```
 
+The root `make` target compiles the CLI and GTK frontend and automatically writes a timestamped build log to `build-logs/`. The same logger captures the full output from the local Debian package builder:
+
+```text
+build-logs/
+└── aptcarry-build-20261229T120000Z-XXXXXX.log
+```
+
+Build output is still streamed to the terminal. Each log records the UTC start/end time, command, working directory, complete command output and final exit status. Log files are created with owner-only permissions and the directory is excluded from Git.
+
+To choose another log directory, set `APT_CARRY_BUILD_LOG_DIR` before running the build:
+
+```bash
+APT_CARRY_BUILD_LOG_DIR="$HOME/aptcarry-build-logs" make
+APT_CARRY_BUILD_LOG_DIR="$HOME/aptcarry-build-logs" ./build-packages.sh
+```
+
+A failed build retains its log and returns the original non-zero command exit status. If the logger cannot write the log, the build also fails rather than silently reporting an incomplete log. GitHub Actions continues to retain its own workflow and diagnostic logs independently.
+
 ### Build the Debian Package
 
 The repository includes an automated package builder:
