@@ -2826,7 +2826,7 @@ public class AptCarryConsole : GLib.Object {
 			dir_create(dst);
 			secure_backup_path(dst, true);
 		}
-		string cmd = "cp -a --no-preserve=ownership -- %s %s".printf(
+		string cmd = "cp -a --no-preserve=ownership --no-clobber -- %s %s".printf(
 			Shell.quote(src + "/."), Shell.quote(dst + "/"));
 
 		log_debug(cmd);
