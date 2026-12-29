@@ -418,7 +418,7 @@ public class PackageManager : BackupManager {
 
 		log_msg("O:icon:%s".printf(exclude_icons.to_string()));
 
-		read_selections();
+		if (!read_selections()) { return; }
 		
 		foreach(var pkg in packages_sorted){
 
@@ -480,7 +480,7 @@ public class PackageManager : BackupManager {
 			return;
 		}
 
-		read_selections();
+		if (!read_selections()) { return; }
 		
 		string txt = "";
 
@@ -709,9 +709,10 @@ public class PackageManager : BackupManager {
 		
 		bool ok, status = true;
 
+		if (!read_selections()) { return false; }
 		init_backup_path();
 
-		read_selections();
+		
 
 		ok = save_package_list_installed();
 		if (!ok){ status = false; }
@@ -876,7 +877,7 @@ public class PackageManager : BackupManager {
 			return false;
 		}
 
-		read_selections();
+		if (!read_selections()) { return false; }
 		
 		string backup_file = path_combine(files_path, "selected.list");
 
