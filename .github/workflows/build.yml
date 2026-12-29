@@ -42,11 +42,11 @@ defaults:
     shell: bash
 jobs:
   native:
-    name: Native package (${ matrix.label })
-    if: ${ inputs.build_type != 'debug' && (inputs.distribution == '' || inputs.distribution == 'all' || contains(inputs.distribution, matrix.distribution)) }
+    name: Native package (${{ matrix.distribution }})
+    if: ${{ inputs.build_type != 'debug' && (inputs.distribution == '' || inputs.distribution == 'all' || contains(inputs.distribution, matrix.distribution)) }}
     runs-on: ubuntu-latest
     container:
-      image: ${ matrix.image }
+      image: ${{ matrix.distribution == 'ubuntu-24.04' && 'ubuntu:24.04' || (matrix.distribution == 'ubuntu-26.04' && 'ubuntu:26.04' || 'debian:13') }}
     strategy:
       fail-fast: false
       matrix:
@@ -101,28 +101,28 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: gui-diagnostics-${ matrix.distribution }
-          path: ${ runner.temp }/aptcarry-gui.log
+          name: gui-diagnostics-${{ matrix.distribution }}
+          path: ${{ runner.temp }}/aptcarry-gui.log
           if-no-files-found: ignore
       - name: Collect license evidence
         run: python3 scripts/collect-license-evidence.py license-evidence --binary /usr/bin/aptcarry --binary /usr/bin/aptcarry-gtk
       - name: Upload license evidence
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${ matrix.evidence }
+          name: ${{ matrix.evidence }}
           path: license-evidence/
           if-no-files-found: error
       - name: Upload package
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${ matrix.artifact }
+          name: ${{ matrix.artifact }}
           path: |
             dist/aptcarry_*.deb
             dist/SHA256SUMS
           if-no-files-found: error
   debug:
     name: Debug binaries (Ubuntu 24.04)
-    if: ${ inputs.build_type == 'debug' || inputs.build_type == 'both' }
+    if: ${{ inputs.build_type == 'debug' || inputs.build_type == 'both' }}
     runs-on: ubuntu-latest
     container: ubuntu:24.04
     steps:
@@ -148,7 +148,7 @@ jobs:
           cp -a debian/copyright debug-release/debian/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: aptcarry-${ github.sha }-debug
+          name: aptcarry-${{ github.sha }}-debug
           path: debug-release/
           if-no-files-found: error
   regression-gate:
@@ -160,10 +160,10 @@ jobs:
       - name: Check all requested build and regression results
         shell: bash
         env:
-          DISTRIBUTION: ${ inputs.distribution || 'all' }
-          BUILD_TYPE: ${ inputs.build_type || 'packages' }
-          NATIVE: ${ needs.native.result }
-          DEBUG: ${ needs.debug.result }
+          DISTRIBUTION: ${{ inputs.distribution || 'all' }}
+          BUILD_TYPE: ${{ inputs.build_type || 'packages' }}
+          NATIVE: ${{ needs.native.result }}
+          DEBUG: ${{ needs.debug.result }}
         run: |
           set -euo pipefail
           case "$DISTRIBUTION" in
