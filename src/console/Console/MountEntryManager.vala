@@ -273,7 +273,6 @@ public class MountEntryManager : BackupManager {
 					if (FileUtils.rename(backup_file, file_path) != 0){
 						log_error(_("Failed to secure the fstab backup and restore the original file"));
 					}
-					Posix.errno = saved_errno;
 					log_error(_("Failed to create a private fstab backup"));
 					return false;
 				}
@@ -340,7 +339,6 @@ public class MountEntryManager : BackupManager {
 				if (FileUtils.rename(backup_file, file_path) != 0){
 					log_error(_("Failed to secure the crypttab backup and restore the original file"));
 				}
-				Posix.errno = saved_errno;
 				log_error(_("Failed to create a private crypttab backup"));
 				return false;
 			}
