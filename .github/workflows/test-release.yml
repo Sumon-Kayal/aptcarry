@@ -5,9 +5,9 @@ on:
     inputs:
       branch:
         description: Branch to build (the Run workflow branch selector is also available)
-        required: true
+        required: false
         type: string
-        default: main
+        default: ''
       architecture:
         description: Native package architecture (arm64 is an experimental test target)
         required: true
@@ -32,7 +32,7 @@ jobs:
     steps:
       - name: Validate branch input
         env:
-          SELECTED_BRANCH: ${{ inputs.branch }}
+          SELECTED_BRANCH: ${{ inputs.branch || github.ref_name }}
         run: |
           set -euo pipefail
           git check-ref-format --branch "$SELECTED_BRANCH" >/dev/null
@@ -40,7 +40,7 @@ jobs:
       - name: Checkout selected branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.branch }}
+          ref: ${{ inputs.branch || github.ref }}
           persist-credentials: false
 
       - name: Install native build dependencies
@@ -78,7 +78,7 @@ jobs:
 
       - name: Assemble 73-hour test bundle and checksum
         env:
-          SELECTED_BRANCH: ${{ inputs.branch }}
+          SELECTED_BRANCH: ${{ inputs.branch || github.ref_name }}
           SELECTED_ARCH: ${{ inputs.architecture }}
         run: |
           set -euo pipefail
