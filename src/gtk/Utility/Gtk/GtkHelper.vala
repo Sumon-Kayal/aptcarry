@@ -156,11 +156,15 @@ namespace TeeJee.GtkHelper{
 		content.margin = 6;
 		
 		//add buttons
-		var actions = (Box) dlg.get_action_area ();
 		dlg.add_button(_("OK"),Gtk.ResponseType.OK);
 		dlg.add_button(_("Cancel"),Gtk.ResponseType.CANCEL);
-		//actions.margin = 6;
-		actions.margin_top = 12;
+		// Apply spacing through a response button's parent instead of the
+		// deprecated Gtk.Dialog action-area accessor.
+		Widget? response_button = dlg.get_widget_for_response(Gtk.ResponseType.OK);
+		if (response_button != null){
+			Widget? action_area = response_button.get_parent();
+			if (action_area is Box){ ((Box) action_area).margin_top = 12; }
+		}
 		
 		//keyboard shortcuts
 		txt_input.key_press_event.connect ((w, event) => {
