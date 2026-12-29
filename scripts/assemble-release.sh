@@ -17,13 +17,8 @@ for entry in noble:ubuntu-24.04 resolute:ubuntu-26.04 trixie:debian-13; do
     test -f "${files[0]}"
     cp -- "${files[0]}" "release-artifacts/AptCarry-$version-$label-amd64.deb"
 done
-dir="$packages/aptcarry-universal-appimage"
-(cd "$dir" && sha256sum -c SHA256SUMS)
-install -m 755 "$dir/AptCarry-Universal-AMD64.AppImage" release-artifacts/
-for kind in source fedora-45-source arch-rolling-source; do
-    cp -- "$packages/aptcarry-release-source/AptCarry-$version-$kind.tar.gz" release-artifacts/
-done
+cp -- "$packages/aptcarry-release-source/AptCarry-$version-source.tar.gz" release-artifacts/
 shopt -s nullglob
 files=(release-artifacts/*)
-test "${#files[@]}" = 7
+test "${#files[@]}" = 4
 (cd release-artifacts && sha256sum -- * > SHA256SUMS && sha256sum -c SHA256SUMS)

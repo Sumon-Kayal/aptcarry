@@ -288,6 +288,10 @@ namespace TeeJee.FileSystem{
 				data_stream.close();
 			}
 			else{
+				Posix.Stat info;
+				if (Posix.lstat(file_path, out info) == 0 && Posix.S_ISREG(info.st_mode)){
+					return file_replace_keeping_attributes(file_path, contents, info);
+				}
 
 				if (file.query_exists()) {
 					file.delete();
@@ -305,6 +309,63 @@ namespace TeeJee.FileSystem{
 			log_error(e.message);
 			return false;
 		}
+	}
+
+	// Write beside the target and rename over it, so that system files such as
+	// /etc/passwd are never left missing or with the process umask.
+	private bool file_replace_keeping_attributes(string file_path, string contents, Posix.Stat info) throws Error {
+
+		// Keep the temporary basename short for targets near NAME_MAX.
+		string temp_path = path_combine(file_parent(file_path), ".aptcarry-XXXXXX");
+		int fd = FileUtils.mkstemp(temp_path);
+		if (fd < 0){
+			log_error("%s: %s".printf(file_path, Posix.strerror(Posix.errno)));
+			return false;
+		}
+
+		try {
+			var stream = new DataOutputStream(new UnixOutputStream(fd, false));
+			stream.put_string(contents);
+			stream.flush();
+
+			if (Posix.fchown(fd, info.st_uid, info.st_gid) != 0){
+				log_error("%s: %s".printf(file_path, Posix.strerror(Posix.errno)));
+				Posix.close(fd);
+				fd = -1;
+				FileUtils.unlink(temp_path);
+				return false;
+			}
+			if (Posix.fchmod(fd, info.st_mode & 07777) != 0){
+
+				log_error("%s: %s".printf(file_path, Posix.strerror(Posix.errno)));
+				Posix.close(fd);
+				fd = -1;
+				FileUtils.unlink(temp_path);
+				return false;
+			}
+
+			stream.close();
+			if (Posix.close(fd) != 0){
+				log_error("%s: %s".printf(file_path, Posix.strerror(Posix.errno)));
+				fd = -1;
+				FileUtils.unlink(temp_path);
+				return false;
+			}
+			fd = -1;
+
+			if (FileUtils.rename(temp_path, file_path) != 0){
+				log_error("%s: %s".printf(file_path, Posix.strerror(Posix.errno)));
+				FileUtils.unlink(temp_path);
+				return false;
+			}
+		}
+		catch (Error e){
+			if (fd >= 0){ Posix.close(fd); }
+			FileUtils.unlink(temp_path);
+			throw e;
+		}
+
+		return true;
 	}
 
 	public bool file_copy (string src_file, string dest_file, bool follow_symlinks){

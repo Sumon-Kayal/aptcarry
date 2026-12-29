@@ -112,13 +112,15 @@ public class UserHomeDataManager : BackupManager {
 		use_xz = _use_xz;
 
 		var users = get_users(userlist, true);
-		read_selections();
+		if (!read_selections()) { return false; }
 
 		bool status = false;
 		string generation = files_path;
 		string generation_id = Uuid.string_random();
 		if (!dry_run){
 			init_backup_path(true);
+			// Only entry names become visible; every generation stays private.
+			chmod(backup_path, "755");
 			if (!redist){
 				generation = path_combine(backup_path, ".home-generation-" + generation_id);
 				if (Posix.mkdir(generation, 0700) != 0){
@@ -425,7 +427,7 @@ public class UserHomeDataManager : BackupManager {
 
 		var users = get_users(userlist, false);
 
-		read_selections();
+		if (!read_selections()) { return false; }
 		
 		// restore ----------------------------------------
 

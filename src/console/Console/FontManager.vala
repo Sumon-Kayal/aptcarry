@@ -102,7 +102,9 @@ public class FontManager : BackupManager {
 
 	// list --------------------------------
 
-	public void dump_info(){
+	public bool dump_info(){
+
+		if (!read_selections()) { return false; }
 
 		string txt = "";
 		
@@ -110,7 +112,7 @@ public class FontManager : BackupManager {
 
 			if (!is_font_file(font_file)){ continue; }
 
-			txt += "NAME='%s'".printf(font_file.replace("/usr/share/fonts/",""));
+			string name = font_file.replace("/usr/share/fonts/","");
 
 			bool is_dist = false;
 			foreach(string dist_file in App.dist_files_fonts){
@@ -119,26 +121,30 @@ public class FontManager : BackupManager {
 					break;
 				}
 			}
-			
+
+			bool selected = !is_dist;
+			if (include_list.contains(name)){ selected = true; }
+			if (exclude_list.contains(name)){ selected = false; }
+
+			txt += "NAME='%s'".printf(name);
 			txt += ",DIST='%s'".printf(is_dist ? "1" : "0");
-			
-			txt += ",ACT='%s'".printf(is_dist ? "0" : "1");
-			
+			txt += ",ACT='%s'".printf(selected ? "1" : "0");
 			txt += ",SENS='%s'".printf("1"); // always sensitive
-			
 			txt += "\n";
 		}
 		
 		log_msg(txt);
+		return true;
 	}
 
-	public void dump_info_backup(){
+	public bool dump_info_backup(){
 
 		if (!dir_exists(files_path)) {
 			string msg = "%s: %s".printf(Messages.DIR_MISSING, files_path);
 			log_error(msg);
-			return;
+			return false;
 		}
+		if (!read_selections()) { return false; }
 		
 		var list_sys = dir_list_files_recursive("/usr/share/fonts", true, null);
 		list_sys.sort();
@@ -150,26 +156,29 @@ public class FontManager : BackupManager {
 		
 		foreach(var font_file_bkup in list_bkup){
 
-			txt += "NAME='%s'".printf(font_file_bkup.replace(files_path + "/",""));
+			string name = font_file_bkup.replace(files_path + "/","");
 
 			bool is_installed = false;
 			foreach(string font_file in list_sys){
-				if (font_file.replace("/usr/share/fonts/","") == font_file_bkup.replace(files_path + "/","")){
+				if (font_file.replace("/usr/share/fonts/","") == name){
 					is_installed = true;
 					break;
 				}
 			}
-			
-			txt += ",INST='%s'".printf(is_installed ? "1" : "0");
 
-			txt += ",ACT='%s'".printf(is_installed ? "0" : "1");
-			
+			bool selected = !is_installed;
+			if (include_list.contains(name)){ selected = true; }
+			if (exclude_list.contains(name)){ selected = false; }
+
+			txt += "NAME='%s'".printf(name);
+			txt += ",INST='%s'".printf(is_installed ? "1" : "0");
+			txt += ",ACT='%s'".printf(selected ? "1" : "0");
 			txt += ",SENS='%s'".printf(is_installed ? "0" : "1");
-			
 			txt += "\n";
 		}
 		
 		log_msg(txt);
+		return true;
 	}
 
 	// save -------------------------------------------
@@ -184,9 +193,10 @@ public class FontManager : BackupManager {
 		
 		string system_path = "/usr/share/fonts";
 		
+		if (!read_selections()) { return false; }
 		init_backup_path();
 
-		read_selections();
+		
 
 		// exclude list for rsync ---------------------------------------
 
@@ -335,6 +345,8 @@ public class FontManager : BackupManager {
 			log_error("%s: %s".printf(_("Directory not found"), backup_path));
 			return false;
 		}
+
+		if (!read_selections()) { return false; }
 
 		string list_file = save_exclude_list();
 

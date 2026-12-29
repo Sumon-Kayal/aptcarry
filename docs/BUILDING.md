@@ -2,7 +2,7 @@
 
 [Back to README](../README.md)
 
-The CLI and GTK frontend are maintained together. The native Debian-package commands below apply to Ubuntu/Debian targets; for Arch/Fedora, use the host-specific source-build recipes in [Non-Debian Linux](NON-DEBIAN.md).
+The CLI and GTK frontend are maintained together. Supported systems are Ubuntu 24.04, Ubuntu 26.04 and Debian 13 (AMD64).
 
 ## Building from Source
 
@@ -78,30 +78,26 @@ sudo apt install ./aptcarry_*.deb
 python3 -m unittest discover -s tests -v
 ```
 
-The regression suite includes 43 test methods: 20 repository tests, three artwork tests, six backup/log tests, six data-only checks, five Linux GUI compatibility checks, one donation-removal check and two installer target-selection checks. The bounded-log test requires the Vala compiler. It covers repository migration, artwork, atomic home generation publication, restore category checks and bounded operation logs. The suite does not replace end-to-end system migration testing.
-
-## Experimental non-Debian source builds
-
-The GNU makefiles compile and install the CLI, GTK frontend, Python helpers and PolicyKit policy independently of Debian packaging. See [Non-Debian Linux](NON-DEBIAN.md) for Arch/Pacman and Fedora/DNF dependency recipes, staged installation, source uninstallation and feature limitations. The separate experimental container workflow exercises related dependency recipes, compilation and X11 startup; [Arch/Fedora GUI CI 48534240042](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48534240042) passed at 5220796; this is not full runtime validation. The Debian package builder remains Debian-specific. The experimental workflow builds RPM and Arch packages internally for the universal installer; public standalone non-Debian deliverables are source tar.gz archives.
+The regression suite covers repository migration, artwork, atomic home generation publication, restore category checks and bounded operation logs. The bounded-log test requires the Vala compiler. The suite does not replace end-to-end system migration testing.
 
 ## GitHub Actions
 
-AptCarry uses six GitHub Actions workflows for automated compilation, package verification, regression testing, experimental GUI startup tests and security analysis. External actions are pinned to exact release commits and use Node.js 24.
+AptCarry uses six GitHub Actions workflows for compilation, package verification, regression testing, code quality and security analysis. External actions are pinned to exact release commits.
 
 | Workflow | Purpose |
 | --- | --- |
 | `build.yml` | Automatic CI, manual AMD64 packages/debug/both, installed CLI and GTK regression checks, and an aggregate Regression gate |
 | `release.yml` | Full test bundle or tagged public release |
-| `test-release.yml` | Manual full seven-file test release |
-| `release-assets.yml` | Shared package, source archive, universal AppImage and release bundle assembly |
+| `test-release.yml` | Manual full test release |
+| `release-assets.yml` | Shared package, source archive and release bundle assembly |
 | `codeql.yml` | Automated workflow security analysis |
-| `linux-gui.yml` | Separate experimental Arch and Fedora source builds, regression checks and X11 startup and GUI capability smoke tests |
+| `code-quality.yml` | Lint, workflow security and secret scanning |
 
 ### Regression gate
 
-The GitHub Actions bot checks the installed CLI command contract and launches GTK as an isolated unprivileged user under Xvfb, with GLib critical messages treated as failures. It checks all three interface modes, workspace navigation, search filtering, profiles and command exit-status reporting. Native CI uploads GUI logs for diagnosis; Arch/Fedora run the same smoke contract after source installation. Debug-only builds run the source/helper tests and compile binaries, but do not install or execute the GUI smoke contract. These are non-destructive tests, not visual pixel comparisons, Wayland tests or privileged migration certification.
+The GitHub Actions bot checks the installed CLI command contract and launches GTK as an isolated unprivileged user under Xvfb, with GLib critical messages treated as failures. It checks all three interface modes, workspace navigation, search filtering, profiles and command exit-status reporting. Native CI uploads GUI logs for diagnosis. Debug-only builds run the source/helper tests and compile binaries, but do not install or execute the GUI smoke contract. These are non-destructive tests, not visual pixel comparisons, Wayland tests or privileged migration certification.
 
-The **Regression gate** job fails if any requested build, test or installation fails or is unexpectedly skipped. To enforce this on merges, make the native **Regression gate** and both experimental GUI matrix checks required status checks in GitHub branch protection/rulesets after their first successful runs. The workflows alone do not configure repository protection.
+The **Regression gate** job fails if any requested build, test or installation fails or is unexpectedly skipped. To enforce this on merges, make it a required status check in GitHub branch protection/rulesets. The workflows alone do not configure repository protection.
 
 ### Manual Test Release
 

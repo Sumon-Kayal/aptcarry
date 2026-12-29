@@ -9,7 +9,7 @@ app_fullname=AptCarry
 
 .PHONY: all clean install uninstall
 all:
-	valac -X -D'GETTEXT_PACKAGE="${app_name}"' --Xcc="-lm" --Xcc="-Os" \
+	valac -X -D'GETTEXT_PACKAGE="${app_name}"' --Xcc="-lm" --Xcc="-Os" --Xcc="-D_DEFAULT_SOURCE" \
 		*.vala Console/*.vala Utility/Console/*.vala \
 		-o ${app_name} \
 		--pkg glib-2.0 \
@@ -24,10 +24,12 @@ install:
 	install -D -m 0755 ${app_name} "$(DESTDIR)$(bindir)/${app_name}"
 	install -D -m 0755 share/aptcarry-repositories.py "$(DESTDIR)$(sharedir)/aptcarry/aptcarry-repositories.py"
 	install -D -m 0755 share/aptcarry-archives.py "$(DESTDIR)$(sharedir)/aptcarry/aptcarry-archives.py"
+	install -D -m 0755 share/aptcarry-gen.py "$(DESTDIR)$(bindir)/aptcarry-gen"
 	install -D -m 0644 share/polkit-1/actions/org.aptcarry.pkexec.policy "$(DESTDIR)$(polkitdir)/org.aptcarry.pkexec.policy"
 
 uninstall:
 	rm -f "$(DESTDIR)$(bindir)/${app_name}"
 	rm -f "$(DESTDIR)$(sharedir)/aptcarry/aptcarry-repositories.py"
 	rm -f "$(DESTDIR)$(sharedir)/aptcarry/aptcarry-archives.py"
+	rm -f "$(DESTDIR)$(bindir)/aptcarry-gen"
 	rm -f "$(DESTDIR)$(polkitdir)/org.aptcarry.pkexec.policy"

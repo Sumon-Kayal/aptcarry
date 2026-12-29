@@ -14,32 +14,24 @@ AptCarry provides one combined CLI and GTK package per native distribution. Choo
 | Linux Mint | 22.x | AMD64 | Targeted |
 | LMDE | 7 | AMD64 | Targeted |
 | Ubuntu Cinnamon | 24.04 / 26.04 | AMD64 | Targeted |
-| Arch Linux | Rolling | AMD64 | Experimental source-build/X11 smoke |
-| Fedora | 45 | AMD64 | Experimental source-build/X11 smoke |
 
 Ubuntu and Debian builds are independently compiled and installation-tested through GitHub Actions. The [dev4 build and test run at 5220796](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48534240046) passed on all three targets; see current workflow runs for later revisions.
 
 Partial backup functionality has been observed on Linux Mint. Complete backup and restore validation on Linux Mint and the other derivative distributions remains outstanding.
 
-### Inherited compatibility
-
-The Pacman and DNF/YUM backends are retained for compatibility with the original codebase. Arch Linux and Fedora have passed experimental source-build/X11 GUI smoke tests, but remain outside the native Debian-package matrix and validated migration targets; their public standalone deliverables are source archives; the universal installer includes experimental internal binary packages. The external `aptcarry-gen` integration and redistribution mode are also retained. The optional installer-generation interface depends on a separately available `aptcarry-gen` executable, which is not bundled in the current package.
-
-For experimental non-Debian compilation and manual installation, see [Non-Debian Linux](NON-DEBIAN.md). No standalone RPM or Arch package is published, and source installation is not tracked by the host package manager.
+Other Linux families are not supported. The optional installer-generation interface depends on a separately available `aptcarry-gen` executable, which is not bundled.
 
 ## System Requirements
 
 | Component | Requirement |
 | --- | --- |
-| Processor | AMD64 / x86-64 for native packages and currently tested source builds |
-| Operating System | Debian-family native packages; experimental Arch/Fedora source builds; other Linux hosts require separate validation |
-| Package Manager | Host-dependent for package migration: APT (Debian/Ubuntu), Pacman (Arch), DNF/YUM (Fedora/RPM); no supported package backend required for non-package migration when category prerequisites are available |
+| Processor | AMD64 / x86-64 |
+| Operating System | Ubuntu 24.04, Ubuntu 26.04 or Debian 13; Debian-family derivatives are unvalidated |
+| Package Manager | APT |
 | Graphical Toolkit | GTK3 |
 | Authentication | PolicyKit |
 | Administrative Access | Required for system migration |
 | Storage | Sufficient space for selected backup data |
-
-APT is required for native Debian package installation and APT-specific migration, not for all AptCarry operations. Non-Debian package backends remain experimental; Fedora/RPM repository and cache migration are unavailable. See [non-Debian compatibility and source builds](NON-DEBIAN.md).
 
 Both Intel and AMD processors supporting the x86-64 architecture are compatible with AMD64 packages.
 
@@ -108,11 +100,3 @@ sudo apt purge aptcarry
 ```
 
 Existing personal backups and user configuration files should be managed separately.
-
-### Universal AMD64 installer
-
-Download `AptCarry-Universal-AMD64.AppImage` from the full release bundle, make executable and run as the desktop user. It selects the correct embedded Ubuntu 24.04/26.04, Debian 13, current Arch or Fedora 45 package, requests authorization and launches AptCarry after installation. The package manager resolves dependencies, potentially using the network. No separate AptCarry package download is required. Unsupported releases are rejected. If FUSE is unavailable, use `./AptCarry-Universal-AMD64.AppImage --appimage-extract-and-run`.
-
-### Experimental source installation and removal
-
-Arch and Fedora use their own package managers to install development and runtime prerequisites, followed by a staged source build and installation. Follow [Non-Debian Linux](NON-DEBIAN.md) for the host-specific commands. Do not use the Debian package installation or uninstallation commands on a source-installed copy. Other Linux families require separate build and runtime validation.

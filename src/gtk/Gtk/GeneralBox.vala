@@ -267,12 +267,12 @@ public class GeneralBox : Gtk.Box {
 		window.guimode_changed.connect(()=>{
 
 			if (App.category_available("installer")){
-				opt_installer.visible = true;
-				//gtk_show(opt_installer);
+				opt_installer.parent.no_show_all = false;
+				opt_installer.parent.show_all();
 			}
 			else{
-				opt_installer.visible = false;
-				//gtk_hide(opt_installer);
+				opt_installer.parent.no_show_all = true;
+				opt_installer.parent.hide();
 			}
 
 			/*switch(App.guimode){
@@ -340,11 +340,11 @@ public class GeneralBox : Gtk.Box {
 		// installer -------------------------
 
 		txt = "  <b>%s</b>".printf(_("Create Installer"));
-		subtext = format_text(_("Create installer to share with friends"), false, true, false);
+		subtext = format_text(_("Build a self-extracting migration bundle for another supported system"), false, true, false);
 		
 		opt_installer = add_radio_option(vbox, txt, subtext, opt_restore);
-		opt_installer.no_show_all = !App.category_available("installer");
-		opt_installer.visible = App.category_available("installer");
+		opt_installer.parent.no_show_all = !App.category_available("installer");
+		opt_installer.parent.visible = App.category_available("installer");
 		
 		// events -----------------------
 		

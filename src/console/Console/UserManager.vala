@@ -266,13 +266,13 @@ public class UserManager : BackupManager {
 
 	// list, backup, restore ----------------------
 
-	public void dump_info(){
+	public bool dump_info(){
 		
 		string txt = "";
 
 		query_users(false);
 
-		read_selections();
+		if (!read_selections()) { return false; }
 		
 		foreach(var user in users_sorted){
 			
@@ -293,14 +293,15 @@ public class UserManager : BackupManager {
 		}
 		
 		log_msg(txt);
+		return true;
 	}
 
-	public void dump_info_backup(){
+	public bool dump_info_backup(){
 
 		if (!dir_exists(files_path)) {
 			string msg = "%s: %s".printf(Messages.DIR_MISSING, files_path);
 			log_error(msg);
-			return;
+			return false;
 		}
 
 		string txt = "";
@@ -310,7 +311,7 @@ public class UserManager : BackupManager {
 		var mgr = new UserManager(distro, current_user, basepath, dry_run, redist, apply_selections);
 		mgr.read_users_from_folder(files_path);
 
-		read_selections();
+		if (!read_selections()) { return false; }
 		
 		foreach(var user in mgr.users_sorted){
 			
@@ -338,6 +339,7 @@ public class UserManager : BackupManager {
 		}
 
 		log_msg(txt);
+		return true;
 	}
 
 	public void list_users(bool all){
@@ -380,9 +382,10 @@ public class UserManager : BackupManager {
 		log_msg("%s: %s".printf(_("Backup"), Messages.TASK_USERS));
 		log_msg(string.nfill(70,'-'));
 
+		// Read external selections before init_backup_path() can clear the
+		// backup files directory containing the supplied selections file.
+		if (!read_selections()) { return false; }
 		init_backup_path();
-
-		read_selections();
 		
 		bool status = true;
 
@@ -393,18 +396,24 @@ public class UserManager : BackupManager {
 			if (exclude_list.contains(user.name)){ continue; }
 	
 			string backup_file = path_combine(files_path, "%s.passwd".printf(user.name));
+			Posix.mode_t old_umask = Posix.umask(0077);
 			bool ok = file_write(backup_file, user.get_passwd_line());
-			chmod(backup_file, "a+rw");
+			Posix.umask(old_umask);
+			if (ok && Posix.chmod(backup_file, 0600) != 0){ ok = false; }
+			if (!ok){ FileUtils.unlink(backup_file); }
 			
 			if (ok){ log_msg("%s: %s".printf(_("Saved"), backup_file.replace(basepath, "$basepath"))); }
-			else{ status = false; }
+			else{ log_error(_("Failed to save a private passwd backup")); status = false; }
 
 			backup_file = path_combine(files_path, "%s.shadow".printf(user.name));
+			old_umask = Posix.umask(0077);
 			ok = file_write(backup_file, user.get_shadow_line());
-			chmod(backup_file, "a+rw");
+			Posix.umask(old_umask);
+			if (ok && Posix.chmod(backup_file, 0600) != 0){ ok = false; }
+			if (!ok){ FileUtils.unlink(backup_file); }
 			
 			if (ok){ log_msg("%s: %s".printf(_("Saved"), backup_file.replace(basepath, "$basepath"))); }
-			else{ status = false; }
+			else{ log_error(_("Failed to save a private shadow backup")); status = false; }
 		}
 
 		if (status){
@@ -436,7 +445,7 @@ public class UserManager : BackupManager {
 		var backup = new UserManager(distro, current_user, basepath, dry_run, redist, apply_selections);
 		backup.read_users_from_folder(files_path);
 		if (!backup.validate_selected_users(userlist, false)){ return false; }
-		read_selections();
+		if (!read_selections()) { return false; }
 		
 		bool status = true, ok;
 		

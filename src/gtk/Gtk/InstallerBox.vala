@@ -164,6 +164,11 @@ public class InstallerBox : Gtk.Box {
 		label.set_use_markup(true);
 		hbox.add(label);
 
+		var chk_include_scripts = new Gtk.CheckButton.with_label(_("Include post-restore scripts (not executed automatically)"));
+		chk_include_scripts.active = true;
+		chk_include_scripts.set_tooltip_text(_("Scripts are included as data but remain disabled on the target unless explicitly approved."));
+		vbox.pack_start(chk_include_scripts, false, false, 0);
+
 		// action -------------------------
 
 		hbox = new Gtk.Box(Gtk.Orientation.HORIZONTAL, 12);
@@ -174,7 +179,7 @@ public class InstallerBox : Gtk.Box {
 		hbox.add(btn_generate);
 		//sg.add_widget(btn_generate);
 
-		label = new Gtk.Label(format_text(_("Generate installer from backup files"), false, true, false));
+		label = new Gtk.Label(format_text(_("Build a self-extracting bundle. The target must have the matching AptCarry CLI installed; included scripts remain disabled unless explicitly approved."), false, true, false));
 		label.set_use_markup(true);
 		hbox.add(label);
 
@@ -195,6 +200,7 @@ public class InstallerBox : Gtk.Box {
 				cmd += " --outpath '%s'".printf(escape_single_quote(entry_outpath.text));
 
 				cmd += " --basepath '%s'".printf(escape_single_quote(files_path));
+				if (!chk_include_scripts.active){ cmd += " --exclude-scripts"; }
 				
 				window.execute(cmd, true, false, false);
 				

@@ -24,9 +24,9 @@
 
 ## About
 
-AptCarry is a free and open-source continuation of Tony George's Aptik and Aptik GTK, through ReAptik. It simplifies the migration of applications, configurations and personal data, with separate native Debian-family packages, experimental Arch/Fedora source releases, and a universal AMD64 installer.
+AptCarry is a free and open-source continuation of Tony George's Aptik and Aptik GTK, through ReAptik. It simplifies the migration of applications, configurations and personal data on Ubuntu and Debian.
 
-The project combines a Vala command-line interface and GTK3 frontend, distributed as a single Debian package on native targets and built from source on experimental Linux targets. It includes modern APT repository handling, host-aware package operations and safer backup workflows.
+The project combines a Vala command-line interface and GTK3 frontend, distributed as a single Debian package. It includes modern APT repository handling and safer backup workflows.
 
 > [!IMPORTANT]
 > AptCarry is currently at `1.0.0~dev4`. Native package builds have passed, but complete backup and restoration testing remains outstanding. Keep independent backups and test restoration in a disposable environment.
@@ -52,9 +52,9 @@ The project combines a Vala command-line interface and GTK3 frontend, distribute
 
 ### Applications and Packages
 
-- Back up and restore package selections using the host backend: APT on Debian/Ubuntu, experimental Pacman on Arch and experimental DNF/YUM on Fedora/RPM.
-- Back up and restore package caches on Debian/Ubuntu and experimental Arch; Fedora/RPM cache and repository migration are unavailable.
-- Migrate repositories using APT or the experimental Arch backend. deb822 definitions and scoped signing keys are APT-specific.
+- Back up and restore package selections with APT.
+- Back up and restore the APT package cache.
+- Migrate APT repositories, including deb822 definitions and scoped signing keys.
 
 ### System Configuration
 
@@ -68,10 +68,11 @@ The project combines a Vala command-line interface and GTK3 frontend, distribute
 
 ### Application Architecture
 
-- GTK3 frontend and Vala CLI, shipped together in native Debian packages or installed from source on experimental Linux hosts.
+- GTK3 frontend and Vala CLI, shipped together in native Debian packages.
 - PolicyKit authentication and independent application resources.
 - Guided GTK backup and restore profiles, category review, searchable navigation, storage overview, operation history and progress.
-- GTK Logs page with refresh, copy and save actions; private CLI operation logs.
+- GTK Logs page with refresh, copy and save actions; private CLI operation logs
+- Packaged self-extracting migration-bundle generator with explicit consent for post-restore scripts.
 
 ### Modernization
 
@@ -89,24 +90,20 @@ The project combines a Vala command-line interface and GTK3 frontend, distribute
 | Linux Mint | 22.x | AMD64 | Targeted; partial backup tested |
 | LMDE | 7 | AMD64 | Targeted |
 | Ubuntu Cinnamon | 24.04 / 26.04 | AMD64 | Targeted |
-| Arch Linux | Rolling | AMD64 | Experimental source-build/X11 smoke |
-| Fedora | 45 | AMD64 | Experimental source-build/X11 smoke |
 
-Ubuntu and Debian packages are built independently in their native environments. Complete migration testing on these and derivative distributions is still required. The inherited Pacman and DNF/YUM backends remain in the source tree, and experimental Arch/Fedora source-build and X11 GUI smoke tests have passed; the current release workflow now includes their source archives and internal installer payloads; full migration remains unvalidated. See the [installation and compatibility guide](docs/INSTALLATION.md) and [experimental non-Debian build and feature guide](docs/NON-DEBIAN.md).
+Ubuntu and Debian packages are built independently in their native environments. Complete migration testing on these and derivative distributions is still required. Other Linux families are not supported. See the [installation and compatibility guide](docs/INSTALLATION.md).
 
 ## System Requirements
 
 | Component | Requirement |
 | --- | --- |
-| Processor | AMD64 / x86-64 for native packages and currently tested source builds |
-| Operating System | Debian-family native packages; experimental Arch/Fedora source builds; other Linux hosts require separate validation |
-| Package Manager | Host-dependent for package migration: APT (Debian/Ubuntu), Pacman (Arch), DNF/YUM (Fedora/RPM); no supported package backend required for non-package migration when category prerequisites are available |
+| Processor | AMD64 / x86-64 |
+| Operating System | Ubuntu 24.04, Ubuntu 26.04 or Debian 13; Debian-family derivatives are unvalidated |
+| Package Manager | APT |
 | Graphical Toolkit | GTK3 |
 | Authentication | PolicyKit |
 | Administrative Access | Required for system migration |
 | Storage | Sufficient space for backup data and retained generations |
-
-APT is required for native Debian package installation and APT-specific migration, not for all AptCarry operations. Non-Debian package backends remain experimental; Fedora/RPM repository and cache migration are unavailable. See [non-Debian compatibility and source builds](docs/NON-DEBIAN.md).
 
 ## Installation
 
@@ -124,14 +121,6 @@ sudo apt install ./aptcarry_*.deb
 ```
 
 For artifact names, tagged release filenames and removal instructions, see [Installation](docs/INSTALLATION.md).
-
-### Universal installer
-
-Download `AptCarry-Universal-AMD64.AppImage`, make it executable and run it as your desktop user. It automatically selects and installs the matching bundled package for Ubuntu 24.04/26.04, Debian 13, current Arch or Fedora 45, using the host package manager and authorization. No separate AptCarry download is required. Host dependencies may need network access. Unsupported releases are rejected; FUSE or the AppImage extraction fallback may be needed.
-
-### Install from source on Arch or Fedora
-
-Use the host-specific dependency recipes, staged installation and removal instructions in [Non-Debian Linux](docs/NON-DEBIAN.md). Do not install a `.deb` or a foreign package manager on these hosts. Other Linux families require separate validation.
 
 ## Usage
 
@@ -164,7 +153,7 @@ cd aptcarry
 ./build-packages.sh --install-deps
 ```
 
-For Arch/Fedora, use the native development dependencies and `make` described in [Non-Debian Linux](docs/NON-DEBIAN.md). The project includes native package builds and automated regression tests. See [Building from Source](docs/BUILDING.md) for dependencies, compilation, checksums and test commands. To build an unreleased branch, check out that branch before building.
+The project includes native package builds and automated regression tests. See [Building from Source](docs/BUILDING.md) for dependencies, compilation, checksums and test commands. To build an unreleased branch, check out that branch before building.
 
 ## GitHub Actions
 
@@ -173,10 +162,10 @@ For Arch/Fedora, use the native development dependencies and `make` described in
 | [Build and test](.github/workflows/build.yml) | Native AMD64 builds, CLI/GTK regression gate, GUI diagnostics and manual multi-target packages/debug/both |
 | [Release](.github/workflows/release.yml) | Manual candidate artifacts or version-tagged publication gated on all regression checks |
 | [CodeQL](.github/workflows/codeql.yml) | Security analysis |
-| [Linux GUI smoke tests](.github/workflows/linux-gui.yml) | Experimental Arch/Fedora internal package builds and X11 startup |
-| [Test release](.github/workflows/test-release.yml) | Manual full seven-file release bundle without publication |
+| [Code quality](.github/workflows/code-quality.yml) | Lint, workflow security and secret scanning |
+| [Test release](.github/workflows/test-release.yml) | Manual full release bundle without publication |
 
-**Test release** (manual) and **Release** share the same seven-file bundle plus SHA256SUMS: separate Ubuntu 24.04, Ubuntu 26.04 and Debian 13 AMD64 DEBs, Fedora 45 and Arch rolling source archives, universal AMD64 AppImage and complete source tar.gz. Arch/Fedora binaries are internal installer payloads, not standalone release assets. Individual native/debug builds remain available in Build and test. A matching `v*` tag push automatically starts publication; manual dispatch on the actual tag is also supported. Publication requires all checks, an existing matching tag whose commit is merged into the default branch (`release_tag` optionally confirms the tag), and a valid GPG signature of SHA256SUMS. See [release signing setup](RELEASES.md#manual-tag-selection-and-release-signing). Development, alpha, beta and release-candidate tags are published as prereleases. Stable versions require exact-version approval and validation. See the [build guide](docs/BUILDING.md) and [release policy](RELEASES.md).
+**Test release** (manual) and **Release** share the same four-file bundle plus SHA256SUMS: separate Ubuntu 24.04, Ubuntu 26.04 and Debian 13 AMD64 DEBs and a complete source tar.gz. Individual native/debug builds remain available in Build and test. A matching `v*` tag push automatically starts publication; manual dispatch on the actual tag is also supported. Publication requires all checks, an existing matching tag whose commit is merged into the default branch (`release_tag` optionally confirms the tag), and a valid GPG signature of SHA256SUMS. See [release signing setup](RELEASES.md#manual-tag-selection-and-release-signing). Development, alpha, beta and release-candidate tags are published as prereleases. Stable versions require exact-version approval and validation. See the [build guide](docs/BUILDING.md) and [release policy](RELEASES.md).
 
 ## Project Structure
 
@@ -210,7 +199,7 @@ Ordinary home backups use atomic directory exchange where the filesystem support
 
 ## Project Status
 
-AptCarry is currently under active development at `1.0.0~dev4`. At [5220796](https://github.com/Sumon-Kayal/aptcarry/commit/52207962b04898258789df8e60b944daa94fc8bc), [native CI 48534240046](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48534240046) and [Arch/Fedora GUI CI 48534240042](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48534240042) completed successfully. These results cover native build/test and experimental source-build/X11 capability smoke checks, not end-to-end privileged migration. [Initial dev4 CodeQL](https://github.com/Sumon-Kayal/aptcarry/actions/runs/48524856781) also passed on its earlier commit. The subsequent donation removal and expanded regression gate have been implemented; fresh CI results for those changes are pending. Compilation and automated tests do not guarantee complete migration compatibility.
+AptCarry is currently under active development at `1.0.0~dev4`. Compilation and automated tests do not guarantee complete migration compatibility; see the current [GitHub Actions results](https://github.com/Sumon-Kayal/aptcarry/actions).
 
 See [Project Status](docs/STATUS.md), [Regression Review](REGRESSION-REVIEW.md) and [Release Policy](RELEASES.md) for evidence and remaining work.
 
@@ -220,7 +209,6 @@ See [Project Status](docs/STATUS.md), [Regression Review](REGRESSION-REVIEW.md) 
 | --- | --- |
 | [Installation](docs/INSTALLATION.md) | Compatibility, packages and removal |
 | [Usage](docs/USAGE.md) | GTK, CLI and operation logs |
-| [Non-Debian Linux](docs/NON-DEBIAN.md) | Host-aware GUI, experimental Arch/Fedora builds and feature portability |
 | [User Manual](MANUAL.md) | Detailed backup and restore commands |
 | [Building from Source](docs/BUILDING.md) | Build dependencies, tests and CI |
 | [Backup Safety](docs/SECURITY.md) | Safeguards and limitations |

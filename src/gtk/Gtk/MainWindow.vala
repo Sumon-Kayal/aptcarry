@@ -1024,10 +1024,12 @@ public class MainWindow : Window {
 	// Exercise sidebar construction without starting privileged operations.
 	public bool smoke_test_capabilities(){
 		var previous = App.guimode;
+		var previous_redist = App.redist;
+		App.redist = true;
 		App.guimode = GUIMode.EXPERT;
 		guimode_changed();
 		bool ok = true;
-		foreach (string page in new string[] {"overview", "history", "progress", "general", "all", "repos", "cache", "packages", "users", "groups", "home", "mounts", "dconf", "cron", "icons", "themes", "fonts", "files", "scripts", "console", "logs"}){
+		foreach (string page in new string[] {"overview", "history", "progress", "general", "all", "installer", "repos", "cache", "packages", "users", "groups", "home", "mounts", "dconf", "cron", "icons", "themes", "fonts", "files", "scripts", "console", "logs"}){
 			bool expected = App.category_available(page);
 			if (App.redist && (page == "cache" || page == "users" || page == "groups")){ expected = false; }
 			if ((stack.get_child_by_name(page) != null) != expected){
@@ -1035,6 +1037,8 @@ public class MainWindow : Window {
 				ok = false;
 			}
 		}
+		App.redist = previous_redist;
+		guimode_changed();
 		if (!box_all.smoke_test_profiles()){ ok = false; }
 		if (!smoke_test_navigation()){ ok = false; }
 		App.guimode = previous;

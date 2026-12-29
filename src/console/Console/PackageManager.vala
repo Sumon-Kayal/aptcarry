@@ -60,180 +60,10 @@ public class PackageManager : BackupManager {
 		packages = new Gee.HashMap<string,Package>();
 
 		switch(distro.dist_type){
-		case "fedora":
-			check_packages_fedora();
-			break;
-		case "arch":
-			check_packages_arch();
-			break;
 		case "debian":
 			check_packages_debian();
 			break;
 		}
-	}
-
-	private void check_packages_fedora(){
-
-		log_debug("check_packages_fedora()");
-
-		string std_out, std_err;
-		string cmd = "%s list installed".printf(distro.package_manager);
-		log_debug(cmd);
-		exec_script_sync(cmd, out std_out, out std_err);
-
-		foreach(string line in std_out.split("\n")){
-
-			// NetworkManager.x86_64                            1:1.4.2-1.fc25                       @anaconda
-			var match = regex_match("""^([^.]*)\.([^ \t]*)[ \t]+([^ \t]*)[ \t]+([^ \t]*)""", line);
-
-			if (match == null){ continue; }
-
-			string name = match.fetch(1);
-			string arch = match.fetch(2);
-			string version_installed = match.fetch(3);
-
-			if (name == null){ continue; }
-			
-			if (!packages.has_key(name)){
-				packages[name] = new Package(name);
-			}
-
-			var pkg = packages[name];
-			pkg.is_installed = true;
-			pkg.is_available = true;
-			pkg.version_installed = version_installed;
-			pkg.arch = arch;
-		}
-
-		cmd = "%s list available".printf(distro.package_manager);
-		log_debug(cmd);
-		exec_script_sync(cmd, out std_out, out std_err);
-		
-		foreach(string line in std_out.split("\n")){
-			
-			var match = regex_match("""^([^.]*)\.([^ \t]*)[ \t]+([^ \t]*)[ \t]+([^ \t]*)""", line);
-
-			if (match == null){ continue; }
-
-			string name = match.fetch(1);
-			string arch = match.fetch(2);
-			string version_available = match.fetch(3);
-
-			if (name == null){ continue; }
-			
-			if (!packages.has_key(name)){
-				packages[name] = new Package(name);
-			}
-			
-			var pkg = packages[name];
-			pkg.is_available = true;
-			pkg.version_available = version_available;
-			pkg.arch = arch;
-		}
-
-		if (cmd_exists("dnf")){
-
-			var packages_qualified = new Gee.HashMap<string,Package>();
-			foreach(var pkg in packages.values){
-				if (!pkg.is_installed) { continue; }
-				string qualified_name = "%s-%s.%s".printf(pkg.name, pkg.version_installed, pkg.arch);
-				packages_qualified[qualified_name] = pkg;
-				log_debug(qualified_name);
-			}
-
-			cmd = "dnf history userinstalled";
-			log_debug(cmd);
-			exec_script_sync(cmd, out std_out, out std_err);
-		
-			foreach(string line in std_out.split("\n")){
-				
-				string[] arr = line.split(" ");
-				if (arr.length == 0) { continue; }
-				string name = arr[0].strip();
-
-				if (!packages_qualified.has_key(name)){
-					continue;
-				}
-				
-				packages_qualified[name].is_user = true;
-			}
-		}
-	}
-
-	private void check_packages_arch(){
-
-		log_debug("check_packages_pacman()");
-
-		string std_out, std_err;
-		exec_script_sync("pacman -Qq", out std_out, out std_err);
-		
-		foreach(string line in std_out.split("\n")){
-			
-			string[] arr = line.split(" ");
-			if (arr.length == 0) { continue; }
-			string name = arr[0].strip();
-
-			if (!packages.has_key(name)){
-				packages[name] = new Package(name);
-			}
-			
-			packages[name].is_installed = true;
-			packages[name].is_available = true;
-		}
-
-		exec_script_sync("pacman -Ssq", out std_out, out std_err);
-		
-		foreach(string line in std_out.split("\n")){
-			
-			string[] arr = line.split(" ");
-			if (arr.length == 0) { continue; }
-			string name = arr[0].strip();
-
-			if (!packages.has_key(name)){
-				packages[name] = new Package(name);
-			}
-			
-			packages[name].is_available = true;
-		}
-
-		// explictly installed, no deps
-		// without version numbers (-q)
-        // explicitly installed (-t)
-        // not required directly by other packages (-tt)
-        
-		exec_script_sync("pacman -Qqett", out std_out, out std_err);
-
-		foreach(string line in std_out.split("\n")){
-			
-			string[] arr = line.split(" ");
-			if (arr.length == 0) { continue; }
-			string name = arr[0].strip();
-
-			if (!packages.has_key(name)){
-				packages[name] = new Package(name);
-			}
-
-			var pkg = packages[name];
-			pkg.is_user = true;
-		}
-
-		exec_script_sync("pacman -Qgq base base-devel", out std_out, out std_err);
-
-		foreach(string line in std_out.split("\n")){
-			
-			string[] arr = line.split(" ");
-			if (arr.length == 0) { continue; }
-			string name = arr[0].strip();
-
-			if (!packages.has_key(name)){
-				packages[name] = new Package(name);
-			}
-
-			var pkg = packages[name];
-			pkg.is_dist = true;
-		}
-
-		dist_installed_known = true;
 	}
 
 	private void check_packages_debian(){
@@ -582,13 +412,13 @@ public class PackageManager : BackupManager {
 
 	// list --------------------------
 
-	public void dump_info(bool include_foreign, bool exclude_icons, bool exclude_themes, bool exclude_fonts){
+	public bool dump_info(bool include_foreign, bool exclude_icons, bool exclude_themes, bool exclude_fonts){
 
 		string txt = "";
 
 		log_msg("O:icon:%s".printf(exclude_icons.to_string()));
 
-		read_selections();
+		if (!read_selections()) { return false; }
 		
 		foreach(var pkg in packages_sorted){
 
@@ -632,14 +462,15 @@ public class PackageManager : BackupManager {
 		}
 		
 		log_msg(txt);
+		return true;
 	}
 
-	public void dump_info_backup(){
+	public bool dump_info_backup(){
 
 		if (!dir_exists(files_path)) {
 			string msg = "%s: %s".printf(Messages.DIR_MISSING, files_path);
 			log_error(msg);
-			return;
+			return false;
 		}
 
 		string backup_file = path_combine(files_path, "selected.list");
@@ -647,10 +478,10 @@ public class PackageManager : BackupManager {
 		if (!file_exists(backup_file)) {
 			string msg = "%s: %s".printf(Messages.FILE_MISSING, backup_file);
 			log_error(msg);
-			return;
+			return false;
 		}
 
-		read_selections();
+		if (!read_selections()) { return false; }
 		
 		string txt = "";
 
@@ -687,6 +518,7 @@ public class PackageManager : BackupManager {
 		}
 		
 		log_msg(txt);
+		return true;
 	}
 	
 	public void list_available(){
@@ -879,9 +711,10 @@ public class PackageManager : BackupManager {
 		
 		bool ok, status = true;
 
+		if (!read_selections()) { return false; }
 		init_backup_path();
 
-		read_selections();
+		
 
 		ok = save_package_list_installed();
 		if (!ok){ status = false; }
@@ -890,12 +723,6 @@ public class PackageManager : BackupManager {
 		if (!ok){ status = false; }
 
 		switch(distro.dist_type){
-		case "fedora":
-			// NOT IMPLEMENTED
-			break;
-		case "arch":
-			// NOT IMPLEMENTED
-			break;
 		case "debian":
 			string deb_dir = path_combine(basepath, "debs");
 			string deb_files = path_combine(deb_dir, "files");
@@ -1052,7 +879,7 @@ public class PackageManager : BackupManager {
 			return false;
 		}
 
-		read_selections();
+		if (!read_selections()) { return false; }
 		
 		string backup_file = path_combine(files_path, "selected.list");
 
@@ -1148,87 +975,11 @@ public class PackageManager : BackupManager {
 		install_updates(no_prompt, dry_run);
 
 		switch(distro.dist_type){
-		case "fedora":
-			return install_packages_fedora(list_install, no_prompt);
-		case "arch":
-			return install_packages_arch(list_install, no_prompt);
 		case "debian":
 			return install_packages_debian(list_install, no_prompt);
 		}
 
 		return false;
-	}
-
-	private bool install_packages_fedora(string list_install, bool no_prompt){
-
-		if (list_install.length == 0){ return true; }
-		
-		log_debug("install_packages_fedora()");
-		
-		log_msg("%s\n".printf("Installing packages..."));
-		
-		string cmd = distro.package_manager;
-
-		if (no_prompt){
-			cmd += " -y";
-		}
-
-		cmd += " install %s".printf(list_install);
-
-		int status = 0;
-		
-		if (dry_run){
-			log_msg("$ %s".printf(cmd));
-		}
-		else{
-			log_debug("$ %s".printf(cmd));
-			status = Posix.system(cmd);
-
-			if (status != 0){
-				handle_package_restore_error(_("There were errors while installing packages"));
-			}
-		}
-
-		log_msg(string.nfill(70,'-'));
-		log_msg(Messages.RESTORE_OK);
-		
-		return (status == 0);
-	}
-
-	private bool install_packages_arch(string list_install, bool no_prompt){
-
-		if (list_install.length == 0){ return true; }
-		
-		log_debug("install_packages_arch()");
-
-		log_msg("%s\n".printf("Installing packages..."));
-
-		string cmd = distro.package_manager;
-
-		if (no_prompt){
-			cmd += " --noconfirm";
-		}
-
-		cmd += " -S %s".printf(list_install);
-
-		int status = 0;
-		
-		if (dry_run){
-			log_msg("$ %s".printf(cmd));
-		}
-		else{
-			log_debug("$ %s".printf(cmd));
-			status = Posix.system(cmd);
-
-			if (status != 0){
-				handle_package_restore_error(_("There were errors while installing packages"));
-			}
-		}
-
-		log_msg(string.nfill(70,'-'));
-		log_msg(Messages.RESTORE_OK);
-		
-		return (status == 0);
 	}
 
 	private bool install_packages_debian(string list_install, bool no_prompt){
@@ -1377,7 +1128,7 @@ public class PackageManager : BackupManager {
 			txt += " '%s'".printf(escape_single_quote(file_path));
 		}
 
-		string cmd = "apt install %s".printf(txt.strip());
+		string cmd = "apt %sinstall %s".printf(App.no_prompt ? "-y " : "", txt.strip());
 
 		int status = 0;
 		
@@ -1454,19 +1205,13 @@ public class PackageManager : BackupManager {
 		return list;
 	}
 
-	public static void install_package(string pkgnames_deb, string pkgnames_arch, string pkgnames_fedora){
+	public static void install_package(string pkgnames_deb){
 
 		var dist = new LinuxDistro();
 
 		string cmd = "";
 		
 		switch (dist.dist_type){
-		case "fedora":
-			cmd = "dnf -y install %s".printf(pkgnames_fedora);
-			break;
-		case "arch":
-			cmd = "pacman --noconfirm -S %s".printf(pkgnames_arch);
-			break;
 		case "debian":
 			cmd = "apt-get -y install %s".printf(pkgnames_deb);
 			break;
@@ -1485,33 +1230,13 @@ public class PackageManager : BackupManager {
 		
 		switch(distro.dist_type){
 			
-		case "fedora":
-
+		case "debian":
+		
 			cmd = distro.package_manager;
 
 			if (no_prompt){
 				cmd += " -y";
 			}
-
-			cmd += " upgrade";
-			
-			break;
-
-		case "arch":
-		
-			cmd = distro.package_manager;
-			
-			if (no_prompt){
-				cmd += " --noconfirm";
-			}
-			
-			cmd += " -Syy";
-			
-			break;
-
-		case "debian":
-		
-			cmd = distro.package_manager;
 			
 			cmd += " upgrade";
 			

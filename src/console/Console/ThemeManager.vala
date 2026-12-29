@@ -268,11 +268,11 @@ public class ThemeManager : BackupManager {
 
 	// list  --------------------------
 
-	public void dump_info(){
+	public bool dump_info(){
 
 		string txt = "";
 
-		read_selections();
+		if (!read_selections()) { return false; }
 		
 		foreach(var theme in themes_sorted){
 			
@@ -295,19 +295,20 @@ public class ThemeManager : BackupManager {
 		}
 		
 		log_msg(txt);
+		return true;
 	}
 
-	public void dump_info_backup(){
+	public bool dump_info_backup(){
 
 		if (!dir_exists(files_path)) {
 			string msg = "%s: %s".printf(Messages.DIR_MISSING, files_path);
 			log_error(msg);
-			return;
+			return false;
 		}
 
 		string txt = "";
 
-		read_selections();
+		if (!read_selections()) { return false; }
 		
 		foreach(var theme in themes_sorted){
 
@@ -328,6 +329,7 @@ public class ThemeManager : BackupManager {
 		}
 		
 		log_msg(txt);
+		return true;
 	}
 
 	public void list_themes(){
@@ -346,9 +348,10 @@ public class ThemeManager : BackupManager {
 		log_msg("%s: %s".printf(_("Backup"), (type == "themes") ? Messages.TASK_THEMES : Messages.TASK_ICONS));
 		log_msg(string.nfill(70,'-'));
 
+		if (!read_selections()) { return false; }
 		init_backup_path();
 
-		read_selections();
+		
 
 		save_exclude_list();
 
@@ -417,7 +420,7 @@ public class ThemeManager : BackupManager {
 			return false;
 		}
 
-		read_selections();
+		if (!read_selections()) { return false; }
 
 		if (archive_conflict){ return false; }
 		bool status = true;

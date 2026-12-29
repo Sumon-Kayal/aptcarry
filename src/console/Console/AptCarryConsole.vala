@@ -55,6 +55,7 @@ public class AptCarryConsole : GLib.Object {
 	public bool use_xz = false;
 	public bool redist = false;
 	public bool apply_selections = false;
+	public string selections_file = "";
 
 	public string ppa_name = "";
 	public string ppa_uri = "";
@@ -86,6 +87,7 @@ public class AptCarryConsole : GLib.Object {
 
 	public bool data_only = false;
 	private string operation_command = "";
+	private bool arguments_validated = false;
 	public bool skip_repos = false;
 	public bool skip_cache = false;
 	public bool skip_packages = false;
@@ -129,6 +131,87 @@ public class AptCarryConsole : GLib.Object {
 		bool is_success = console.parse_arguments(args);
 		finish_operation_log(is_success);
 		return (is_success) ? 0 : 1;
+	}
+
+	private bool uses_backup_layout(string cmd){
+		if (cmd.has_prefix("--backup-") || cmd.has_prefix("--restore-")
+			|| cmd == "--remove-all" || cmd == "--exec-scripts" || cmd == "--import-missing-keys"){
+			return true;
+		}
+		if (cmd.has_prefix("--dump-") && cmd.has_suffix("-backup")){
+			return true;
+		}
+		if (cmd.has_prefix("--list-") && !cmd.has_prefix("--list-installed") && cmd != "--list-available"){
+			return true;
+		}
+		return false;
+	}
+
+	// Applied to old and new backups on applicable root runs: secrets become owner-only,
+	// while the two things the unprivileged GUI shows stay reachable.
+	public bool protect_backup_layout(){
+
+		if (!arguments_validated || !uses_backup_layout(operation_command)){ return true; }
+		if (Posix.geteuid() != 0 || dry_run || basepath.length == 0 || !real_dir(basepath)){ return true; }
+
+		bool status = true;
+
+		string helper = "/usr/share/aptcarry/aptcarry-archives.py";
+		if (!file_exists(helper)){
+			log_error("%s: %s".printf(Messages.FILE_MISSING, helper));
+			return false;
+		}
+
+		foreach(string category in new string[] { "users", "groups", "mounts", "repos", "cron" }){
+			string top = path_combine(basepath, category);
+			string files = path_combine(top, "files");
+			if (!real_dir(top) || !real_dir(files)){ continue; }
+
+			// The helper opens each object with O_NOFOLLOW and changes permissions
+			// through the descriptor, avoiding lstat/chmod replacement races.
+			string cmd = "/usr/bin/python3 %s --protect-tree %s".printf(
+				Shell.quote(helper), Shell.quote(top));
+			if (Posix.system(cmd) != 0){
+				log_error(_("Failed to secure backup directory") + ": %s".printf(top));
+				status = false;
+				continue;
+			}
+
+			if (category == "repos"){
+				foreach(string dir in new string[] { top, files }){
+					cmd = "/usr/bin/python3 %s --protect %s 711".printf(
+						Shell.quote(helper), Shell.quote(dir));
+					if (Posix.system(cmd) != 0){
+						log_error(_("Failed to set repository backup access") + ": %s".printf(dir));
+						status = false;
+					}
+				}
+			}
+		}
+
+		// Keep the history directory traversable, but harden every retained generation.
+		string home = path_combine(basepath, "home");
+		string home_files = path_combine(home, "files");
+		if (real_dir(home) && real_dir(home_files)){
+			string cmd = "/usr/bin/python3 %s --protect-tree %s".printf(
+				Shell.quote(helper), Shell.quote(home_files));
+			if (Posix.system(cmd) != 0){
+				log_error(_("Failed to secure home backup generations") + ": %s".printf(home_files));
+				status = false;
+			}
+			cmd = "/usr/bin/python3 %s --protect %s 755".printf(
+				Shell.quote(helper), Shell.quote(home));
+			if (Posix.system(cmd) != 0){
+				log_error(_("Failed to secure home backup history") + ": %s".printf(home));
+				status = false;
+			}
+		}
+		return status;
+	}
+
+	private static bool real_dir(string path){
+		return FileUtils.test(path, FileTest.IS_DIR)
+			&& !FileUtils.test(path, FileTest.IS_SYMLINK);
 	}
 
 	private static void set_locale() {
@@ -272,11 +355,11 @@ public class AptCarryConsole : GLib.Object {
 		}
 
 		if (!cmd_exists("pv")){
-			PackageManager.install_package("pv", "pv", "pv");
+			PackageManager.install_package("pv");
 		}
 
 		if (!cmd_exists("xz")){
-			PackageManager.install_package("xz-utils", "xz", "xz");
+			PackageManager.install_package("xz-utils");
 		}
 
 		if (!cmd_exists("pv")){
@@ -312,7 +395,7 @@ public class AptCarryConsole : GLib.Object {
 		msg += fmt.printf("", _("global apt key import and keyserver retrieval (trusts the backup)"));
 		msg += "\n";
 
-		msg += "%s: %s, %s\n\n".printf(_("Backends"), "apt (Debian & Derivatives)", "pacman (Arch & Derivatives; experimental)");
+		msg += "%s: %s\n\n".printf(_("Backends"), "apt (Debian & Ubuntu)");
 		
 		msg += fmt2.printf(Messages.TASK_CACHE);
 
@@ -322,7 +405,7 @@ public class AptCarryConsole : GLib.Object {
 		msg += fmt.printf("--clear-cache", _("Remove downloaded packages from system cache"));
 		msg += "\n";
 
-		msg += "%s: %s, %s\n\n".printf(_("Backends"), "apt (Debian & Derivatives)", "pacman (Arch & Derivatives; experimental)");
+		msg += "%s: %s\n\n".printf(_("Backends"), "apt (Debian & Ubuntu)");
 
 		msg += fmt2.printf(Messages.TASK_PACKAGES);
 
@@ -343,7 +426,7 @@ public class AptCarryConsole : GLib.Object {
 		msg += fmt.printf("--exclude-pkg-fonts", _("Exclude font packages (included by default)"));
 		msg += "\n";
 
-		msg += "%s: %s, %s,\n%s\n\n".printf(_("Backends"), "apt (Debian & Derivatives)", "pacman (Arch & Derivatives; experimental)", "dnf/yum (Fedora & Derivatives; experimental)");
+		msg += "%s: %s\n\n".printf(_("Backends"), "apt (Debian & Ubuntu)");
 
 		msg += fmt2.printf(Messages.TASK_USERS);
 
@@ -492,7 +575,7 @@ public class AptCarryConsole : GLib.Object {
 		msg += fmt.printf("--skip-dconf", _("Skip item: dconf"));
 		msg += fmt.printf("--skip-cron", _("Skip item: cron"));
 		msg += fmt.printf("--skip-files", _("Skip copying files in $basepath/files"));
-		msg += fmt.printf("--skip-scripts", _("Skip post-restore scripts (default)"));
+		msg += fmt.printf("--skip-scripts", _("Skip post-restore script execution (default)"));
 		msg += fmt.printf("--allow-scripts", _("Explicitly trust and execute backup scripts during restore-all"));
 		msg += "\n";
 
@@ -687,6 +770,7 @@ public class AptCarryConsole : GLib.Object {
 				skip_scripts = true;
 				break;
 
+
 			case "--allow-scripts":
 				skip_scripts = false;
 				break;
@@ -712,6 +796,24 @@ public class AptCarryConsole : GLib.Object {
 				break;
 
 			case "--apply-selections":
+				apply_selections = true;
+				break;
+
+			case "--selections-file":
+				// Fail closed: a missing list must never mean "restore everything".
+				k++;
+				bool usable = false;
+				if (k < args.length){
+					Posix.Stat info;
+					if (Posix.lstat(args[k], out info) == 0){
+						usable = Posix.S_ISREG(info.st_mode) && info.st_size <= 4194304;
+					}
+				}
+				if (!usable){
+					log_error(_("Missing or invalid selections file"));
+					return false;
+				}
+				selections_file = args[k];
 				apply_selections = true;
 				break;
 				
@@ -905,6 +1007,10 @@ public class AptCarryConsole : GLib.Object {
 		}
 
 		if (!check_dependencies(command)){ return false; }
+
+		arguments_validated = true;
+		// Secure existing backup trees before any restore/list operation reads them.
+		if (uses_backup_layout(operation_command) && !protect_backup_layout()){ return false; }
 
 		// process command ----------------------------------
 		
@@ -1342,15 +1448,16 @@ public class AptCarryConsole : GLib.Object {
 			if (!ok){ status = false; }
 		}
 
-		/*if (!skip_files && redist){
+		// Redistribution bundles inherit existing custom-file backups and
+		// reviewed post-restore scripts from the parent backup directory.
+		if (redist && !skip_files){
 			ok = copy_files_for_dist();
 			if (!ok) { status = false; }
-		}*/
-		
-		/*if (!skip_scripts && redist){
+		}
+		if (redist){
 			ok = copy_scripts_for_dist();
 			if (!ok) { status = false; }
-		}*/
+		}
 		
 		return status;
 	}
@@ -1617,8 +1724,7 @@ public class AptCarryConsole : GLib.Object {
 		//check_admin_access();
 		
 		var mgr = new RepoManager(distro, current_user, basepath, dry_run, redist, apply_selections);
-		mgr.dump_info();
-		return true;
+		return mgr.dump_info();
 	}
 
 	public bool dump_repos_backup(){
@@ -1626,8 +1732,7 @@ public class AptCarryConsole : GLib.Object {
 		//check_admin_access();
 		
 		var mgr = new RepoManager(distro, current_user, basepath, dry_run, redist, apply_selections);
-		mgr.dump_info_backup();
-		return true;
+		return mgr.dump_info_backup();
 	}
 	
 	public bool list_repos(){
@@ -1724,8 +1829,7 @@ public class AptCarryConsole : GLib.Object {
 		//check_admin_access();
 
 		var mgr = new PackageManager(distro, current_user, basepath, dry_run, redist, apply_selections);
-		mgr.dump_info(include_foreign, exclude_icons, exclude_themes, exclude_fonts);
-		return true;
+		return mgr.dump_info(include_foreign, exclude_icons, exclude_themes, exclude_fonts);
 	}
 
 	public bool dump_packages_backup(){
@@ -1733,8 +1837,7 @@ public class AptCarryConsole : GLib.Object {
 		//check_admin_access();
 		
 		var mgr = new PackageManager(distro, current_user, basepath, dry_run, redist, apply_selections);
-		mgr.dump_info_backup();
-		return true;
+		return mgr.dump_info_backup();
 	}
 	
 	public bool list_packages_available(){
@@ -1835,8 +1938,7 @@ public class AptCarryConsole : GLib.Object {
 
 		var mgr = new ThemeManager(distro, current_user, basepath, dry_run, redist, apply_selections, "themes");
 		mgr.check_installed_themes();
-		mgr.dump_info();
-		return true;
+		return mgr.dump_info();
 	}
 
 	public bool dump_themes_backup(){
@@ -1845,8 +1947,7 @@ public class AptCarryConsole : GLib.Object {
 
 		var mgr = new ThemeManager(distro, current_user, basepath, dry_run, redist, apply_selections, "themes");
 		mgr.check_archived_themes();
-		mgr.dump_info_backup();
-		return true;
+		return mgr.dump_info_backup();
 	}
 	
 	public bool list_themes(){
@@ -1892,8 +1993,7 @@ public class AptCarryConsole : GLib.Object {
 
 		var mgr = new ThemeManager(distro, current_user, basepath, dry_run, redist, apply_selections, "icons");
 		mgr.check_installed_themes();
-		mgr.dump_info();
-		return true;
+		return mgr.dump_info();
 	}
 
 	public bool dump_icons_backup(){
@@ -1902,8 +2002,7 @@ public class AptCarryConsole : GLib.Object {
 
 		var mgr = new ThemeManager(distro, current_user, basepath, dry_run, redist, apply_selections, "icons");
 		mgr.check_archived_themes();
-		mgr.dump_info_backup();
-		return true;
+		return mgr.dump_info_backup();
 	}
 	
 	public bool list_icons(){
@@ -1947,8 +2046,7 @@ public class AptCarryConsole : GLib.Object {
 		//check_admin_access();
 		
 		var mgr = new FontManager(distro, current_user, basepath, dry_run, redist, apply_selections);
-		mgr.dump_info();
-		return true;
+		return mgr.dump_info();
 	}
 
 	public bool dump_fonts_backup(){
@@ -1956,8 +2054,7 @@ public class AptCarryConsole : GLib.Object {
 		//check_admin_access();
 		
 		var mgr = new FontManager(distro, current_user, basepath, dry_run, redist, apply_selections);
-		mgr.dump_info_backup();
-		return true;
+		return mgr.dump_info_backup();
 	}
 
 	public bool list_fonts(){
@@ -1999,8 +2096,7 @@ public class AptCarryConsole : GLib.Object {
 		//check_admin_access();
 		
 		var mgr = new UserManager(distro, current_user, basepath, dry_run, redist, apply_selections);
-		mgr.dump_info();
-		return true;
+		return mgr.dump_info();
 	}
 
 	public bool dump_users_backup(){
@@ -2008,8 +2104,7 @@ public class AptCarryConsole : GLib.Object {
 		//check_admin_access();
 		
 		var mgr = new UserManager(distro, current_user, basepath, dry_run, redist, apply_selections);
-		mgr.dump_info_backup();
-		return true;
+		return mgr.dump_info_backup();
 	}
 	
 	public bool list_users(bool all = false){
@@ -2064,8 +2159,7 @@ public class AptCarryConsole : GLib.Object {
 		
 		var mgr = new GroupManager(distro, current_user, basepath, dry_run, redist, apply_selections);
 		mgr.query_groups(dry_run);
-		mgr.dump_info();
-		return true;
+		return mgr.dump_info();
 	}
 
 	public bool dump_groups_backup(){
@@ -2074,8 +2168,7 @@ public class AptCarryConsole : GLib.Object {
 		
 		var mgr = new GroupManager(distro, current_user, basepath, dry_run, redist, apply_selections);
 		mgr.query_groups(dry_run);
-		mgr.dump_info_backup();
-		return true;
+		return mgr.dump_info_backup();
 	}
 	
 	public bool list_groups(bool all = false){
@@ -2130,8 +2223,7 @@ public class AptCarryConsole : GLib.Object {
 		
 		var mgr = new MountEntryManager(distro, current_user, basepath, dry_run, redist, apply_selections);
 		mgr.query_mount_entries();
-		mgr.dump_info();
-		return true;
+		return mgr.dump_info();
 	}
 
 	public bool dump_mounts_backup(){
@@ -2139,8 +2231,7 @@ public class AptCarryConsole : GLib.Object {
 		//check_admin_access();
 		
 		var mgr = new MountEntryManager(distro, current_user, basepath, dry_run, redist, apply_selections);
-		mgr.dump_info_backup();
-		return true;
+		return mgr.dump_info_backup();
 	}
 	
 	public bool list_mount_entries(){
@@ -2257,8 +2348,7 @@ public class AptCarryConsole : GLib.Object {
 		//check_admin_access();
 		
 		var mgr = new DconfManager(distro, current_user, basepath, dry_run, redist, apply_selections);
-		mgr.dump_info();
-		return true;
+		return mgr.dump_info();
 	}
 
 	public bool dump_dconf_backup(){
@@ -2266,8 +2356,7 @@ public class AptCarryConsole : GLib.Object {
 		//check_admin_access();
 		
 		var mgr = new DconfManager(distro, current_user, basepath, dry_run, redist, apply_selections);
-		mgr.dump_info_backup();
-		return true;
+		return mgr.dump_info_backup();
 	}
 	
 	public bool list_dconf_settings(){
@@ -2319,8 +2408,7 @@ public class AptCarryConsole : GLib.Object {
 		//check_admin_access();
 		
 		var mgr = new CronTaskManager(distro, current_user, basepath, dry_run, redist, apply_selections);
-		mgr.dump_info();
-		return true;
+		return mgr.dump_info();
 	}
 
 	public bool dump_cron_backup(){
@@ -2328,8 +2416,7 @@ public class AptCarryConsole : GLib.Object {
 		//check_admin_access();
 		
 		var mgr = new CronTaskManager(distro, current_user, basepath, dry_run, redist, apply_selections);
-		mgr.dump_info_backup();
-		return true;
+		return mgr.dump_info_backup();
 	}
 
 	
@@ -2535,17 +2622,29 @@ public class AptCarryConsole : GLib.Object {
 		string src = path_combine(file_parent(basepath), "files");
 		string dst = path_combine(basepath, "files");
 
-		if (!file_exists(src)){ return true; }
-		
-		string cmd = "cp -vf '%s' '%s'".printf(escape_single_quote(src), escape_single_quote(dst));
+		if (!dir_exists(src)){ return true; }
+		if (FileUtils.test(src, FileTest.IS_SYMLINK) || FileUtils.test(dst, FileTest.IS_SYMLINK)){
+			log_error(_("Refusing symlink in redistribution file backup path."));
+			return false;
+		}
+		if (!dir_exists(dst)){
+			dir_create(dst);
+			secure_backup_path(dst, true);
+		}
+		string cmd = "cp -a --no-preserve=ownership --no-clobber -- %s %s".printf(
+			Shell.quote(src + "/."), Shell.quote(dst + "/"));
 
 		log_debug(cmd);
-		
-		Posix.system(cmd);
-
-		log_msg(_("copied files to distribution directory"));
+		if (dry_run){
+			log_msg("$ %s".printf(cmd));
+			return true;
+		}
+		if (Posix.system(cmd) != 0){
+			log_error(_("Failed to copy custom file backups into the installer."));
+			return false;
+		}
+		log_msg(_("Copied custom file backups to redistribution directory"));
 		log_msg(string.nfill(70,'-'));
-
 		return true;
 	}
 
@@ -2706,22 +2805,34 @@ public class AptCarryConsole : GLib.Object {
 		return status;
 	}
 
-	public bool copy_scripts_for_dist2(){
+	public bool copy_scripts_for_dist(){
 
 		string src = path_combine(file_parent(basepath), "scripts");
 		string dst = path_combine(basepath, "scripts");
 
-		if (!file_exists(src)){ return true; }
-		
-		string cmd = "cp -vf '%s' '%s'".printf(escape_single_quote(src), escape_single_quote(dst));
+		if (!dir_exists(src)){ return true; }
+		if (FileUtils.test(src, FileTest.IS_SYMLINK) || FileUtils.test(dst, FileTest.IS_SYMLINK)){
+			log_error(_("Refusing symlink in redistribution scripts path."));
+			return false;
+		}
+		if (!dir_exists(dst)){
+			dir_create(dst);
+			secure_backup_path(dst, true);
+		}
+		string cmd = "cp -a --no-preserve=ownership --no-clobber -- %s %s".printf(
+			Shell.quote(src + "/."), Shell.quote(dst + "/"));
 
 		log_debug(cmd);
-		
-		Posix.system(cmd);
-
-		log_msg(_("Copied scripts to distribution directory"));
+		if (dry_run){
+			log_msg("$ %s".printf(cmd));
+			return true;
+		}
+		if (Posix.system(cmd) != 0){
+			log_error(_("Failed to copy post-restore scripts into the installer."));
+			return false;
+		}
+		log_msg(_("Copied post-restore scripts to redistribution directory"));
 		log_msg(string.nfill(70,'-'));
-
 		return true;
 	}
 
@@ -3024,7 +3135,7 @@ public class AptCarryConsole : GLib.Object {
 		string extracted2 = path_combine(tempdir, "extracted2");
 		string theme_tempdir = "";
 		
-		if (pkg_file_path.has_suffix(".rpm") || pkg_file_path.has_suffix(".deb")){
+		if (pkg_file_path.has_suffix(".deb")){
 
 			cmd = "7z e '%s' -oextracted1".printf(escape_single_quote(pkg_file_path));
 			Posix.system(cmd);
@@ -3033,46 +3144,23 @@ public class AptCarryConsole : GLib.Object {
 			
 			string data_file = "";
 
-			if (pkg_file_path.has_suffix(".rpm")){
-
-				foreach(string file_path in list){
-					if (file_basename(file_path).has_suffix("cpio")){
-						data_file = file_path;
-						log_msg("FOUND: %s".printf(data_file));
-						break;
-					}
+			foreach(string file_path in list){
+				if (file_basename(file_path).has_prefix("data")){
+					data_file = file_path;
+					log_msg("FOUND: %s".printf(data_file));
+					break;
 				}
-
-				if (data_file.length == 0){
-					log_error("FILE_NOT_FOUND: %s/*.cpio".printf(extracted1));
-					exit(1);
-				}
-
-				cmd = "7z x '%s' -oextracted2".printf(escape_single_quote(data_file));
-				Posix.system(cmd);
-
-				theme_tempdir = path_combine(tempdir, "extracted2");
 			}
-			else if (pkg_file_path.has_suffix(".deb")){
 
-				foreach(string file_path in list){
-					if (file_basename(file_path).has_prefix("data")){
-						data_file = file_path;
-						log_msg("FOUND: %s".printf(data_file));
-						break;
-					}
-				}
-
-				if (data_file.length == 0){
-					log_error("FILE_NOT_FOUND: %s/data.*".printf(extracted1));
-					exit(1);
-				}
-
-				cmd = "tar -xf '%s'".printf(escape_single_quote(data_file));
-				Posix.system(cmd);
-
-				theme_tempdir = tempdir;
+			if (data_file.length == 0){
+				log_error("FILE_NOT_FOUND: %s/data.*".printf(extracted1));
+				exit(1);
 			}
+
+			cmd = "tar -xf '%s'".printf(escape_single_quote(data_file));
+			Posix.system(cmd);
+
+			theme_tempdir = tempdir;
 		}
 		else if (pkg_file_path.has_suffix(".tar.xz") || pkg_file_path.has_suffix(".tar.gz")){
 
@@ -3117,9 +3205,31 @@ public class AptCarryConsole : GLib.Object {
 		if (operation_command.has_prefix("--backup-") && operation_command != "--backup-all"){
 			restore_command = "--restore-" + operation_command.substring(9);
 		}
+		bool selections_snapshot_ready = false;
+		string selections_snapshot = path_combine(basepath, "selections.list");
+		if (apply_selections){
+			if (App.selections_file.length > 0 && App.selections_file != selections_snapshot && file_exists(App.selections_file)){
+				string? selection_content = file_read(App.selections_file);
+				selections_snapshot_ready = selection_content != null
+					&& file_write(selections_snapshot, selection_content)
+					&& secure_backup_path(selections_snapshot, false, true);
+			}
+			else{
+				selections_snapshot_ready = file_exists(selections_snapshot);
+			}
+		}
+
 		string s = "#!/bin/bash\n";
 		s += """basepath="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )" """ + "\n";
 		s += "if [ ! -x /usr/bin/aptcarry ] || [ ! -x /usr/bin/python3 ] || [ ! -f /usr/share/aptcarry/aptcarry-archives.py ]; then echo 'Install AptCarry and its dependencies before restoring.' >&2; exit 1; fi\n";
+		if (apply_selections){
+			if (selections_snapshot_ready){
+				s += "if [ ! -r \"$basepath/selections.list\" ]; then echo 'Saved selections are missing; refusing to restore.' >&2; exit 1; fi\n";
+			}
+			else{
+				s += "echo 'Saved selections are missing; refusing to restore.' >&2; exit 1\n";
+			}
+		}
 		if ((restore_command == "--restore-all" && !skip_repos) || restore_command == "--restore-repos"){
 			s += "if [ ! -f /usr/share/aptcarry/aptcarry-repositories.py ]; then echo 'Repository helper missing.' >&2; exit 1; fi\n";
 		}
@@ -3141,7 +3251,7 @@ public class AptCarryConsole : GLib.Object {
 			if (skip_cron){ s += " --skip-cron"; }
 			if (skip_files){ s += " --skip-files"; }
 		}
-		if (apply_selections){ s += " --apply-selections"; }
+		if (apply_selections){ s += " --apply-selections --selections-file \"$basepath/selections.list\""; }
 		if (userlist.length > 0){ s += " --users " + Shell.quote(userlist); }
 		// Never opt in to executing scripts automatically.
 		s += " --skip-scripts\n";

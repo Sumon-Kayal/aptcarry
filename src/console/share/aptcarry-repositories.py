@@ -1,14 +1,14 @@
 #!/usr/bin/python3
 """Conservative scoped APT repository migration; GPL-3.0-or-later."""
 import hashlib
-from itertools import product
 import json
 import os
-from pathlib import Path
 import re
 import subprocess
 import sys
 import tempfile
+from itertools import product
+from pathlib import Path
 from urllib.parse import urlparse
 
 
@@ -139,6 +139,8 @@ def manifest_names(base):
 
 
 def scoped(entry):
+    if has_embedded_credentials(entry):
+        raise ValueError('Repository URI contains embedded credentials; use protected APT auth.conf configuration instead')
     allowed = {'Types', 'URIs', 'Suites', 'Components', 'Signed-By', 'Architectures', 'Enabled'}
     if set(entry) - allowed or not all(entry.get(k) for k in ('Types','URIs','Suites','Signed-By')):
         raise ValueError('Unsupported or unscoped source')
@@ -234,38 +236,86 @@ def uncovered_sources(entry, existing):
     return result
 
 
+def has_embedded_credentials(entry):
+    for key, value in entry.items():
+        if key.lower() != 'uris' or not isinstance(value, str):
+            continue
+        for uri in value.split():
+            parsed = urlparse(uri)
+            if parsed.username is not None or parsed.password is not None or '@' in parsed.netloc:
+                return True
+    return False
+
+
 def restore(base, exclude=frozenset()):
     manifest = base / 'scoped-repositories.json'
     if not manifest.is_file():
         raise ValueError('Legacy backup: manual review required; no global keys imported')
     doc = json.loads(manifest.read_text())
+    if not isinstance(doc, dict):
+        raise TypeError('Invalid repository manifest')
     if doc['release'] != release():
         raise ValueError('Cross-release repository restoration requires vendor compatibility review; no changes made')
+    records = doc.get('records')
+    if not isinstance(records, list):
+        raise TypeError('Invalid repository manifest records')
+
+    # Preflight every record and key before writing any source. A later unsafe
+    # or corrupt record must never leave an earlier repository partially restored.
+    prepared = []
+    for record in records:
+        if not isinstance(record, dict):
+            raise TypeError('Invalid repository manifest record')
+        entry = record.get('entry')
+        if not isinstance(entry, dict) or not all(
+                isinstance(k, str) and isinstance(v, str) for k, v in entry.items()):
+            raise ValueError('Invalid repository manifest entry')
+        if has_embedded_credentials(entry):
+            raise ValueError('Refusing repository URI with embedded credentials; use protected APT auth.conf configuration instead')
+        # Older Aptik manifests may contain official archive entries without
+        # the newer name/key metadata. Never import them; simply skip them.
+        if official(entry):
+            print('Skipped distribution archive')
+            continue
+        if is_ppa(entry):
+            continue
+        if not isinstance(record.get('name'), str):
+            raise TypeError('Invalid repository manifest record')
+
+        key = scoped(entry)
+        try:
+            data = bytes.fromhex(record['key'])
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError('Invalid repository key data') from exc
+        expected_fingerprints = record.get('fingerprints')
+        if (not isinstance(record.get('sha256'), str)
+                or not isinstance(expected_fingerprints, list)
+                or digest(data) != record['sha256']
+                or fingerprints(data) != expected_fingerprints):
+            raise ValueError('Backup key integrity failure')
+        if not key.is_file() or fingerprints(key.read_bytes()) != expected_fingerprints:
+            print(f'Skipped: install verified vendor key first: {key}', file=sys.stderr)
+            continue
+        prepared.append((record, entry))
+
     # Never trust a backup key automatically: require an independently installed matching key.
     existing = []
     for path in list(Path('/etc/apt/sources.list.d').glob('*')) + [Path('/etc/apt/sources.list')]:
         if path.is_file() and path.suffix in ('.list','.sources'):
             existing.extend(entries(path))
-    for record in doc['records']:
+    for record, entry in prepared:
         if record.get('name') in exclude:
             continue
-        entry = record['entry']
-        if official(entry) or is_ppa(entry):
-            print('Skipped distribution archive or PPA in old manifest'); continue
-        key = scoped(entry)
-        data = bytes.fromhex(record['key'])
-        if digest(data) != record['sha256'] or fingerprints(data) != record['fingerprints']:
-            raise ValueError('Backup key integrity failure')
-        if not key.is_file() or fingerprints(key.read_bytes()) != record['fingerprints']:
-            print(f'Skipped: install verified vendor key first: {key}', file=sys.stderr); continue
         missing = uncovered_sources(entry, existing)
         if not missing:
             print('Skipped duplicate repository'); continue
         for source in missing:
-            content = ''.join(f'{k}: {v}\n' for k,v in source.items())
+            content = ''.join(f'{k}: {v}\\n' for k,v in source.items())
             dest = Path('/etc/apt/sources.list.d') / ('aptik-' + digest(content.encode())[:24] + '.sources')
             with dest.open('x') as out:
                 out.write(content)
+                # APT reads sources as an unprivileged user; ignore our umask.
+                os.fchmod(out.fileno(), 0o644)
             print(f'Installed: {dest}')
             existing.append(source)
 

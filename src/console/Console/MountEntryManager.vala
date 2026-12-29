@@ -26,6 +26,9 @@ using TeeJee.FileSystem;
 using TeeJee.ProcessHelper;
 using TeeJee.Misc;
 
+[CCode (cname = "realpath", cheader_filename = "stdlib.h")]
+private static extern string? resolve_realpath(string path, string? resolved_path);
+
 public class MountEntryManager : BackupManager {
 
 	public Gee.ArrayList<FsTabEntry> fstab = new Gee.ArrayList<FsTabEntry>();
@@ -192,6 +195,22 @@ public class MountEntryManager : BackupManager {
 		}
 	}
 	
+	private static string? resolve_system_file_path(string path){
+		Posix.Stat link_info;
+		if (Posix.lstat(path, out link_info) == 0 && Posix.S_ISLNK(link_info.st_mode)){
+			return resolve_realpath(path, null);
+		}
+		return path;
+	}
+
+	private static bool has_inline_fstab_credentials(string text){
+		string lower = text.down();
+		foreach(string marker in new string[] { "credentials=", "password=", "passwd=", "pass=", "username=", "keyfile=" }){
+			if (lower.contains(marker)){ return true; }
+		}
+		return false;
+	}
+
 	public static bool save_fstab_file(Gee.ArrayList<FsTabEntry> list){
 		
 		string txt = "# <file system> <mount point> <type> <options> <dump> <pass>\n\n";
@@ -225,15 +244,57 @@ public class MountEntryManager : BackupManager {
 
 			var t = Time.local (time_t ());
 
-			string file_path = "/etc/fstab";
-		
-			string cmd = "mv -vf %s %s.bkup.%s".printf(file_path, file_path, t.format("%Y-%d-%m_%H-%M-%S"));
-			Posix.system(cmd);
-		
-			bool ok = file_write(file_path, txt);
+			string? resolved_path = resolve_system_file_path("/etc/fstab");
+			if (resolved_path == null){
+				log_error(_("Unable to resolve /etc/fstab symlink"));
+				return false;
+			}
+			string file_path = resolved_path;
+			Posix.Stat orig_info;
+			bool has_orig = (Posix.stat(file_path, out orig_info) == 0 && Posix.S_ISREG(orig_info.st_mode));
+			Posix.mode_t mode = has_orig ? (orig_info.st_mode & 0777) : 0600;
+			if (has_inline_fstab_credentials(txt)){ mode &= 0600; }
+			Posix.uid_t uid = has_orig ? orig_info.st_uid : 0;
+			Posix.gid_t gid = has_orig ? orig_info.st_gid : 0;
 
+			string backup_file = "";
+			Posix.Stat path_info;
+			if (Posix.lstat(file_path, out path_info) == 0){
+				if (!Posix.S_ISREG(path_info.st_mode)){
+					log_error(_("Refusing to replace a non-regular fstab target"));
+					return false;
+				}
+				backup_file = "%s.bkup.%s".printf(file_path, t.format("%Y-%d-%m_%H-%M-%S"));
+				if (FileUtils.rename(file_path, backup_file) != 0){
+					log_error(_("Failed to create a private fstab backup"));
+					return false;
+				}
+				if (Posix.chmod(backup_file, 0600) != 0){
+					if (FileUtils.rename(backup_file, file_path) != 0){
+						log_error(_("Failed to secure the fstab backup and restore the original file"));
+					}
+					log_error(_("Failed to create a private fstab backup"));
+					return false;
+				}
+			}
+
+			bool ok = file_write(file_path, txt)
+				&& Posix.chown(file_path, uid, gid) == 0 && Posix.chmod(file_path, mode) == 0;
+			if (!ok){
+				if (backup_file.length > 0){
+					FileUtils.unlink(file_path);
+					if (FileUtils.rename(backup_file, file_path) != 0){
+						log_error(_("Failed to restore the original fstab after a write failure"));
+					}
+					else if (Posix.chown(file_path, uid, gid) != 0 || Posix.chmod(file_path, mode) != 0){
+						log_error(_("Failed to restore the original fstab permissions"));
+					}
+				}
+				else{
+					FileUtils.unlink(file_path);
+				}
+			}
 			if (ok){ log_msg("%s: %s".printf(_("Saved"), file_path)); }
-			
 			return ok;
 		}
 		else{
@@ -268,25 +329,65 @@ public class MountEntryManager : BackupManager {
 		
 		var t = Time.local (time_t ());
 
-		string file_path = "/etc/crypttab";
+		string? resolved_path = resolve_system_file_path("/etc/crypttab");
+		if (resolved_path == null){
+			log_error(_("Unable to resolve /etc/crypttab symlink"));
+			return false;
+		}
+		string file_path = resolved_path;
+		Posix.Stat orig_info;
+		bool has_orig = (Posix.stat(file_path, out orig_info) == 0 && Posix.S_ISREG(orig_info.st_mode));
+		Posix.mode_t orig_mode = has_orig ? (orig_info.st_mode & 0777) : 0600;
+		Posix.uid_t orig_uid = has_orig ? orig_info.st_uid : 0;
+		Posix.gid_t orig_gid = has_orig ? orig_info.st_gid : 0;
+		string backup_file = "";
+		Posix.Stat path_info;
+		if (Posix.lstat(file_path, out path_info) == 0){
+			if (!Posix.S_ISREG(path_info.st_mode)){
+				log_error(_("Refusing to replace a non-regular crypttab target"));
+				return false;
+			}
+			backup_file = "%s.bkup.%s".printf(file_path, t.format("%Y-%d-%m_%H-%M-%S"));
+			if (FileUtils.rename(file_path, backup_file) != 0){
+				log_error(_("Failed to create a private crypttab backup"));
+				return false;
+			}
+			if (Posix.chmod(backup_file, 0600) != 0){
+				if (FileUtils.rename(backup_file, file_path) != 0){
+					log_error(_("Failed to secure the crypttab backup and restore the original file"));
+				}
+				log_error(_("Failed to create a private crypttab backup"));
+				return false;
+			}
+		}
 
-		string cmd = "mv -vf %s %s.bkup.%s".printf(file_path, file_path, t.format("%Y-%d-%m_%H-%M-%S"));
-		Posix.system(cmd);
-		
-		bool ok = file_write(file_path, txt);
-
+		bool ok = file_write(file_path, txt)
+			&& Posix.chown(file_path, 0, 0) == 0 && Posix.chmod(file_path, 0600) == 0;
+		if (!ok){
+			if (backup_file.length > 0){
+				FileUtils.unlink(file_path);
+				if (FileUtils.rename(backup_file, file_path) != 0){
+					log_error(_("Failed to restore the original crypttab after a write failure"));
+				}
+				else if (Posix.chown(file_path, orig_uid, orig_gid) != 0 || Posix.chmod(file_path, orig_mode) != 0){
+					log_error(_("Failed to restore the original crypttab permissions"));
+				}
+			}
+			else{
+				FileUtils.unlink(file_path);
+			}
+		}
 		if (ok){ log_msg("%s: %s".printf(_("Saved"), file_path)); }
-		
 		return ok;
 	}
 
 	// list ----------------------
 
-	public void dump_info(){
+	public bool dump_info(){
 
 		string txt = "";
 
-		read_selections();
+		if (!read_selections()) { return false; }
 
 		foreach(var entry in fstab){
 
@@ -333,14 +434,15 @@ public class MountEntryManager : BackupManager {
 		}
 		
 		log_msg(txt);
+		return true;
 	}
 
-	public void dump_info_backup(){
+	public bool dump_info_backup(){
 
 		if (!dir_exists(files_path)) {
 			string msg = "%s: %s".printf(Messages.DIR_MISSING, files_path);
 			log_error(msg);
-			return;
+			return false;
 		}
 
 		this.query_mount_entries();
@@ -348,7 +450,7 @@ public class MountEntryManager : BackupManager {
 		var mgr = new MountEntryManager(distro, current_user, basepath, dry_run, redist, apply_selections);
 		mgr.read_mount_entries_from_folder(files_path);
 
-		read_selections();
+		if (!read_selections()) { return false; }
 		
 		var fstab_bkup = mgr.fstab;
 		var crypttab_bkup = mgr.crypttab;
@@ -418,6 +520,7 @@ public class MountEntryManager : BackupManager {
 		}
 		
 		log_msg(txt);
+		return true;
 	}
 
 	public void list_mount_entries(){
@@ -485,9 +588,10 @@ public class MountEntryManager : BackupManager {
 		log_msg("%s: %s".printf(_("Backup"), Messages.TASK_MOUNTS));
 		log_msg(string.nfill(70,'-'));
 		
+		if (!read_selections()) { return false; }
 		init_backup_path();
 
-		read_selections();
+		
 		
 		bool status = true;
 
@@ -510,7 +614,7 @@ public class MountEntryManager : BackupManager {
 			//string backup_file = path_combine(backup_path, "%s %s.fstab".printf(entry.device.replace("/","╱"), entry.mount_point.replace("/","╱")));
 			string backup_file = path_combine(files_path, "%s.fstab".printf(entry.mount_point.replace("/","_")));
 			bool ok = file_write(backup_file, entry.get_line());
-			chmod(backup_file, "a+rw");
+			chmod(backup_file, "600");
 			
 			if (ok){ log_msg("%s: %s".printf(_("Saved"), backup_file)); }
 			else{ status = false; }
@@ -527,7 +631,7 @@ public class MountEntryManager : BackupManager {
 			//string backup_file = path_combine(backup_path, "%s %s.crypttab".printf(entry.name.replace("/","╱"), entry.device.replace("/","╱")));
 			string backup_file = path_combine(files_path, "%s.crypttab".printf(entry.name.replace("/","_")));
 			bool ok = file_write(backup_file, entry.get_line());
-			chmod(backup_file, "a+rw");
+			chmod(backup_file, "600");
 			
 			if (ok){ log_msg("%s: %s".printf(_("Saved"), backup_file)); }
 			else{ status = false; }
@@ -557,7 +661,7 @@ public class MountEntryManager : BackupManager {
 			return false;
 		}
 
-		read_selections();
+		if (!read_selections()) { return false; }
 		
 		bool status = true, ok;
 
@@ -725,7 +829,7 @@ public class MountEntryManager : BackupManager {
 		if (!cmd_exists("cryptsetup")){
 			log_msg(string.nfill(70,'-'));
 			log_msg("%s\n".printf("Installing cryptsetup..."));
-			PackageManager.install_package(pkg, pkg, pkg);
+			PackageManager.install_package(pkg);
 		}
 
 		return ok;

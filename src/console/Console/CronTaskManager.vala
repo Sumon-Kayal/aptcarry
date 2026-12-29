@@ -35,7 +35,9 @@ public class CronTaskManager : BackupManager {
 
 	// list ----------------------
 
-	public void dump_info(){
+	public bool dump_info(){
+
+		if (!read_selections()) { return false; }
 
 		string txt = "";
 
@@ -45,28 +47,30 @@ public class CronTaskManager : BackupManager {
 		foreach(var user in mgr.users_sorted){
 			
 			if (user.is_system) { continue; }
+
+			bool selected = true;
+			if (exclude_list.contains(user.name)){ selected = false; }
+			if (include_list.contains(user.name)){ selected = true; }
 			
 			txt += "NAME='%s'".printf(user.name);
-			
 			txt += ",DESC='%s'".printf(user.full_name);
-
-			txt += ",ACT='%s'".printf("1");
-			
+			txt += ",ACT='%s'".printf(selected ? "1" : "0");
 			txt += ",SENS='%s'".printf("1");
-			
 			txt += "\n";
 		}
 
 		log_msg(txt);
+		return true;
 	}
 
-	public void dump_info_backup(){
+	public bool dump_info_backup(){
 
 		if (!dir_exists(files_path)) {
 			string msg = "%s: %s".printf(Messages.DIR_MISSING, files_path);
 			log_error(msg);
-			return;
+			return false;
 		}
+		if (!read_selections()) { return false; }
 
 		string txt = "";
 
@@ -78,21 +82,21 @@ public class CronTaskManager : BackupManager {
 			if (user.is_system) { continue; }
 
 			string bkup_file = path_combine(files_path, "%s.crontab".printf(user.name));
-
 			if (!file_exists(bkup_file)){ continue; }
+
+			bool selected = true;
+			if (exclude_list.contains(user.name)){ selected = false; }
+			if (include_list.contains(user.name)){ selected = true; }
 			
 			txt += "NAME='%s'".printf(user.name);
-			
 			txt += ",DESC='%s'".printf(user.full_name);
-
-			txt += ",ACT='%s'".printf("1");
-			
+			txt += ",ACT='%s'".printf(selected ? "1" : "0");
 			txt += ",SENS='%s'".printf("1");
-			
 			txt += "\n";
 		}
 
 		log_msg(txt);
+		return true;
 	}
 	
 	public void list_cron_tasks(string userlist){
@@ -141,9 +145,10 @@ public class CronTaskManager : BackupManager {
 		log_msg("%s: %s".printf(_("Backup"), Messages.TASK_CRON));
 		log_msg(string.nfill(70,'-'));
 		
+		if (!read_selections()) { return false; }
 		init_backup_path();
 		
-		read_selections();
+		
 
 		// backup users -----------------------------------
 
@@ -278,7 +283,7 @@ public class CronTaskManager : BackupManager {
 			return false;
 		}
 
-		read_selections();
+		if (!read_selections()) { return false; }
 		
 		// restore users -----------------------------------
 
@@ -358,7 +363,12 @@ public class CronTaskManager : BackupManager {
 
 		// NOTE: copy links as links (no -L)
 
-		string cmd = "rsync -avh '%s/' '%s/'".printf(escape_single_quote(src_path), escape_single_quote(dst_path));
+		string cmd = "rsync -avh";
+		if (dst_path == "/etc"){
+			// Never copy the private backup folder's mode or owner onto /etc.
+			cmd += " --no-perms --no-owner --no-group --omit-dir-times";
+		}
+		cmd += " '%s/' '%s/'".printf(escape_single_quote(src_path), escape_single_quote(dst_path));
 
 		if (exclude_list.length > 0){
 			cmd += " --exclude-from='%s'".printf(escape_single_quote(exclude_list));

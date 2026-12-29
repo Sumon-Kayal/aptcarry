@@ -39,7 +39,7 @@ public class LinuxDistro : GLib.Object{
 	public string codename = ""; // xenial
 	public string dist_full_name = ""; // Ubuntu 16.04 (xenial)
 	
-	public string package_manager = ""; // dnf, yum, apt, pacman
+	public string package_manager = ""; // apt-get or aptitude
 	public string package_arch = ""; // x86_64, amd64, i386, i686, ...
 	public string kernel_arch = ""; // x86_64, i386, i686, ...
 	public int machine_arch = 0; // 32, 64, ...
@@ -179,25 +179,21 @@ public class LinuxDistro : GLib.Object{
 			switch (name){
 			case "debian": case "ubuntu": case "linuxmint": case "lmde": case "pop": case "zorin": case "elementary":
 				return "debian";
-			case "arch": case "archlinux": case "manjaro": case "endeavouros": case "garuda":
-				return "arch";
-			case "fedora": case "rhel": case "centos": case "rocky": case "almalinux": case "ol": case "nobara":
-				return "fedora";
 			}
 		}
 		return "unknown";
 	}
 
 	public bool has_package_backend(){
-		return package_manager != "unknown" && (dist_type == "debian" || dist_type == "arch" || dist_type == "fedora");
+		return package_manager != "unknown" && dist_type == "debian";
 	}
 
 	public bool has_repo_backend(){
-		return has_package_backend() && (dist_type == "debian" || dist_type == "arch");
+		return has_package_backend() && dist_type == "debian";
 	}
 
 	public bool has_cache_backend(){
-		return has_package_backend() && (dist_type == "debian" || dist_type == "arch");
+		return has_package_backend() && dist_type == "debian";
 	}
 
 	private void check_dist_type(){
@@ -222,8 +218,6 @@ public class LinuxDistro : GLib.Object{
 		// Only fall back to executable detection when OS identity is absent.
 		if (id.length == 0 && likes.length == 0){
 			if (cmd_exists("dpkg")){ dist_type = "debian"; }
-			else if (cmd_exists("dnf") || cmd_exists("yum")){ dist_type = "fedora"; }
-			else if (cmd_exists("pacman")){ dist_type = "arch"; }
 		}
 		switch (dist_type){
 		case "debian":
@@ -231,15 +225,6 @@ public class LinuxDistro : GLib.Object{
 			if (cmd_exists("dpkg") && cmd_exists("apt-get")){
 				package_manager = cmd_exists("aptitude") ? "aptitude" : "apt-get";
 			}
-			break;
-		case "fedora":
-			dist_type_name = "Fedora / RHEL";
-			if (cmd_exists("dnf")){ package_manager = "dnf"; }
-			else if (cmd_exists("yum")){ package_manager = "yum"; }
-			break;
-		case "arch":
-			dist_type_name = "Arch";
-			if (cmd_exists("pacman")){ package_manager = "pacman"; }
 			break;
 		default:
 			dist_type_name = "Other Linux";
@@ -257,13 +242,6 @@ public class LinuxDistro : GLib.Object{
 			cmd = "dpkg --print-architecture"; // i386, amd64, ...
 			break;
 			
-		case "fedora":
-			cmd = "uname -m";
-			break;
-			
-		case "arch":
-			cmd = "uname -m";  // x86_64, i386, i686, ...
-			break;
 		}
 
 		if (cmd.length == 0){ return; }

@@ -44,14 +44,6 @@ public class PackageCacheManager : BackupManager {
 		string system_cache = "";
 
 		switch(distro.dist_type){
-		case "fedora":
-			//not supported
-			return;
-
-		case "arch":
-			system_cache = "/var/cache/pacman/pkg";
-			break;
-
 		case "debian":
 			system_cache = "/var/cache/apt/archives";
 			break;
@@ -67,9 +59,6 @@ public class PackageCacheManager : BackupManager {
 		
 		foreach(var name in list){
 			
-			if ((distro.dist_type == "arch") && !name.has_suffix(".tar.xz") && !name.has_suffix(".txz") && !name.has_suffix(".pkg.tar.zst")){
-				continue;
-			}
 
 			if ((distro.dist_type == "debian") && !name.has_suffix(".deb")){
 				continue;
@@ -106,9 +95,6 @@ public class PackageCacheManager : BackupManager {
 		
 		foreach(var name in list){
 			
-			if ((distro.dist_type == "arch") && !name.has_suffix(".tar.xz") && !name.has_suffix(".txz") && !name.has_suffix(".pkg.tar.zst")){
-				continue;
-			}
 
 			if ((distro.dist_type == "debian") && !name.has_suffix(".deb")){
 				continue;
@@ -141,27 +127,19 @@ public class PackageCacheManager : BackupManager {
 			log_msg(string.nfill(70,'-'));
 		}
 		
+		if (!copyback && !read_selections()) { return false; }
 		init_backup_path(true);
 		
 		string backup_path_distro = path_combine(files_path, distro.dist_type);
 		dir_create(backup_path_distro);
 		chmod(backup_path_distro, "a+rwx");
 
-		read_selections();
+		
 		
 		string system_cache = "";
 		string filter = "";
 
 		switch(distro.dist_type){
-		case "fedora":
-			log_error("%s: %s".printf(Messages.CACHE_NOT_SUPPORTED," dnf/yum"));
-			return false;
-
-		case "arch":
-			system_cache = "/var/cache/pacman/pkg";
-			filter = " --include=\"*.tar.xz\" --include=\"*.txz\" --include=\"*.pkg.tar.zst\" --exclude=\"*\"";
-			break;
-
 		case "debian":
 			system_cache = "/var/cache/apt/archives";
 			filter = " --include=\"*.deb\" --exclude=\"*\"";
@@ -197,13 +175,20 @@ public class PackageCacheManager : BackupManager {
 		}
 
 		log_msg("");
-		
-		update_permissions_for_backup_files();
+
+		if (status != 0){
+			log_error(Messages.BACKUP_ERROR);
+			return false;
+		}
+		if (!update_permissions_for_backup_files()){
+			log_error(Messages.BACKUP_ERROR);
+			return false;
+		}
 		
 		//log_msg(string.nfill(70,'-'));
 		log_msg(Messages.BACKUP_OK);
 
-		return (status == 0);
+		return true;
 	}
 
 	// restore ---------------------------------------
@@ -221,21 +206,12 @@ public class PackageCacheManager : BackupManager {
 			return false;
 		}
 
-		read_selections();
+		if (!read_selections()) { return false; }
 
 		string system_cache = "";
 		string filter = "";
 
 		switch(distro.dist_type){
-		case "fedora":
-			log_error("%s: %s".printf(Messages.CACHE_NOT_SUPPORTED,"dnf/yum"));
-			return false;
-			
-		case "arch":
-			system_cache = "/var/cache/pacman/pkg";
-			filter = " --include=\"*.tar.xz\" --include=\"*.txz\" --include=\"*.pkg.tar.zst\" --exclude=\"*\"";
-			break;
-
 		case "debian":
 			system_cache = "/var/cache/apt/archives";
 			filter = " --include=\"*.deb\" --exclude=\"*\"";
@@ -246,7 +222,7 @@ public class PackageCacheManager : BackupManager {
 			return false;
 		}
 
-		string cmd = "rsync -avh";
+		string cmd = "rsync -avh --no-perms --no-owner --no-group --omit-dir-times";
 
 		if (dry_run){
 			cmd += " --dry-run";
@@ -268,12 +244,23 @@ public class PackageCacheManager : BackupManager {
 		}
 
 		log_msg("");
-		update_permissions_for_restored_files(system_cache);
-		
+		if (!dry_run && status == 0){
+			// Only restored package archives: partial/ and unrelated files are untouched.
+			int permission_status = Posix.system("find '%s' -maxdepth 1 -type f -name '*.deb' -exec chown root:root '{}' + -exec chmod 644 '{}' +".printf(escape_single_quote(system_cache)));
+			if (permission_status != 0){
+				log_error(_("Failed to set restored package cache permissions"));
+				status = permission_status;
+			}
+		}
+
+		if (status != 0){
+			log_error(_("Package cache restore failed"));
+			return false;
+		}
+
 		log_msg("");
 		log_msg(Messages.RESTORE_OK);
-
-		return (status == 0);
+		return true;
 	}
 
 	// clear -----------------------------------------
@@ -284,20 +271,6 @@ public class PackageCacheManager : BackupManager {
 		
 		switch(distro.dist_type){
 			
-		case "fedora":
-			log_error("%s: %s".printf(Messages.CACHE_NOT_SUPPORTED,"dnf/yum"));
-			return false;
-
-		case "arch":
-			cmd = distro.package_manager;
-			
-			if (no_prompt){
-				cmd += " --noconfirm";
-			}
-			
-			cmd += " -Sc";
-			break;
-
 		case "debian":
 			cmd = distro.package_manager;
 			cmd += " clean";

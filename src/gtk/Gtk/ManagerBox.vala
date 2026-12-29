@@ -824,9 +824,6 @@ public class ManagerBox : Gtk.Box {
 		string std_out, std_err;
 		string cmd = "aptcarry --dump-%s".printf(item_type);
 
-		if ((App.distro.dist_type == "arch") && (item_type == "mounts")){
-			cmd = "pkexec " + cmd;
-		}
 
 		if (append_basepath_for_backup){
 			cmd += " --basepath '%s'".printf(escape_single_quote(App.basepath));
@@ -866,6 +863,10 @@ public class ManagerBox : Gtk.Box {
 			gtk_messagebox(_("Unavailable"), App.unavailable_reason(item_type), window, false);
 			return;
 		}
+		if (selection_load_failed){
+			gtk_messagebox(_("Selections Not Loaded"), _("The saved selections file could not be read. Check its permissions, then reopen this page."), window, true);
+			return;
+		}
 		
 		//check if no action required
 		bool none_selected = true;
@@ -885,13 +886,17 @@ public class ManagerBox : Gtk.Box {
 
 		if (!window.check_backup_folder()){ return; }
 
-		save_selections();
+		if (!save_selections()){
+			gtk_messagebox(_("Error"), _("Could not save the current selections. Backup was not started."), window, true);
+			return;
+		}
 		
 		// save backup ---------------------
 
 		Timeout.add(100, ()=>{
 
 			string cmd = "pkexec aptcarry --backup-%s --apply-selections".printf(item_type);
+			cmd += selections_argument();
 			
 			string basepath = App.basepath;
 
@@ -916,6 +921,8 @@ public class ManagerBox : Gtk.Box {
 	}
 
 	private uint tmr_save_selections = 0;
+	private bool load_failed = false;
+	private bool selection_load_failed = false;
 	
 	public void save_selections_delayed(){
 
@@ -930,51 +937,86 @@ public class ManagerBox : Gtk.Box {
 		});
 	}
 	
-	public void save_selections(){
+	public bool save_selections(){
 
 		log_debug("save_selections()");
-		
-		string basepath = App.basepath;
-
-		if (App.redist){
-			basepath = path_combine(App.basepath, "installer");
-		}
-			
-		string backup_path = create_backup_path(basepath);
-		
-		string exclude_list = path_combine(backup_path, "selections.list");
 		
 		string txt = "";
 		foreach(var item in items){
 			txt += "%s %s\n".printf(item.is_selected ? "+" : "-", item.name);
 		}
 		
-		file_write(exclude_list, txt, false);
-		chmod(exclude_list, "a+rwx");
+		string path = selections_path();
+		bool ok = file_write(path, txt, false);
+		if (!ok){
+			log_error(_("Failed to save selections") + ": %s".printf(path));
+			return false;
+		}
 		
-		log_debug("saved: %s".printf(exclude_list));
+		log_debug("saved: %s".printf(path));
+		return true;
+	}
 
-		//log_debug("txt: %s".printf(txt));
+	// Kept in the user's own configuration: backups written through pkexec are
+	// root-only, so the GUI cannot store selections inside them.
+	private string selections_path(){
+
+		string basepath = App.redist ? path_combine(App.basepath, "installer") : App.basepath;
+		string name = "%s-%s.list".printf(Checksum.compute_for_string(ChecksumType.SHA256, basepath), item_type);
+		return path_combine(get_user_home(), ".config/aptcarry/selections/" + name);
+	}
+
+	private string selections_argument(){
+		return " --selections-file '%s'".printf(escape_single_quote(selections_path()));
+	}
+
+	// Root is needed only to list a backup that this user cannot read.
+	private bool backup_needs_admin(){
+
+		string path = path_combine(App.basepath, item_type);
+		foreach(string dir in new string[] { path, path + "/files", path + "/data" }){
+			if (Posix.access(dir, Posix.R_OK | Posix.X_OK) != 0 && Posix.errno == Posix.EACCES){
+				return true;
+			}
+			// A folder may be ours while root-only files sit inside it.
+			try {
+				var names = Dir.open(dir);
+				string? name;
+				while ((name = names.read_name()) != null){
+					if (Posix.access(path_combine(dir, name), Posix.R_OK) != 0 && Posix.errno == Posix.EACCES){
+						return true;
+					}
+				}
+			}
+			catch (FileError e){ log_debug(e.message); }
+		}
+		return false;
 	}
 
 	public void load_selections(){
 
-		string basepath = App.basepath;
-
-		if (App.redist){
-			basepath = path_combine(App.basepath, "installer");
+		selection_load_failed = false;
+		string selections_list = selections_path();
+		if (!file_exists(selections_list)){
+			// Load legacy backup-local selections once; future saves stay in config.
+			string backup_root = App.redist
+				? path_combine(App.basepath, "installer") : App.basepath;
+			selections_list = path_combine(
+				path_combine(backup_root, item_type), "selections.list");
 		}
-			
-		string backup_path = create_backup_path(basepath);
-		
-		string selections_list = path_combine(backup_path, "selections.list");
-
 		if (!file_exists(selections_list)){ return; }
+
+		string? selections_content = file_read(selections_list);
+		if (selections_content == null){
+			log_error(_("Could not read saved selections") + ": %s".printf(selections_list));
+			selection_load_failed = true;
+			return;
+		}
 
 		var exclude_list = new Gee.ArrayList<string>();
 		var include_list = new Gee.ArrayList<string>();
 	
-		foreach(string name in file_read(selections_list).split("\n")){
+		foreach(string name in selections_content.split("\n")){
 			if (name.has_prefix("+ ")){
 				include_list.add(name[2:name.length]);
 			}
@@ -991,18 +1033,6 @@ public class ManagerBox : Gtk.Box {
 				item.is_selected = true;
 			}
 		}
-	}
-
-	public virtual string create_backup_path(string basepath){
-		
-		string backup_path = path_combine(basepath, item_type);
-
-		if (!dir_exists(backup_path)){
-			dir_create(backup_path);
-			chmod(backup_path, "a+rwx");
-		}
-		
-		return backup_path;
 	}
 
 	public virtual void parse_backend_stdout(string std_out){
@@ -1197,13 +1227,13 @@ public class ManagerBox : Gtk.Box {
 		
 		cmd += " --basepath '%s'".printf(escape_single_quote(App.basepath));
 
-		if ((App.distro.dist_type == "arch") && (item_type == "mounts")){
+		if (backup_needs_admin()){
 			cmd = "pkexec " + cmd;
 		}
 		
 		log_debug("$ " + cmd);
 		
-		exec_sync(cmd, out std_out, out std_err);
+		load_failed = (exec_sync(cmd, out std_out, out std_err) != 0);
 
 		parse_backend_stdout(std_out);
 
@@ -1213,9 +1243,9 @@ public class ManagerBox : Gtk.Box {
 
 		log_debug("count=%d".printf(items.size));
 
-		load_selections();
-		
 		select_items_for_restore();
+
+		load_selections();
 
 		is_running = false;
 	}
@@ -1235,7 +1265,17 @@ public class ManagerBox : Gtk.Box {
 			gtk_messagebox(_("Unavailable"), App.unavailable_reason(item_type), window, false);
 			return;
 		}
+		if (selection_load_failed){
+			gtk_messagebox(_("Selections Not Loaded"), _("The saved selections file could not be read. Check its permissions, then reopen this page."), window, true);
+			return;
+		}
 		
+		// A cancelled password prompt must not read as "already installed".
+		if (load_failed && items.size == 0){
+			gtk_messagebox(_("Backup Not Loaded"), _("The backup could not be read. Reopen this page and authorize, or check the backup location."), window, true);
+			return;
+		}
+
 		// check if no action required ------------------------------
 		
 		bool none_selected = true;
@@ -1265,13 +1305,17 @@ public class ManagerBox : Gtk.Box {
 		
 		if (item_type == "scripts" && gtk_messagebox_yes_no(_("Trust backup scripts?"), _("Only execute scripts you have inspected. They run with administrative privileges. Continue?"), window, true) != Gtk.ResponseType.YES){ return; }
 
-		save_selections();
+		if (!save_selections()){
+			gtk_messagebox(_("Error"), _("Could not save the current selections. Restore was not started."), window, true);
+			return;
+		}
 		
 		// restore backup ---------------------
 
 		Timeout.add(100, ()=>{
 
 			string cmd = "pkexec aptcarry --restore-%s --apply-selections".printf(item_type);
+			cmd += selections_argument();
 			if (item_type == "scripts"){ cmd += " --allow-scripts"; }
 			
 			string basepath = App.basepath;

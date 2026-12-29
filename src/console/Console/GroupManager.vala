@@ -206,11 +206,11 @@ public class GroupManager : BackupManager {
 
 	// list ----------------------
 
-	public void dump_info(){
+	public bool dump_info(){
 
 		string txt = "";
 
-		read_selections();
+		if (!read_selections()) { return false; }
 		
 		foreach(var group in groups_sorted){
 			
@@ -231,14 +231,15 @@ public class GroupManager : BackupManager {
 		}
 		
 		log_msg(txt);
+		return true;
 	}
 
-	public void dump_info_backup(){
+	public bool dump_info_backup(){
 
 		if (!dir_exists(files_path)) {
 			string msg = "%s: %s".printf(Messages.DIR_MISSING, files_path);
 			log_error(msg);
-			return;
+			return false;
 		}
 		
 		string txt = "";
@@ -248,7 +249,7 @@ public class GroupManager : BackupManager {
 		var mgr = new GroupManager(distro, current_user, basepath, dry_run, redist, apply_selections);
 		mgr.read_groups_from_folder(files_path);
 
-		read_selections();
+		if (!read_selections()) { return false; }
 	
 		foreach(var group in mgr.groups_sorted){
 			
@@ -276,6 +277,7 @@ public class GroupManager : BackupManager {
 		}
 
 		log_msg(txt);
+		return true;
 	}
 
 	public void list_groups(bool all){
@@ -298,9 +300,10 @@ public class GroupManager : BackupManager {
 		log_msg("%s: %s".printf(_("Backup"), Messages.TASK_GROUPS));
 		log_msg(string.nfill(70,'-'));
 
+		if (!read_selections()) { return false; }
 		init_backup_path();
 		
-		read_selections();
+		
 		
 		bool status = true;
 
@@ -312,14 +315,14 @@ public class GroupManager : BackupManager {
 	
 			string backup_file = path_combine(files_path, "%s.group".printf(group.name));
 			bool ok = file_write(backup_file, group.get_group_line());
-			chmod(backup_file, "a+rw");
+			chmod(backup_file, "600");
 
 			if (ok){ log_msg("%s: %s".printf(_("Saved"), backup_file.replace(basepath, "$basepath"))); }
 			else{ status = false; }
 
 			backup_file = path_combine(files_path, "%s.gshadow".printf(group.name));
 			ok = file_write(backup_file, group.get_gshadow_line());
-			chmod(backup_file, "a+rw");
+			chmod(backup_file, "600");
 
 			if (ok){ log_msg("%s: %s".printf(_("Saved"), backup_file.replace(basepath, "$basepath"))); }
 			else{ status = false; }
@@ -353,7 +356,7 @@ public class GroupManager : BackupManager {
 		bool ok = file_write(backup_file, txt);
 		
 		if (ok){
-			chmod(backup_file, "a+rw");
+			chmod(backup_file, "600");
 			log_msg("%s: %s".printf(_("Saved"), backup_file.replace(basepath, "$basepath")));
 		}
 
@@ -374,7 +377,7 @@ public class GroupManager : BackupManager {
 			return false;
 		}
 
-		read_selections();
+		if (!read_selections()) { return false; }
 		
 		bool status = true, ok;
 		
@@ -504,7 +507,7 @@ public class GroupManager : BackupManager {
 				string name = match.fetch(1);
 				string user_names = match.fetch(2);
 				
-				if (groups.has_key(name)){
+				if (groups.has_key(name) && !exclude_list.contains(name)){
 					
 					var group = groups[name];
 					

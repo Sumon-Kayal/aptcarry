@@ -1,6 +1,6 @@
 ## AptCarry User Manual
 
-AptCarry is an independently maintained fork of Tony George's Aptik. Native package targets are Ubuntu 24.04, Ubuntu 26.04 and Debian 13 (AMD64). Arch and Fedora have experimental source-build/X11 smoke coverage, not validated migration support. Package operations require the matching host backend; non-package operations only require their category prerequisites. See [Non-Debian Linux](docs/NON-DEBIAN.md). Run `aptcarry --help` for the exact options in your installed build.
+AptCarry is an independently maintained fork of Tony George's Aptik. Supported systems are Ubuntu 24.04, Ubuntu 26.04 and Debian 13 (AMD64). Run `aptcarry --help` for the exact options in your installed build.
 
 This is a development build for testing only. See the [release policy](RELEASES.md) for versioning, release gates and known limitations.
 
@@ -30,7 +30,7 @@ Commands:
   --import-missing-keys          Find and import missing keys for apt repos (requires --legacy-repos)
   --legacy-repos                 Opt in to legacy unscoped repository restoration
 
-Backends: apt (Debian & Derivatives), pacman (Arch & Derivatives; experimental)
+Backends: apt (Debian & Ubuntu)
 
 Downloaded Packages -----------------------------------
 
@@ -39,7 +39,7 @@ Commands:
   --restore-cache                Copy packages to system cache from backup
   --clear-cache                  Remove downloaded packages from system cache
 
-Backends: apt (Debian & Derivatives), pacman (Arch & Derivatives; experimental)
+Backends: apt (Debian & Ubuntu)
 
 Installed Software -----------------------------------
 
@@ -58,8 +58,7 @@ Options (--backup-packages):
   --exclude-pkg-themes           Exclude theme packages (included by default)
   --exclude-pkg-fonts            Exclude font packages (included by default)
 
-Backends: apt (Debian & Derivatives), pacman (Arch & Derivatives; experimental),
-dnf/yum (Fedora & Derivatives; experimental)
+Backends: apt (Debian & Ubuntu)
 
 User Accounts -----------------------------------
 
@@ -199,7 +198,7 @@ Common Options -----------------------------------
 
 Usage: `aptcarry --backup-all`
 
-For non-package migration, add `--data-only` to combined backup and restore commands. This skips package repositories, caches, packages and post-restore scripts. Explicit category exclusions still apply. Combined non-package restoration does not require network connectivity. Dependencies for selected operations must be installed beforehand. The option is accepted with backup/restore-all and backup/restore-home; it does not exclude users, groups, mounts or other system settings. See [non-package migration](docs/USAGE.md#non-package-migration) for examples and the [experimental non-Debian guide](docs/NON-DEBIAN.md) for source builds and compatibility limits.
+For non-package migration, add `--data-only` to combined backup and restore commands. This skips package repositories, caches, packages and post-restore scripts. Explicit category exclusions still apply. Combined non-package restoration does not require network connectivity. Dependencies for selected operations must be installed beforehand. The option is accepted with backup/restore-all and backup/restore-home; it does not exclude users, groups, mounts or other system settings. See [non-package migration](docs/USAGE.md#non-package-migration) for examples.
 
 This backs up selected categories listed below. Custom files require an explicit `--add <path>` (one path per invocation); previously archived custom files may remain in the backup directory. Backups are saved in the current directory unless an existing `--basepath <path>` is specified.
 
@@ -231,11 +230,6 @@ Following actions are executed for backup:
    2. Raw third-party `.list` files are saved for legacy restore; eligible HTTPS sources with file-based `Signed-By` are also saved in `<basepath>/repos/files/scoped-repositories.json`. Deleting a raw `.list` file alone does not exclude its scoped repository. Deselect the repository in the restore GUI (or add its name to the repository exclusion list), or remove the corresponding record from the manifest after making a copy. Otherwise a same-release restore with a matching installed vendor key can still restore it.
    3. Legacy APT keys are exported when `apt-key` is available; global key import is opt-in.
 
-2. Fedora-based distros - Not supported
-
-3. Arch-based distros   
-   1. Custom repos are read from file `/etc/pacman.conf`. Source lines are saved to file `<basepath>/repos/<repo-name>.list`.  Files can be deleted from the backup folder for unwanted repos.
-   2. Pacman keys are exported to file `<basepath>/repos/pacman.keys`
 
 #### Restore
 
@@ -248,13 +242,6 @@ Following actions are executed for restore:
    2. Eligible scoped sources are restored from the manifest only on matching distribution releases with independently installed, matching vendor keys. Raw `.list` copying and global APT key import require explicit `--legacy-repos` opt-in and a system with `apt-key`.
    3. Package information is updated by running `apt update`.
    4. Install AptCarry and its dependencies on the target before running a generated `restore-all.sh` (or a category-specific `restore-*.sh`). Review the script and the backup contents before running it. The script invokes the installed program, not the executable bundled in the backup.
-2. Fedora-based distros
-   1. Restoring repos is not supported.
-   2. Package information is updated by running `dnf check-update`
-3. Arch-based distros 
-   1. Custom repos are installed by appending the source lines to `/etc/pacman.conf`
-   2. Pacman keys are imported from file `<basepath>/repos/pacman.keys`
-   3. Package information is updated by running `pacman -Sy`
 
 ### Downloaded Packages
 
@@ -266,8 +253,6 @@ Following actions are executed for backup:
 
 1. Downloaded packages are copied from system cache to backup location `<basepath>/cache` using `rsync` command
    * Debian-based distros - Copied from `/var/cache/apt/archives`
-   * Fedora-based distros - Not supported
-   * Arch-based distros - Copied from `/var/cache/pacman/pkg`
 
 
 #### Restore
@@ -298,10 +283,8 @@ Following actions are executed for backup:
    *  Font packages - `fonts-*` are excluded if option `--exclude-pkg-fonts` is specified. You can use this option if you restore fonts using command `--restore-fonts`, and do not wish to receive updates for the packages.
    *  Packages that were auto-installed as dependencies for other packages. 
       * *Debian-based distros* - Determined using `aptitude` and will be filtered out
-      * *Other distros* - Cannot be determined and will not be filtered out
    *  Packages that are part of the Linux distribution base.
       * *Debian-based* - Read `/var/log/installer/initial-status.gz`, falling back to `/var/log/installer/initial-status` when the compressed file is absent. If installer history is absent or unreadable, a warning is reported and distribution-package filtering is skipped; other selection rules still apply. Review `selected.list` before restore.
-      * *Other distros* - Cannot be determined and will not be filtered out
 
 3. List of filtered packages are saved to `<basepath>/packages/selected.list`. This file can be further edited to comment-out or remove lines for unwanted packages.
 
@@ -312,8 +295,6 @@ Usage: `aptcarry --restore-packages`
 Following actions are executed for restore:
       1. List of packages are read from `<basepath>/packages/selected.list`. Packages that are not installed, but available in repositories, will be installed using the package manager.
       * Debian-based distros - Installed using `aptitude`, `apt-fast`, `apt-get` or `apt` in order of preference
-      * Fedora-based distros - Installed using `dnf` or `yum` in order of preference
-      * Arch-based distros - Installed using `pacman`
       2. Debian-based distros - Any deb files in backup folder `<basepath>/debs` will be installed using `apt` or `gdebi` in order of preference.
       3. Newly downloaded packages will be copied back to the backup location `<basepath>/cache`. This is useful if you use same backups to restore to another machine. The next restore will have all required packages in cache, and download will not be required while reinstalling packages.
       4. Package manager cache is cleaned after restoring packages. This removes downloaded packages which are no longer required, and saves disk space on the system.
@@ -544,14 +525,15 @@ Scripts will be sorted alphanumerically on file name and executed one by one. Sc
 
 Scripts having file name ending with tilde character `~` will be ignored. This can be used to disable individual scripts.
 
-# AptCarry Generator Plugin
+# AptCarry Migration Installer
 
-The inherited generator integration is optional and requires a separately installed `aptcarry-gen` executable. AptCarry's current native package does not provide that executable, and standalone installer generation is not part of the current validation matrix. The integration is retained for compatibility; the following describes its intended redistribution workflow, not verified support. Backups are created for only the current user account from which the installer is being generated. Backups are skipped for other users. During restore, the same backups are restored for every user account on the target system.
+AptCarry includes `aptcarry-gen`, which is installed with the native package. In GTK, choose **Create Installer**, create the redistribution backup categories, then select **Generate Installer**. The generator creates a self-extracting `.run` migration bundle from the contents of `<basepath>/installer`.
 
-Backups are created in `<basepath>/distribution` folder for generating the installer. Existing backups in `<basepath>` are not used.
+The bundle includes available repository, package selections, local DEB archives, home, mount, icon, theme, font, dconf, cron, custom-file and script backup categories. Redistribution mode intentionally omits package cache, user accounts and groups. Existing local DEB archives, custom-file backups and post-restore scripts from the parent backup are merged into the installer workspace without overwriting newer installer-specific files. Use the Installer page's script checkbox to omit scripts from the generated bundle.
 
-> This plugin must be used from a fresh user account. If you use this from your regular user account, then all your personal files in your home directory will get included in the installer. Create a new user account, login, customize the desktop, and then use this plugin to generate an installer.
+**Target requirement:** the generated bundle contains the backup payload, not the AptCarry runtime. Install the matching AptCarry package on the target Ubuntu/Debian system before running the bundle. The bundle requests administrator access, displays a confirmation prompt, and runs `aptcarry --restore-all --redist`. Use `--dry-run` to validate and preview the restore without applying changes. Generated bundles are owner-only (`0700`) by default because they may contain personal data; change permissions to make a bundle readable or executable by other users only when you intentionally share it.
 
+Post-restore scripts may contain arbitrary commands. They are included as data but are **not executed by default**. Review them before running the generated bundle with `--allow-scripts`. Do not distribute a bundle until you have inspected its home data, custom files, repository definitions and scripts.
 ### Software Repositories
 
 No changes to backup and restore steps

@@ -4,9 +4,9 @@ import contextlib
 import importlib.util
 import io
 import json
-from pathlib import Path
 import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location('repositories', Path(__file__).resolve().parents[1] / 'src/console/share/aptcarry-repositories.py')
@@ -61,9 +61,9 @@ class Repositories(unittest.TestCase):
 
     def test_noble_to_resolute_restore_refused(self):
         self.fixture('scoped-repositories.json', json.dumps({'release':{'ID':'ubuntu','VERSION_CODENAME':'noble','UBUNTU_CODENAME':'noble'},'records':[]}))
-        with patch.object(r, 'release', return_value={'ID':'ubuntu','VERSION_CODENAME':'resolute','UBUNTU_CODENAME':'resolute'}):
-            with self.assertRaisesRegex(ValueError, 'Cross-release'):
-                r.restore(self.base)
+        with patch.object(r, 'release', return_value={'ID':'ubuntu','VERSION_CODENAME':'resolute','UBUNTU_CODENAME':'resolute'}), \
+                self.assertRaisesRegex(ValueError, 'Cross-release'):
+            r.restore(self.base)
 
     def test_trixie_archive_keys(self):
         for key in ('debian-archive-keyring.pgp', 'debian-archive-keyring.gpg',
@@ -108,9 +108,9 @@ Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
 
     def test_ubuntu_manifest_refused_on_debian(self):
         self.fixture('scoped-repositories.json', json.dumps({'release':{'ID':'ubuntu','VERSION_CODENAME':'noble','UBUNTU_CODENAME':'noble'},'records':[]}))
-        with patch.object(r, 'release', return_value={'ID':'debian','VERSION_CODENAME':'trixie','UBUNTU_CODENAME':''}):
-            with self.assertRaisesRegex(ValueError, 'Cross-release'):
-                r.restore(self.base)
+        with patch.object(r, 'release', return_value={'ID':'debian','VERSION_CODENAME':'trixie','UBUNTU_CODENAME':''}), \
+                self.assertRaisesRegex(ValueError, 'Cross-release'):
+            r.restore(self.base)
 
     def test_old_manifest_debian_archive_skipped(self):
         rel = {'ID':'debian','VERSION_CODENAME':'trixie','UBUNTU_CODENAME':''}
@@ -149,9 +149,9 @@ Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
 
     def test_cross_release_refused(self):
         self.fixture('scoped-repositories.json', json.dumps({'release':{'ID':'ubuntu','VERSION_CODENAME':'jammy'},'records':[]}))
-        with patch.object(r, 'release', return_value={'ID':'ubuntu','VERSION_CODENAME':'noble'}):
-            with self.assertRaisesRegex(ValueError, 'Cross-release'):
-                r.restore(self.base)
+        with patch.object(r, 'release', return_value={'ID':'ubuntu','VERSION_CODENAME':'noble'}), \
+                self.assertRaisesRegex(ValueError, 'Cross-release'):
+            r.restore(self.base)
 
     def test_inventory_includes_main_list_and_exclusions(self):
         p = self.fixture('sources.list', 'deb [signed-by=/etc/apt/keyrings/vendor.gpg] https://example.org/apt noble main\n')
@@ -203,5 +203,33 @@ Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
         self.assertEqual(set().union(*(r.source_coverage(x) for x in missing)),
                          r.source_coverage(target) - r.source_coverage(e))
         self.assertEqual(r.uncovered_sources(target, [e] + missing), [])
+
+    def test_scoped_rejects_embedded_credentials(self):
+        for uri in (
+            'https://user:secret@example.org/apt/',
+            'https://token@example.org/apt/',
+            'https://@example.org/apt/',
+        ):
+            with self.subTest(uri=uri):
+                entry = {'Types':'deb','URIs':uri,'Suites':'noble','Components':'main','Signed-By':'/etc/apt/keyrings/vendor.gpg'}
+                with self.assertRaisesRegex(ValueError, 'embedded credentials'):
+                    r.scoped(entry)
+
+    def test_embedded_credentials_refused_on_restore(self):
+        rel = {'ID':'ubuntu','VERSION_CODENAME':'noble','UBUNTU_CODENAME':'noble'}
+        for uri in (
+            'https://user:secret@example.org/apt/',
+            'https://token@example.org/apt/',
+            'https://@example.org/apt/',
+            'https://example.org/ok/ https://user:secret@other.example.org/apt/',
+        ):
+            with self.subTest(uri=uri):
+                entry = {'Types':'deb','URIs':uri,'Suites':'noble','Components':'main','Signed-By':'/etc/apt/keyrings/vendor.gpg'}
+                self.fixture('scoped-repositories.json', json.dumps({'release':rel,'records':[{'name':'vendor','entry':entry}]}))
+                with patch.object(r, 'release', return_value=rel), \
+                        self.assertRaisesRegex(ValueError, 'embedded credentials'):
+                    r.restore(self.base)
+        self.assertFalse(r.has_embedded_credentials({'URIs': 'https://example.org/@scope/apt/'}))
+        self.assertTrue(r.has_embedded_credentials({'uris': 'https://user:secret@example.org/apt/'}))
 
 if __name__ == '__main__': unittest.main()

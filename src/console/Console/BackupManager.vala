@@ -43,6 +43,8 @@ public class BackupManager : GLib.Object {
 	protected bool apply_selections = false;
 	protected Gee.ArrayList<string> exclude_list = new Gee.ArrayList<string>();
 	protected Gee.ArrayList<string> include_list = new Gee.ArrayList<string>();
+	private bool selections_loaded = false;
+	private bool selections_valid = true;
 	
 	public BackupManager(LinuxDistro? _distro,  User? _current_user, string _basepath, bool _dry_run, bool _redist, bool _apply_selections,  string _item_name){
 
@@ -86,25 +88,65 @@ public class BackupManager : GLib.Object {
 		secure_backup_path(files_path, true);
 	}
 
-	public void read_selections(){
+	public bool read_selections(){
 
+		if (selections_loaded){ return selections_valid; }
 		include_list.clear();
 		exclude_list.clear();
-		
-		if (!apply_selections){ return; }
 
-		string selections_list = path_combine(backup_path, "selections.list");
+		if (!apply_selections){
+			selections_loaded = true;
+			return true;
+		}
 
-		if (!file_exists(selections_list)){ return; }
+		string selections_list = (App.selections_file.length > 0)
+			? App.selections_file : path_combine(backup_path, "selections.list");
 
-		foreach(string name in file_read(selections_list).split("\n")){
-			if (name.has_prefix("+ ")){
-				include_list.add(name[2:name.length]);
+		if (!file_exists(selections_list)){
+			log_error(_("Selection file is missing") + ": %s".printf(selections_list));
+			selections_loaded = true;
+			selections_valid = false;
+			return false;
+		}
+
+		string? selections_content = file_read(selections_list);
+		if (selections_content == null){
+			log_error(_("Failed to read selection file") + ": %s".printf(selections_list));
+			selections_loaded = true;
+			selections_valid = false;
+			return false;
+		}
+
+		bool has_entries = false;
+		foreach(string raw_name in selections_content.split("\n")){
+			string name = raw_name;
+			if (name.has_suffix("\r")){ name = name.substring(0, name.length - 1); }
+			if (name.strip().length == 0){ continue; }
+			if (name.has_prefix("+ ") && name.substring(2).strip().length > 0){
+				include_list.add(name.substring(2));
+				has_entries = true;
 			}
-			else if (name.has_prefix("- ")){
-				exclude_list.add(name[2:name.length]);
+			else if (name.has_prefix("- ") && name.substring(2).strip().length > 0){
+				exclude_list.add(name.substring(2));
+				has_entries = true;
+			}
+			else{
+				log_error(_("Invalid selection entry") + ": %s".printf(name));
+				selections_loaded = true;
+				selections_valid = false;
+				return false;
 			}
 		}
+
+		if (!has_entries){
+			log_error(_("Selection file contains no entries") + ": %s".printf(selections_list));
+			selections_loaded = true;
+			selections_valid = false;
+			return false;
+		}
+
+		selections_loaded = true;
+		return true;
 	}
 
 	public virtual bool update_permissions_for_backup_files() {

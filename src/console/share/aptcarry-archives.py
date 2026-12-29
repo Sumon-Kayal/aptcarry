@@ -2,11 +2,12 @@
 """Conservative tar restoration for trusted AptCarry backups. GPL-3.0-or-later."""
 import argparse
 import ctypes
+import errno
 import os
 import pwd
-from pathlib import Path, PurePosixPath
 import stat
 import tarfile
+from pathlib import Path, PurePosixPath
 
 
 def checked_name(name):
@@ -82,7 +83,8 @@ def restore(source, destination, check=False, inspect_destination=True):
                 def guarded(member, path):
                     inspect_target(root, checked_name(member.name))
                     return tarfile.tar_filter(member, path)
-                archive.extractall(root, members=members, filter=guarded)
+                # validate() checked every member, and guarded() re-checks each one.
+                archive.extractall(root, members=members, filter=guarded)  # nosec B202
     print('Archive validated' if check else 'Archive restored')
 
 
@@ -110,19 +112,53 @@ def protect(path, mode):
         os.close(fd)
 
 
+def protect_fd(fd, mode):
+    """Apply ownership and mode to an already-open, verified object."""
+    info = os.fstat(fd)
+    if not (stat.S_ISREG(info.st_mode) or stat.S_ISDIR(info.st_mode)):
+        raise ValueError('Unexpected backup file type')
+    if stat.S_ISREG(info.st_mode) and info.st_nlink != 1:
+        raise ValueError('Hard-linked backup file')
+    if os.geteuid() == 0:
+        os.fchown(fd, *caller_identity())
+    os.fchmod(fd, mode)
+
+
 def protect_tree(root):
-    protect(root, 0o700)
-    for directory, folders, files in os.walk(root, followlinks=False):
-        for folder in folders[:]:
-            path = Path(directory) / folder
-            if path.is_symlink():
-                folders.remove(folder)
-                continue
-            protect(path, 0o700)
-        for name in files:
-            path = Path(directory) / name
-            if not path.is_symlink():
-                protect(path, 0o600)
+    """Harden a tree using directory-relative, no-follow file descriptors."""
+    root_fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    try:
+        protect_fd(root_fd, 0o700)
+
+        def walk(directory_fd):
+            with os.scandir(os.dup(directory_fd)) as entries:
+                for entry in entries:
+                    try:
+                        child_fd = os.open(
+                            entry.name,
+                            os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC,
+                            dir_fd=directory_fd,
+                        )
+                    except FileNotFoundError:
+                        continue
+                    except OSError as exc:
+                        if exc.errno == errno.ELOOP:  # Skip symlinks without following them.
+                            continue
+                        raise
+                    try:
+                        info = os.fstat(child_fd)
+                        if stat.S_ISDIR(info.st_mode):
+                            protect_fd(child_fd, 0o700)
+                            walk(child_fd)
+                        elif stat.S_ISREG(info.st_mode):
+                            protect_fd(child_fd, 0o600)
+                        # Symlinks and special files are never followed or changed.
+                    finally:
+                        os.close(child_fd)
+
+        walk(root_fd)
+    finally:
+        os.close(root_fd)
 
 
 def publish_home_generation(staged, active):
@@ -191,8 +227,8 @@ def main():
     try:
         if args.protect:
             path, mode = args.protect
-            if mode not in ('600', '700'):
-                raise ValueError('Invalid private backup mode')
+            if mode not in ('600', '700', '711', '755'):
+                raise ValueError('Invalid backup mode')
             protect(path, int(mode, 8))
         elif args.protect_tree:
             protect_tree(args.protect_tree)
