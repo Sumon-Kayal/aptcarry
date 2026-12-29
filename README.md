@@ -157,7 +157,8 @@ The project includes native package builds and automated regression tests. See [
 | Workflow | Purpose |
 | --- | --- |
 | [Build and test](.github/workflows/build.yml) | Native AMD64 builds, CLI/GTK regression gate, GUI diagnostics and manual multi-target packages/debug/both |
-| [Release](.github/workflows/release.yml) | Manual full release bundle or version-tagged publication gated on all regression checks |\n| [Test release](.github/workflows/test-release.yml) | Manual branch and architecture selection; native DEB in a checksummed 73-hour test bundle |
+| [Release](.github/workflows/release.yml) | Manual full release bundle or version-tagged publication gated on all regression checks |
+| [Test release](.github/workflows/test-release.yml) | Manual branch and architecture selection; native DEB in a checksummed 73-hour test bundle |
 | [CodeQL](.github/workflows/codeql.yml) | Security analysis |
 | [Code quality](.github/workflows/code-quality.yml) | Lint, workflow security and secret scanning |
 
