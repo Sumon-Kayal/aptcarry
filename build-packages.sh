@@ -1,6 +1,10 @@
 #!/bin/bash
 set -euo pipefail
-cd -- "$(dirname -- "$0")"
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+if [[ ${APT_CARRY_BUILD_LOG_ACTIVE:-0} != 1 ]]; then
+    exec bash "$script_dir/scripts/build-log.sh" "$0" "$@"
+fi
+cd -- "$script_dir"
 if [[ ${1:-} == --install-deps ]]; then
     shift
     elevate=()
