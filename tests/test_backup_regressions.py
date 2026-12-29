@@ -283,10 +283,12 @@ class ReviewRegressionTests(unittest.TestCase):
         self.assertIn("Posix.stat(file_path, out orig_info)", body)
         self.assertIn("Posix.mode_t mode = has_orig ? (orig_info.st_mode & 0777) : 0600;", body)
         self.assertIn("Posix.S_ISREG(orig_info.st_mode)", body)
-        self.assertIn("Follow a valid fstab symlink", body)
+        self.assertIn('resolve_system_file_path("/etc/fstab")', body)
         self.assertIn("Posix.chown(file_path, uid, gid) == 0 && Posix.chmod(file_path, mode) == 0;", body)
         self.assertNotIn("Posix.chmod(file_path, 0644)", body)
-        self.assertLess(body.index("Posix.stat(file_path, out orig_info)"), body.index("Posix.system(cmd)"))
+        self.assertLess(body.index('resolve_system_file_path("/etc/fstab")'), body.index("Posix.stat(file_path, out orig_info)"))
+        self.assertIn("FileUtils.rename(file_path, backup_file)", body)
+        self.assertIn("Posix.chmod(backup_file, 0600)", body)
 
     def test_legacy_repo_restore_rejects_embedded_credentials(self):
         source = (ROOT / "src/console/Console/RepoManager.vala").read_text()
