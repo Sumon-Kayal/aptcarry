@@ -272,7 +272,7 @@ public class ThemeManager : BackupManager {
 
 		string txt = "";
 
-		read_selections();
+		if (!read_selections()) { return; }
 		
 		foreach(var theme in themes_sorted){
 			
@@ -307,7 +307,7 @@ public class ThemeManager : BackupManager {
 
 		string txt = "";
 
-		read_selections();
+		if (!read_selections()) { return; }
 		
 		foreach(var theme in themes_sorted){
 
@@ -346,9 +346,10 @@ public class ThemeManager : BackupManager {
 		log_msg("%s: %s".printf(_("Backup"), (type == "themes") ? Messages.TASK_THEMES : Messages.TASK_ICONS));
 		log_msg(string.nfill(70,'-'));
 
+		if (!read_selections()) { return false; }
 		init_backup_path();
 
-		read_selections();
+		
 
 		save_exclude_list();
 
@@ -417,7 +418,7 @@ public class ThemeManager : BackupManager {
 			return false;
 		}
 
-		read_selections();
+		if (!read_selections()) { return false; }
 
 		if (archive_conflict){ return false; }
 		bool status = true;
