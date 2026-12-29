@@ -2,6 +2,7 @@
 import base64
 import io
 import os
+import stat
 import subprocess
 import tarfile
 import tempfile
@@ -47,6 +48,7 @@ class InstallerGenerationTests(unittest.TestCase):
             result, output = self.run_generator(Path(directory))
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertTrue(os.access(output, os.X_OK))
+            self.assertEqual(stat.S_IMODE(output.stat().st_mode), 0o700)
             syntax = subprocess.run(
                 ["sh", "-n", str(output)], text=True, capture_output=True, check=False
             )
