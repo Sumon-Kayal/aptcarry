@@ -184,9 +184,10 @@ public class FontManager : BackupManager {
 		
 		string system_path = "/usr/share/fonts";
 		
+		if (!read_selections()) { return false; }
 		init_backup_path();
 
-		read_selections();
+		
 
 		// exclude list for rsync ---------------------------------------
 
