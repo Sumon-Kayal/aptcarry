@@ -2,7 +2,7 @@
 
 [Back to README](../README.md)
 
-The CLI and GTK frontend are maintained together. Supported systems are Ubuntu 24.04, Ubuntu 26.04 and Debian 13 (AMD64).
+The CLI and GTK frontend are maintained together. The only supported build targets are Ubuntu 24.04, Ubuntu 26.04 and Debian 13 (AMD64).
 
 ## Building from Source
 
@@ -148,9 +148,9 @@ The automated build process verifies:
 
 Public releases are generated using version tags matching `debian/changelog`. Prefix the Debian version with `v` and replace any `~` with `-` because Git does not permit `~` in tag names. For example, `1.0.0~dev4` requires `v1.0.0-dev4`, and `1.0.0` requires `v1.0.0`. Mismatched tags fail before native package builds or release publication.
 
-The release workflow independently builds packages for supported distributions and publishes the packages, source archive, and checksums. All prerelease tags are marked as GitHub prereleases. Stable tags require version-specific maintainer approval in [RELEASES.md](../RELEASES.md) after the documented runtime and security gates are met. Use **Test release → Run workflow** on a branch or tag for the full bundle, or **Release → Run workflow** with `test-artifacts` (the default). Both create the same seven deliverables plus SHA256SUMS without publication. Use Build and test for selected individual native/debug builds. To publish, dispatch from the actual existing version tag and choose `publish`; `release_tag` is optional confirmation, not a checkout override. Every release build uses the triggering commit, and publication requires that commit to be merged into the default branch. Actions cache access is disabled. Configure the GPG signing environment and secrets in [RELEASES.md](../RELEASES.md#manual-tag-selection-and-release-signing); publication requires a verified detached signature of SHA256SUMS. Test artifacts remain unsigned and do not require credentials. Tag pushes continue to publish automatically only after all three release DEB builds, experimental Arch/Fedora package and GUI checks, source archive generation and AppImage assembly pass. No branch dispatch or partial build can publish.
+Release workflows build three native AMD64 Debian packages (Ubuntu 24.04, Ubuntu 26.04 and Debian 13) plus one complete source archive. The assembled bundle contains exactly those four assets and `SHA256SUMS`; no AppImage or Arch/Fedora package is produced. All prerelease tags are marked as GitHub prereleases. Stable tags require version-specific maintainer approval in [RELEASES.md](../RELEASES.md) after the documented runtime and security gates are met. Use **Test release → Run workflow** or **Release → Run workflow** with `test-artifacts` (the default) for an unsigned artifact-only bundle. Use **Build and test** for selected individual native/debug builds. To publish, dispatch from the actual existing version tag and choose `publish`; `release_tag` is optional confirmation, not a checkout override. Every release build uses the triggering commit, and publication requires that commit to be merged into the default branch. Actions cache access is disabled. Configure the GPG signing environment and secrets in [RELEASES.md](../RELEASES.md#manual-tag-selection-and-release-signing); publication requires a verified detached signature of `SHA256SUMS`. Tag pushes publish only after all three native package builds, source archive assembly, exact four-asset validation and signature verification pass. No branch dispatch or partial build can publish.
 
-The fixed release cadence targets fortnightly development builds, monthly alpha/beta milestones during active development, and six-monthly stable feature releases when quality gates pass. AptCarry remains a development build: partial backup functionality has been observed on Linux Mint, but full migration is not yet verified.
+AptCarry remains a development build. Full backup and restore migration has not yet been verified; derivative distributions are not supported targets.
 
 ## Project Structure
 
