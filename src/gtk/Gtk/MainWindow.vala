@@ -124,17 +124,17 @@ public class MainWindow : Window {
 			// -1 is the unset first-run position; keep GTK's centering default.
 			if (x != -1 || y != -1){
 				for (int i = 0; i < display.get_n_monitors(); i++){
-				var monitor = display.get_monitor(i);
-				if (monitor == null){ continue; }
-				Gdk.Rectangle geometry = monitor.get_geometry();
-				// Restore when any part of the saved window intersects this
-				// monitor; a valid window may span adjacent displays.
-				if (x < geometry.x + geometry.width && x + window_width > geometry.x
-					&& y < geometry.y + geometry.height && y + window_height > geometry.y){
-					position_on_monitor = true;
-					break;
+					var monitor = display.get_monitor(i);
+					if (monitor == null){ continue; }
+					Gdk.Rectangle geometry = monitor.get_geometry();
+					// Restore when any part of the saved window intersects this
+					// monitor; a valid window may span adjacent displays.
+					if (x < geometry.x + geometry.width && x + window_width > geometry.x
+						&& y < geometry.y + geometry.height && y + window_height > geometry.y){
+						position_on_monitor = true;
+						break;
+					}
 				}
-			}
 			}
 			if (position_on_monitor){
 				window_position = WindowPosition.NONE;
