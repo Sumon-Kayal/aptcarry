@@ -50,22 +50,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - distribution: ubuntu-24.04
-            label: Ubuntu 24.04
-            image: ubuntu:24.04
-            artifact: aptcarry-noble-amd64
-            evidence: license-evidence-noble
-          - distribution: ubuntu-26.04
-            label: Ubuntu 26.04
-            image: ubuntu:26.04
-            artifact: aptcarry-resolute-amd64
-            evidence: license-evidence-resolute
-          - distribution: debian-13
-            label: Debian 13
-            image: debian:13
-            artifact: aptcarry-trixie-amd64
-            evidence: license-evidence-trixie
+        distribution: ${{ fromJSON((inputs.distribution || 'all') == 'all' && '["ubuntu-24.04","ubuntu-26.04","debian-13"]' || format('["{0}"]', replace(inputs.distribution, ',', '","'))) }}
     steps:
       - name: Install native build dependencies
         run: |
