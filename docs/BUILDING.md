@@ -36,6 +36,47 @@ sudo apt install \
 
 The existing VTE compatibility fallback for versions older than 0.52 is retained for source compatibility. Current native build targets remain Ubuntu 24.04, Ubuntu 26.04 and Debian 13; the fallback does not imply support for older distributions.
 
+### Build a Debian package locally for the current machine
+
+The local package builder creates **one native DEB for the machine you are currently running**. It does not cross-build packages for the other supported distributions. Run it only on one of these supported AMD64 systems:
+
+- Ubuntu 24.04 LTS (Noble)
+- Ubuntu 26.04 LTS (Resolute)
+- Debian 13 (Trixie, the current supported Debian stable release)
+
+First, confirm the operating system release and architecture:
+
+```bash
+. /etc/os-release
+printf 'System: %s %s (%s)\\n' "$ID" "$VERSION_ID" "$VERSION_CODENAME"
+printf 'Architecture: %s\\n' "$(dpkg --print-architecture)"
+```
+
+Proceed only when the values identify Ubuntu `24.04` / `noble`, Ubuntu `26.04` / `resolute`, or Debian `13` / `trixie`, and the architecture is `amd64`. Do not use this procedure to produce a package for a different distribution or release.
+
+From the repository root, install the required build dependencies and build the package:
+
+```bash
+./build-packages.sh --install-deps
+```
+
+The script installs the Debian packaging and application build dependencies, checks the declared package build dependencies, and invokes `dpkg-buildpackage -us -uc -b` on the current machine. It builds the native package without signing it. The resulting DEB and its SHA256 checksum are written to `dist/`.
+
+Verify the generated checksum:
+
+```bash
+cd dist
+sha256sum -c SHA256SUMS
+```
+
+Install the locally built package when ready:
+
+```bash
+sudo apt install ./aptcarry_*.deb
+```
+
+Build on each target distribution separately if you need packages for all three supported systems. For cross-distribution release bundles, use the GitHub Actions native build/release workflows instead.
+
 ### Compile the Application
 
 ```bash
