@@ -1024,6 +1024,8 @@ public class MainWindow : Window {
 	// Exercise sidebar construction without starting privileged operations.
 	public bool smoke_test_capabilities(){
 		var previous = App.guimode;
+		var previous_redist = App.redist;
+		App.redist = true;
 		App.guimode = GUIMode.EXPERT;
 		guimode_changed();
 		bool ok = true;
@@ -1038,6 +1040,7 @@ public class MainWindow : Window {
 		if (!box_all.smoke_test_profiles()){ ok = false; }
 		if (!smoke_test_navigation()){ ok = false; }
 		App.guimode = previous;
+		App.redist = previous_redist;
 		guimode_changed();
 		stdout.printf("GUI capability smoke: %s\n", ok ? "OK" : "FAILED");
 		return ok;
