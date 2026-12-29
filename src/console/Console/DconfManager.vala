@@ -43,7 +43,7 @@ public class DconfManager : BackupManager {
 		var mgr = new UserManager(distro, current_user, basepath, dry_run, redist, apply_selections);
 		mgr.query_users(false);
 
-		read_selections();
+		if (!read_selections()) { return; }
 		
 		foreach(var user in mgr.users_sorted){
 			
@@ -79,7 +79,7 @@ public class DconfManager : BackupManager {
 		var mgr = new UserManager(distro, current_user, basepath, dry_run, redist, apply_selections);
 		mgr.query_users(false);
 
-		read_selections();
+		if (!read_selections()) { return; }
 		
 		foreach(var user in mgr.users_sorted){
 			
@@ -133,9 +133,10 @@ public class DconfManager : BackupManager {
 		log_msg("%s: %s".printf(_("Backup"), Messages.TASK_DCONF));
 		log_msg(string.nfill(70,'-'));
 		
+		if (!read_selections()) { return false; }
 		init_backup_path();
 
-		read_selections();
+		
 		
 		// backup -----------------------------------
 
@@ -217,7 +218,7 @@ public class DconfManager : BackupManager {
 			return false;
 		}
 
-		read_selections();
+		if (!read_selections()) { return false; }
 		
 		// backup -----------------------------------
 
