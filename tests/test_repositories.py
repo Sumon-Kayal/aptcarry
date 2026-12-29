@@ -204,6 +204,17 @@ Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
                          r.source_coverage(target) - r.source_coverage(e))
         self.assertEqual(r.uncovered_sources(target, [e] + missing), [])
 
+    def test_scoped_rejects_embedded_credentials(self):
+        for uri in (
+            'https://user:secret@example.org/apt/',
+            'https://token@example.org/apt/',
+            'https://@example.org/apt/',
+        ):
+            with self.subTest(uri=uri):
+                entry = {'Types':'deb','URIs':uri,'Suites':'noble','Components':'main','Signed-By':'/etc/apt/keyrings/vendor.gpg'}
+                with self.assertRaisesRegex(ValueError, 'embedded credentials'):
+                    r.scoped(entry)
+
     def test_embedded_credentials_refused_on_restore(self):
         rel = {'ID':'ubuntu','VERSION_CODENAME':'noble','UBUNTU_CODENAME':'noble'}
         for uri in (
