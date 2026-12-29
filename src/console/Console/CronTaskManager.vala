@@ -141,9 +141,10 @@ public class CronTaskManager : BackupManager {
 		log_msg("%s: %s".printf(_("Backup"), Messages.TASK_CRON));
 		log_msg(string.nfill(70,'-'));
 		
+		if (!read_selections()) { return false; }
 		init_backup_path();
 		
-		read_selections();
+		
 
 		// backup users -----------------------------------
 
@@ -278,7 +279,7 @@ public class CronTaskManager : BackupManager {
 			return false;
 		}
 
-		read_selections();
+		if (!read_selections()) { return false; }
 		
 		// restore users -----------------------------------
 
