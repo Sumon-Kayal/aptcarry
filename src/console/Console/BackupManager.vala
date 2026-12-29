@@ -117,14 +117,17 @@ public class BackupManager : GLib.Object {
 			return false;
 		}
 
+		bool has_entries = false;
 		foreach(string raw_name in selections_content.split("\n")){
 			string name = raw_name.strip();
 			if (name.length == 0){ continue; }
 			if (name.has_prefix("+ ") && name.substring(2).strip().length > 0){
 				include_list.add(name.substring(2).strip());
+				has_entries = true;
 			}
 			else if (name.has_prefix("- ") && name.substring(2).strip().length > 0){
 				exclude_list.add(name.substring(2).strip());
+				has_entries = true;
 			}
 			else{
 				log_error(_("Invalid selection entry") + ": %s".printf(name));
@@ -132,6 +135,13 @@ public class BackupManager : GLib.Object {
 				selections_valid = false;
 				return false;
 			}
+		}
+
+		if (!has_entries){
+			log_error(_("Selection file contains no entries") + ": %s".printf(selections_list));
+			selections_loaded = true;
+			selections_valid = false;
+			return false;
 		}
 
 		selections_loaded = true;
