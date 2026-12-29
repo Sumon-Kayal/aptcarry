@@ -337,6 +337,8 @@ public class FontManager : BackupManager {
 			return false;
 		}
 
+		if (!read_selections()) { return false; }
+
 		string list_file = save_exclude_list();
 
 		string cmd = "rsync -avh";
