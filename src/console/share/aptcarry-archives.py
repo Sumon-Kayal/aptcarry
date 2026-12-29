@@ -131,7 +131,7 @@ def protect_tree(root):
         protect_fd(root_fd, 0o700)
 
         def walk(directory_fd):
-            with os.scandir(directory_fd) as entries:
+            with os.scandir(os.dup(directory_fd)) as entries:
                 for entry in entries:
                     try:
                         child_fd = os.open(
