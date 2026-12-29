@@ -329,15 +329,11 @@ namespace TeeJee.FileSystem{
 			stream.flush();
 
 			if (Posix.fchown(fd, info.st_uid, info.st_gid) != 0){
-				Posix.Stat temp_info;
-				if (Posix.fstat(fd, out temp_info) != 0
-					|| temp_info.st_uid != info.st_uid || temp_info.st_gid != info.st_gid){
-					log_error("%s: %s".printf(file_path, Posix.strerror(Posix.errno)));
-					Posix.close(fd);
-					fd = -1;
-					FileUtils.unlink(temp_path);
-					return false;
-				}
+				log_error("%s: %s".printf(file_path, Posix.strerror(Posix.errno)));
+				Posix.close(fd);
+				fd = -1;
+				FileUtils.unlink(temp_path);
+				return false;
 			}
 			if (Posix.fchmod(fd, info.st_mode & 07777) != 0){
 
