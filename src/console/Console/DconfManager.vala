@@ -36,14 +36,14 @@ public class DconfManager : BackupManager {
 
 	// list ----------------------
 
-	public void dump_info(){
+	public bool dump_info(){
 
 		string txt = "";
 
 		var mgr = new UserManager(distro, current_user, basepath, dry_run, redist, apply_selections);
 		mgr.query_users(false);
 
-		if (!read_selections()) { return; }
+		if (!read_selections()) { return false; }
 		
 		foreach(var user in mgr.users_sorted){
 			
@@ -64,14 +64,15 @@ public class DconfManager : BackupManager {
 		}
 
 		log_msg(txt);
+		return true;
 	}
 
-	public void dump_info_backup(){
+	public bool dump_info_backup(){
 
 		if (!dir_exists(files_path)) {
 			string msg = "%s: %s".printf(Messages.DIR_MISSING, files_path);
 			log_error(msg);
-			return;
+			return false;
 		}
 
 		string txt = "";
@@ -79,7 +80,7 @@ public class DconfManager : BackupManager {
 		var mgr = new UserManager(distro, current_user, basepath, dry_run, redist, apply_selections);
 		mgr.query_users(false);
 
-		if (!read_selections()) { return; }
+		if (!read_selections()) { return false; }
 		
 		foreach(var user in mgr.users_sorted){
 			
@@ -104,6 +105,7 @@ public class DconfManager : BackupManager {
 		}
 
 		log_msg(txt);
+		return true;
 	}
 	
 	public void list_dconf_settings(string userlist){
