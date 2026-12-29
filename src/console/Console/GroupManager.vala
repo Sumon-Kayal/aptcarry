@@ -210,7 +210,7 @@ public class GroupManager : BackupManager {
 
 		string txt = "";
 
-		read_selections();
+		if (!read_selections()) { return; }
 		
 		foreach(var group in groups_sorted){
 			
@@ -248,7 +248,7 @@ public class GroupManager : BackupManager {
 		var mgr = new GroupManager(distro, current_user, basepath, dry_run, redist, apply_selections);
 		mgr.read_groups_from_folder(files_path);
 
-		read_selections();
+		if (!read_selections()) { return; }
 	
 		foreach(var group in mgr.groups_sorted){
 			
@@ -298,9 +298,10 @@ public class GroupManager : BackupManager {
 		log_msg("%s: %s".printf(_("Backup"), Messages.TASK_GROUPS));
 		log_msg(string.nfill(70,'-'));
 
+		if (!read_selections()) { return false; }
 		init_backup_path();
 		
-		read_selections();
+		
 		
 		bool status = true;
 
@@ -374,7 +375,7 @@ public class GroupManager : BackupManager {
 			return false;
 		}
 
-		read_selections();
+		if (!read_selections()) { return false; }
 		
 		bool status = true, ok;
 		
