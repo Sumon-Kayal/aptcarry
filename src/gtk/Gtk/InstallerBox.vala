@@ -174,7 +174,7 @@ public class InstallerBox : Gtk.Box {
 		hbox.add(btn_generate);
 		//sg.add_widget(btn_generate);
 
-		label = new Gtk.Label(format_text(_("Generate installer from backup files"), false, true, false));
+		label = new Gtk.Label(format_text(_("Build a self-extracting bundle. The target must have the matching AptCarry CLI installed; included scripts remain disabled unless explicitly approved."), false, true, false));
 		label.set_use_markup(true);
 		hbox.add(label);
 
