@@ -82,6 +82,25 @@ sudo apt install ./aptcarry_*.deb
 > [!IMPORTANT]
 > Always install the package built for your distribution. Packages compiled for different distribution releases may have incompatible library dependencies.
 
+### Short-lived manual test package
+
+For targeted testing of an unreleased branch, use **Actions → Test release → Run workflow**. Select the branch in GitHub's workflow branch selector (or supply the optional `branch` override), then choose `amd64` or `arm64`. The ARM64 option is an experimental CI test target only; AptCarry's supported release packages remain AMD64 for Ubuntu 24.04, Ubuntu 26.04 and Debian 13.
+
+Download the resulting `aptcarry-test-...` artifact. It contains a `.tar.gz` bundle and a detached `.sha256` checksum file. Verify the archive before extracting it:
+
+```bash
+sha256sum -c AptCarry-test-*.tar.gz.sha256
+tar -xzf AptCarry-test-*.tar.gz
+```
+
+Run the bundle's verifier before installing the DEB:
+
+```bash
+./verify.sh
+```
+
+The verifier checks the inner SHA256 manifest and rejects the bundle after its exact 73-hour validity window. GitHub's artifact retention is four days because Actions retention accepts whole-day values; the embedded expiry check, not the storage expiry, defines the package's test validity. This workflow does not create a GitHub Release or sign a production package.
+
 ### Native Debian package uninstallation
 
 ```bash
