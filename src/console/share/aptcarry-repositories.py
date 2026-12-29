@@ -287,14 +287,14 @@ def restore(base, exclude=frozenset()):
         if not key.is_file() or fingerprints(key.read_bytes()) != expected_fingerprints:
             print(f'Skipped: install verified vendor key first: {key}', file=sys.stderr)
             continue
-        prepared.append((record, entry, key, data))
+        prepared.append((record, entry))
 
     # Never trust a backup key automatically: require an independently installed matching key.
     existing = []
     for path in list(Path('/etc/apt/sources.list.d').glob('*')) + [Path('/etc/apt/sources.list')]:
         if path.is_file() and path.suffix in ('.list','.sources'):
             existing.extend(entries(path))
-    for record, entry, key, data in prepared:
+    for record, entry in prepared:
         if record.get('name') in exclude:
             continue
         missing = uncovered_sources(entry, existing)
