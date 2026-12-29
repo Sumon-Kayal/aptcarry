@@ -250,14 +250,6 @@ The original main-branch application icon is restored unchanged; its individual 
 
 ---
 
-<div align="center">
-
-<img src="src/gtk/share/pixmaps/aptcarry-gtk.svg" width="48" alt="AptCarry">
-
-**AptCarry**
-
-*New installation. Same environment.*
-
 Made for the Linux community.
 
 [GitHub](https://github.com/Sumon-Kayal/aptcarry) · [Issues](https://github.com/Sumon-Kayal/aptcarry/issues) · [Releases](https://github.com/Sumon-Kayal/aptcarry/releases)
