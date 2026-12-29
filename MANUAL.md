@@ -4,7 +4,7 @@ AptCarry is an independently maintained fork of Tony George's Aptik. The only su
 
 This is a development build for testing only. The supported targets are Ubuntu 24.04, Ubuntu 26.04 and Debian 13 (AMD64); other distributions and derivatives are not supported. See the [release policy](RELEASES.md) for versioning, release gates and known limitations.
 
-Sensitive user/group, mount, repository and cron backup files are stored with owner-only permissions. Older files in these categories are tightened during a later administrative run. Restore preserves existing system-file owners and permissions for account, mount and configuration files, and repository restore rejects embedded username/password credentials. These safeguards do not encrypt backups or replace independent backups; see [Backup Safety](docs/SECURITY.md).
+New sensitive user/group, mount, repository and cron backup files are stored with owner-only permissions. Existing files are tightened only when an eligible, non-dry-run backup operation runs for that category and backup directory; unrelated commands and dry runs do not trigger it. Restore preserves metadata for selected account/configuration files and `/etc/fstab`, subject to credential handling. `/etc/crypttab` is written as `root:root` mode `0600`; cron restore normalizes cron.d files to `root:root` mode `0644`, other cron scripts to `root:root` mode `0755`, and cron directories to `root:root` mode `0755`, so previously private cron files may become readable by other local users. Repository restore rejects embedded username/password credentials. These safeguards do not encrypt backups or replace independent backups; see [Backup Safety](docs/SECURITY.md).
 
 ### Graphical Interface and Logs
 
