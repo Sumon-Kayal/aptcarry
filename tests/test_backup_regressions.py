@@ -213,6 +213,13 @@ class BackupHardeningRegressionTests(unittest.TestCase):
         body = source.split("public bool restore_fonts(){", 1)[1].split("public bool ", 1)[0]
         self.assertIn("if (!read_selections()) { return false; }", body)
 
+    def test_passwd_and_shadow_backups_use_restrictive_creation_umask(self):
+        source = (ROOT / "src/console/Console/UserManager.vala").read_text()
+        body = source.split("public bool backup_users", 1)[1].split("// restore", 1)[0]
+        self.assertEqual(body.count("Posix.umask(0077)"), 2)
+        self.assertEqual(body.count("Posix.umask(old_umask)"), 2)
+        self.assertEqual(body.count("Posix.chmod(backup_file, 0600)"), 2)
+
     def test_mount_table_replacement_preserves_symlink_target_and_rolls_back(self):
         source = (ROOT / "src/console/Console/MountEntryManager.vala").read_text()
         self.assertIn('resolve_system_file_path("/etc/fstab")', source)
