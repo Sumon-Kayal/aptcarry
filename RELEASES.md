@@ -39,7 +39,7 @@ All prereleases are published as GitHub prereleases. Do not promote a developmen
 
 ## Native build matrix
 
-Every full test release and public release produces the same four deliverables plus SHA256SUMS: Ubuntu 24.04 AMD64 DEB, Ubuntu 26.04 AMD64 DEB, Debian 13 AMD64 DEB and complete source tar.gz. Both workflows use the same assembly job and require all three DEB builds and the source archive to succeed. Manual Test release is artifact-only; public release requires a matching tag and existing approval rules. All archives correspond to the same selected commit. Public releases also include `SHA256SUMS.asc`, a detached OpenPGP signature covering all four deliverables through the checksum manifest. Full migration validation remains outstanding; derivatives are not supported targets.
+Every full test release and public release produces the same four deliverables plus SHA256SUMS: Ubuntu 24.04 AMD64 DEB, Ubuntu 26.04 AMD64 DEB, Debian 13 AMD64 DEB and complete source tar.gz. The single Release workflow assembles both modes and requires all three DEB builds and the source archive to succeed. Manual `test-artifacts` mode uploads an unsigned bundle without publication; public release requires a matching tag and existing approval rules. All archives correspond to the same selected commit. Public releases also include `SHA256SUMS.asc`, a detached OpenPGP signature covering all four deliverables through the checksum manifest. Full migration validation remains outstanding; derivatives are not supported targets.
 
 ## Milestones and planned exit criteria
 
@@ -64,7 +64,7 @@ Every full test release and public release produces the same four deliverables p
 - Complete the [license and provenance audit](docs/legal/AUDIT.md), including original or demonstrably licensed distributed artwork and exact native dependency copyright evidence. Do not grant stable approval while unresolved redistribution issues remain.
 - Record links to actual test evidence and maintainer review in this document for the exact version being released, then change the approval line above to `Approved stable version: X.Y.Z`. Do not approve a version without evidence. The release workflow rejects stable tags without that exact approval line; this is a manual attestation, not proof that runtime tests ran.
 
-No new features after RC; bug fixes, security fixes and documentation corrections only. For local testing use the Build and test workflow on a branch without creating a public release tag.
+No new features after RC; bug fixes, security fixes and documentation corrections only. For local testing use **Build and test** for selected native/debug jobs, or **Release → Run workflow** with `test-artifacts` for the complete unsigned release bundle without creating a public release tag.
 
 ## Manual tag selection and release signing
 
@@ -78,7 +78,7 @@ Configure the GitHub Actions environment named `release-signing` (Settings → E
 | `RELEASE_GPG_PASSPHRASE` | Key passphrase; optional for an unencrypted signing key |
 | `RELEASE_GPG_FINGERPRINT` | Full fingerprint of the intended signing key (no spaces) |
 
-Use a dedicated release-signing key. In the `release-signing` environment, set deployment branches and tags to **Selected branches and tags**, add only a **Tag** rule `v*`, and configure required reviewers where supported. Do not allow branch deployments. These repository-side settings are required in addition to workflow checks; YAML cannot enforce who can change repository rulesets or environments. Do not commit key material or enter it in workflow inputs. Signing is performed only in the isolated publication job, after verification of all four assets. Missing or invalid signing credentials or failed signature verification block publication. Test releases do not need the private key. The signature authenticates the checksum manifest, not an embedded native package signature. Distribute the trusted public signing key and fingerprint independently of the release download.
+Use a dedicated release-signing key. In the `release-signing` environment, set deployment branches and tags to **Selected branches and tags**, add only a **Tag** rule `v*`, and configure required reviewers where supported. Do not allow branch deployments. These repository-side settings are required in addition to workflow checks; YAML cannot enforce who can change repository rulesets or environments. Do not commit key material or enter it in workflow inputs. Signing is performed only in the isolated publication job, after verification of all four assets. Missing or invalid signing credentials or failed signature verification block publication. Manual `test-artifacts` runs do not need the private key. The signature authenticates the checksum manifest, not an embedded native package signature. Distribute the trusted public signing key and fingerprint independently of the release download.
 
 Verify the downloaded release using an independently trusted public key:
 
