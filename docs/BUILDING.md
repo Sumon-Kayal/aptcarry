@@ -48,8 +48,8 @@ First, confirm the operating system release and architecture:
 
 ```bash
 . /etc/os-release
-printf 'System: %s %s (%s)\\n' "$ID" "$VERSION_ID" "$VERSION_CODENAME"
-printf 'Architecture: %s\\n' "$(dpkg --print-architecture)"
+printf 'System: %s %s (%s)\n' "$ID" "$VERSION_ID" "$VERSION_CODENAME"
+printf 'Architecture: %s\n' "$(dpkg --print-architecture)"
 ```
 
 Proceed only when the values identify Ubuntu `24.04` / `noble`, Ubuntu `26.04` / `resolute`, or Debian `13` / `trixie`, and the architecture is `amd64`. Do not use this procedure to produce a package for a different distribution or release.
