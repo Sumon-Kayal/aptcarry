@@ -123,12 +123,12 @@ The regression suite covers repository migration, artwork, atomic home generatio
 
 ## GitHub Actions
 
-AptCarry uses four GitHub Actions workflows for compilation, package verification, regression testing, code quality and security analysis. Similar native builds share a distribution matrix, and release assembly is kept inside the single release workflow. External actions are pinned to exact release commits.
+AptCarry uses five GitHub Actions workflows for compilation, package verification, regression testing, code quality and security analysis. Similar native builds share a distribution matrix, and release assembly is kept inside the single release workflow. External actions are pinned to exact release commits.
 
 | Workflow | Purpose |
 | --- | --- |
 | `build.yml` | Automatic CI, manual AMD64 packages/debug/both, installed CLI and GTK regression checks, and an aggregate Regression gate |
-| `release.yml` | Full test bundle or tagged public release |
+| `release.yml` | Full test bundle or tagged public release |\n| `test-release.yml` | Manual single-branch, single-architecture native DEB test bundle with checksum and 73-hour validity |
 | `codeql.yml` | Automated workflow security analysis |
 | `code-quality.yml` | Lint, workflow security and secret scanning |
 
