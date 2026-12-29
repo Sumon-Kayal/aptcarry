@@ -99,7 +99,7 @@ Run the bundle's verifier before installing the DEB:
 ./verify.sh
 ```
 
-The verifier checks the inner SHA256 manifest and rejects the bundle after its exact 73-hour validity window. GitHub's artifact retention is four days because Actions retention accepts whole-day values; the embedded expiry check, not the storage expiry, defines the package's test validity. This workflow does not create a GitHub Release or sign a production package.
+The verifier checks the inner SHA256 manifest and rejects the bundle after its exact 73-hour validity window. GitHub's artifact retention is four days because Actions retention accepts whole-day values; the embedded expiry check, not the storage expiry, defines the package's test validity. This workflow does not create a GitHub Release or sign a production package. The sidecar is an integrity checksum, not a digital signature; it can detect accidental corruption but does not independently authenticate the publisher.
 
 ### Native Debian package uninstallation
 
