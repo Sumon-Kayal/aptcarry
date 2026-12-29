@@ -189,10 +189,17 @@ public class AptCarryConsole : GLib.Object {
 			}
 		}
 
-		// History lists generation names; the generations themselves stay private.
+		// Keep the history directory traversable, but harden every retained generation.
 		string home = path_combine(basepath, "home");
-		if (real_dir(home) && real_dir(path_combine(home, "files"))){
-			string cmd = "/usr/bin/python3 %s --protect %s 755".printf(
+		string home_files = path_combine(home, "files");
+		if (real_dir(home) && real_dir(home_files)){
+			string cmd = "/usr/bin/python3 %s --protect-tree %s".printf(
+				Shell.quote(helper), Shell.quote(home_files));
+			if (Posix.system(cmd) != 0){
+				log_error(_("Failed to secure home backup generations") + ": %s".printf(home_files));
+				status = false;
+			}
+			cmd = "/usr/bin/python3 %s --protect %s 755".printf(
 				Shell.quote(helper), Shell.quote(home));
 			if (Posix.system(cmd) != 0){
 				log_error(_("Failed to secure home backup history") + ": %s".printf(home));
