@@ -15,7 +15,6 @@ import json
 import os
 from pathlib import Path
 import shlex
-import stat
 import sys
 import tarfile
 import tempfile
@@ -166,7 +165,7 @@ if [ "$ALLOW_SCRIPTS" -eq 1 ]; then
 else
     echo "Post-restore scripts are disabled. Review them and rerun with --allow-scripts if appropriate."
 fi
-exec aptcarry "$@"
+aptcarry "$@"
 # APTCARRY_PAYLOAD_BELOW
 """
 
