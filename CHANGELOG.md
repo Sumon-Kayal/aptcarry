@@ -45,7 +45,7 @@
 
 - Adopt the fixed Debian-native release policy and synchronize public CLI, GTK and Debian package versions.
 - Mark development, alpha, beta and release-candidate tags as GitHub prereleases; require version-specific approval for stable publication.
-- Partial backup functionality observed on Linux Mint; full migration verification remains pending.
+- Historical partial backup functionality was observed on Linux Mint; Linux Mint is not a supported target. Full migration verification remains pending.
 - Adapt inherited logging for private, bounded per-operation administrative log files and add explicit GTK log export.
 - Stage ordinary home backups as a complete selected-user generation, verify archives, synchronize files and publish atomically on supported Linux filesystems. Retain previous generations separately; redistribution mode retains per-archive publication.
 - Reserve space within the 2 MiB operation log limit for the truncation warning and final normal-return status.
