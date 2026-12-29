@@ -206,11 +206,11 @@ public class GroupManager : BackupManager {
 
 	// list ----------------------
 
-	public void dump_info(){
+	public bool dump_info(){
 
 		string txt = "";
 
-		if (!read_selections()) { return; }
+		if (!read_selections()) { return false; }
 		
 		foreach(var group in groups_sorted){
 			
@@ -231,14 +231,15 @@ public class GroupManager : BackupManager {
 		}
 		
 		log_msg(txt);
+		return true;
 	}
 
-	public void dump_info_backup(){
+	public bool dump_info_backup(){
 
 		if (!dir_exists(files_path)) {
 			string msg = "%s: %s".printf(Messages.DIR_MISSING, files_path);
 			log_error(msg);
-			return;
+			return false;
 		}
 		
 		string txt = "";
@@ -248,7 +249,7 @@ public class GroupManager : BackupManager {
 		var mgr = new GroupManager(distro, current_user, basepath, dry_run, redist, apply_selections);
 		mgr.read_groups_from_folder(files_path);
 
-		if (!read_selections()) { return; }
+		if (!read_selections()) { return false; }
 	
 		foreach(var group in mgr.groups_sorted){
 			
@@ -276,6 +277,7 @@ public class GroupManager : BackupManager {
 		}
 
 		log_msg(txt);
+		return true;
 	}
 
 	public void list_groups(bool all){
