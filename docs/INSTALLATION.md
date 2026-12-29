@@ -84,13 +84,12 @@ sudo apt install ./aptcarry_*.deb
 
 ### Short-lived manual test package
 
-For targeted testing of an unreleased branch, use **Actions → Test release → Run workflow**. Select the branch in GitHub's workflow branch selector (or supply the optional `branch` override), then choose `amd64` or `arm64`. The ARM64 option is an experimental CI test target only; AptCarry's supported release packages remain AMD64 for Ubuntu 24.04, Ubuntu 26.04 and Debian 13.
+For targeted testing of an unreleased branch, use **Actions → Test release → Run workflow**. Select the branch in GitHub's workflow branch selector (or supply the optional `branch` override), then choose `amd64` or `arm64`. Both architecture options build on Ubuntu 24.04; the architecture choice does not select Debian 13 or Ubuntu 26.04. Use the matching native build from **Build and test** or **Release** for those distributions. ARM64 is an experimental CI test target only; AptCarry's supported release packages remain AMD64 for Ubuntu 24.04, Ubuntu 26.04 and Debian 13.
 
-Download the resulting `aptcarry-test-...` artifact. It contains a `.tar.gz` bundle and a detached `.sha256` checksum file. Verify the archive before extracting it:
+Download the resulting `aptcarry-test-...` artifact. It contains a `.tar.gz` bundle and a detached `.sha256` checksum file. Verify the archive before extracting it. If checksum verification fails, stop: do not extract the archive or run its `verify.sh`:
 
 ```bash
-sha256sum -c AptCarry-test-*.tar.gz.sha256
-tar -xzf AptCarry-test-*.tar.gz
+sha256sum -c AptCarry-test-*.tar.gz.sha256 && tar -xzf AptCarry-test-*.tar.gz
 ```
 
 Run the bundle's verifier before installing the DEB:
