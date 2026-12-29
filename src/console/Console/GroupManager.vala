@@ -505,7 +505,7 @@ public class GroupManager : BackupManager {
 				string name = match.fetch(1);
 				string user_names = match.fetch(2);
 				
-				if (groups.has_key(name)){
+				if (groups.has_key(name) && !exclude_list.contains(name)){
 					
 					var group = groups[name];
 					
