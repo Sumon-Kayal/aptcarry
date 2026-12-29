@@ -41,7 +41,7 @@ jobs:
         run: |
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            ca-certificates git python3 valac libglib2.0-dev
+            ca-certificates git python3 valac gcc libglib2.0-dev
       - name: Check out pull request source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -60,7 +60,8 @@ jobs:
       - name: Validate shell syntax
         run: |
           set -euo pipefail
-          mapfile -d '' scripts < <(git ls-files -z '*.sh')
+          git ls-files -z '*.sh' > "$RUNNER_TEMP/shell-scripts.z"
+          mapfile -d '' scripts < "$RUNNER_TEMP/shell-scripts.z"
           for script in "${scripts[@]}"; do
             bash -n "$script"
           done
