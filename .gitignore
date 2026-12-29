@@ -1,6 +1,7 @@
 /src/console/aptcarry
 /src/gtk/aptcarry-gtk
 /dist/
+/build-logs/
 /debian/aptcarry/
 /debian/.debhelper/
 /debian/debhelper-build-stamp
