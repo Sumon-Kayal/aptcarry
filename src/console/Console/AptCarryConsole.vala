@@ -130,7 +130,7 @@ public class AptCarryConsole : GLib.Object {
 		
 		bool is_success = console.parse_arguments(args);
 		if (console.arguments_validated && console.uses_backup_layout(console.operation_command)){
-			console.protect_backup_layout();
+			if (!console.protect_backup_layout()){ is_success = false; }
 		}
 		finish_operation_log(is_success);
 		return (is_success) ? 0 : 1;
@@ -152,18 +152,20 @@ public class AptCarryConsole : GLib.Object {
 
 	// Applied to old and new backups on applicable root runs: secrets become owner-only,
 	// while the two things the unprivileged GUI shows stay reachable.
-	public void protect_backup_layout(){
+	public bool protect_backup_layout(){
 
-		if (!arguments_validated || !uses_backup_layout(operation_command)){ return; }
-		if (Posix.geteuid() != 0 || dry_run || basepath.length == 0 || !real_dir(basepath)){ return; }
+		if (!arguments_validated || !uses_backup_layout(operation_command)){ return true; }
+		if (Posix.geteuid() != 0 || dry_run || basepath.length == 0 || !real_dir(basepath)){ return true; }
+
+		bool status = true;
 
 		string helper = "/usr/share/aptcarry/aptcarry-archives.py";
 		if (!file_exists(helper)){
 			log_error("%s: %s".printf(Messages.FILE_MISSING, helper));
-			return;
+			return false;
 		}
 
-		foreach(string category in new string[] { "users", "groups", "mounts", "repos" }){
+		foreach(string category in new string[] { "users", "groups", "mounts", "repos", "cron" }){
 			string top = path_combine(basepath, category);
 			string files = path_combine(top, "files");
 			if (!real_dir(top) || !real_dir(files)){ continue; }
@@ -174,6 +176,7 @@ public class AptCarryConsole : GLib.Object {
 				Shell.quote(helper), Shell.quote(top));
 			if (Posix.system(cmd) != 0){
 				log_error(_("Failed to secure backup directory") + ": %s".printf(top));
+				status = false;
 				continue;
 			}
 
@@ -183,6 +186,7 @@ public class AptCarryConsole : GLib.Object {
 						Shell.quote(helper), Shell.quote(dir));
 					if (Posix.system(cmd) != 0){
 						log_error(_("Failed to set repository backup access") + ": %s".printf(dir));
+						status = false;
 					}
 				}
 			}
@@ -195,8 +199,10 @@ public class AptCarryConsole : GLib.Object {
 				Shell.quote(helper), Shell.quote(home));
 			if (Posix.system(cmd) != 0){
 				log_error(_("Failed to secure home backup history") + ": %s".printf(home));
+				status = false;
 			}
 		}
+		return status;
 	}
 
 	private static bool real_dir(string path){
