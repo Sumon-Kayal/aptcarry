@@ -257,13 +257,14 @@ public class MountEntryManager : BackupManager {
 			Posix.uid_t uid = has_orig ? orig_info.st_uid : 0;
 			Posix.gid_t gid = has_orig ? orig_info.st_gid : 0;
 
+			string backup_file = "";
 			Posix.Stat path_info;
 			if (Posix.lstat(file_path, out path_info) == 0){
 				if (!Posix.S_ISREG(path_info.st_mode)){
 					log_error(_("Refusing to replace a non-regular fstab target"));
 					return false;
 				}
-				string backup_file = "%s.bkup.%s".printf(file_path, t.format("%Y-%d-%m_%H-%M-%S"));
+				backup_file = "%s.bkup.%s".printf(file_path, t.format("%Y-%d-%m_%H-%M-%S"));
 				if (FileUtils.rename(file_path, backup_file) != 0){
 					log_error(_("Failed to create a private fstab backup"));
 					return false;
@@ -278,10 +279,14 @@ public class MountEntryManager : BackupManager {
 			}
 
 			bool ok = file_write(file_path, txt)
-			&& Posix.chown(file_path, uid, gid) == 0 && Posix.chmod(file_path, mode) == 0;
-
+				&& Posix.chown(file_path, uid, gid) == 0 && Posix.chmod(file_path, mode) == 0;
+			if (!ok && backup_file.length > 0){
+				FileUtils.unlink(file_path);
+				if (FileUtils.rename(backup_file, file_path) != 0){
+					log_error(_("Failed to restore the original fstab after a write failure"));
+				}
+			}
 			if (ok){ log_msg("%s: %s".printf(_("Saved"), file_path)); }
-			
 			return ok;
 		}
 		else{
@@ -322,13 +327,14 @@ public class MountEntryManager : BackupManager {
 			return false;
 		}
 		string file_path = resolved_path;
+		string backup_file = "";
 		Posix.Stat path_info;
 		if (Posix.lstat(file_path, out path_info) == 0){
 			if (!Posix.S_ISREG(path_info.st_mode)){
 				log_error(_("Refusing to replace a non-regular crypttab target"));
 				return false;
 			}
-			string backup_file = "%s.bkup.%s".printf(file_path, t.format("%Y-%d-%m_%H-%M-%S"));
+			backup_file = "%s.bkup.%s".printf(file_path, t.format("%Y-%d-%m_%H-%M-%S"));
 			if (FileUtils.rename(file_path, backup_file) != 0){
 				log_error(_("Failed to create a private crypttab backup"));
 				return false;
@@ -344,9 +350,13 @@ public class MountEntryManager : BackupManager {
 
 		bool ok = file_write(file_path, txt)
 			&& Posix.chown(file_path, 0, 0) == 0 && Posix.chmod(file_path, 0600) == 0;
-
+		if (!ok && backup_file.length > 0){
+			FileUtils.unlink(file_path);
+			if (FileUtils.rename(backup_file, file_path) != 0){
+				log_error(_("Failed to restore the original crypttab after a write failure"));
+			}
+		}
 		if (ok){ log_msg("%s: %s".printf(_("Saved"), file_path)); }
-		
 		return ok;
 	}
 
