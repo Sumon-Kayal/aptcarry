@@ -281,7 +281,7 @@ namespace TeeJee.GtkHelper{
 	
 	public bool gtk_combobox_set_value (ComboBox combo, int index, string val){
 
-		/* Conveniance function to set combobox value */
+		/* Convenience function to set combobox value */
 
 		TreeIter iter;
 		string comboVal;
@@ -302,7 +302,7 @@ namespace TeeJee.GtkHelper{
 
 	public string gtk_combobox_get_value (ComboBox combo, int index, string default_value){
 
-		/* Conveniance function to get combobox value */
+		/* Convenience function to get combobox value */
 
 		if ((combo.model == null) || (combo.active < 0)) { return default_value; }
 
@@ -320,7 +320,7 @@ namespace TeeJee.GtkHelper{
 		int index,
 		GLib.Object default_value){
 
-		/* Conveniance function to get combobox value */
+		/* Convenience function to get combobox value */
 
 		if ((combo.model == null) || (combo.active < 0)) { return default_value; }
 
@@ -335,7 +335,7 @@ namespace TeeJee.GtkHelper{
 	
 	public int gtk_combobox_get_value_enum (ComboBox combo, int index, int default_value){
 
-		/* Conveniance function to get combobox value */
+		/* Convenience function to get combobox value */
 
 		if ((combo.model == null) || (combo.active < 0)) { return default_value; }
 
@@ -742,9 +742,9 @@ namespace TeeJee.GtkHelper{
 		foreach(var child in container.get_children()){
 			list.add(child);
 			if (child is Gtk.Container){
-				var decendants = gtk_container_get_children((Gtk.Container)child);
-				foreach(var decendant in decendants){
-					list.add(decendant);
+				var descendants = gtk_container_get_children((Gtk.Container)child);
+				foreach(var descendant in descendants){
+					list.add(descendant);
 				}
 			}
 		}
