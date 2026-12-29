@@ -124,11 +124,11 @@ public class MainWindow : Window {
 			for (int i = 0; i < display.get_n_monitors(); i++){
 				var monitor = display.get_monitor(i);
 				if (monitor == null){ continue; }
-				Gdk.Rectangle geometry;
-				monitor.get_geometry(out geometry);
-				if (x >= geometry.x && y >= geometry.y
-					&& x < geometry.x + geometry.width - 100
-					&& y < geometry.y + geometry.height - 100){
+				Gdk.Rectangle geometry = monitor.get_geometry();
+				// Restore when any part of the saved window intersects this
+				// monitor; a valid window may span adjacent displays.
+				if (x < geometry.x + geometry.width && x + window_width > geometry.x
+					&& y < geometry.y + geometry.height && y + window_height > geometry.y){
 					position_on_monitor = true;
 					break;
 				}
@@ -176,7 +176,7 @@ public class MainWindow : Window {
 
 		guimode_changed.connect(on_guimode_changed);
 
-		// initailize --------------------------
+		// initialize --------------------------
 
 		guimode_changed();
 		//on_guimode_changed();
@@ -1061,8 +1061,8 @@ public class MainWindow : Window {
 	}
 
 	public bool smoke_start_command(bool failure){
-		if (!term.shell_running){ term.start_shell(); }
-		if (!term.shell_running){ return false; }
+		if (!term.shell_running && !term.shell_starting){ term.start_shell(); }
+		if (!term.shell_running && !term.shell_starting){ return false; }
 		term.feed_command(failure ? "false" : "true", true, true);
 		return true;
 	}
@@ -1220,12 +1220,12 @@ public class MainWindow : Window {
 	
 	public void execute(string cmd, bool _switch_to_terminal, bool _show_action_result_on_exit, bool _refresh_on_exit){
 
-		if (!term.shell_running){ term.start_shell(); }
-		if (!term.shell_running){
+		if (!term.shell_running && !term.shell_starting){ term.start_shell(); }
+		if (!term.shell_running && !term.shell_starting){
 			gtk_messagebox(_("Terminal unavailable"), _("Could not start a user terminal. Check the session log."), this, false);
 			return;
 		}
-		term.init_bash();
+		if (term.shell_running){ term.init_bash(); }
 		if (operation_active || term.has_running_process){
 			gtk_messagebox(_("Terminal Busy"), _("An operation is already running."), this, true);
 			return;
