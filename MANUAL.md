@@ -1,6 +1,6 @@
 ## AptCarry User Manual
 
-AptCarry is an independently maintained fork of Tony George's Aptik. Supported systems are Ubuntu 24.04, Ubuntu 26.04 and Debian 13 (AMD64). Run `aptcarry --help` for the exact options in your installed build.
+AptCarry is an independently maintained fork of Tony George's Aptik. The only supported systems are Ubuntu 24.04, Ubuntu 26.04 and Debian 13 (AMD64). Run `aptcarry --help` for the exact options in your installed build.
 
 This is a development build for testing only. See the [release policy](RELEASES.md) for versioning, release gates and known limitations.
 
