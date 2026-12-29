@@ -15,11 +15,13 @@ script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 repo_root=$(cd -- "$script_dir/.." && pwd)
 log_dir=${APT_CARRY_BUILD_LOG_DIR:-"$repo_root/build-logs"}
 
-# Build logs can contain local paths and environment diagnostics.
+# Keep the log private without changing the build command's umask.
+original_umask=$(umask)
 umask 077
 mkdir -p -- "$log_dir"
 timestamp=$(date -u +%Y%m%dT%H%M%SZ)
 log_file=$(mktemp --tmpdir="$log_dir" "aptcarry-build-${timestamp}-XXXXXX.log")
+umask "$original_umask"
 
 {
     printf '[%s] AptCarry build started\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
