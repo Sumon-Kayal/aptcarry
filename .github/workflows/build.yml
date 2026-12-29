@@ -1,9 +1,7 @@
 name: Build and test
-
 on:
   push:
-    branches:
-      - '**'
+    branches: ['**']
   pull_request:
   workflow_dispatch:
     inputs:
@@ -12,24 +10,13 @@ on:
         required: true
         type: choice
         default: all
-        options:
-          - all
-          - ubuntu-24.04
-          - ubuntu-26.04
-          - debian-13
-          - ubuntu-24.04,ubuntu-26.04
-          - ubuntu-24.04,debian-13
-          - ubuntu-26.04,debian-13
-          - ubuntu-24.04,ubuntu-26.04,debian-13
+        options: [all, ubuntu-24.04, ubuntu-26.04, debian-13, ubuntu-24.04,ubuntu-26.04, ubuntu-24.04,debian-13, ubuntu-26.04,debian-13, ubuntu-24.04,ubuntu-26.04,debian-13]
       build_type:
         description: Artifact type
         required: true
         type: choice
         default: packages
-        options:
-          - packages
-          - debug
-          - both
+        options: [packages, debug, both]
   workflow_call:
     inputs:
       distribution:
@@ -38,7 +25,6 @@ on:
       build_type:
         type: string
         default: packages
-
 permissions:
   contents: read
 # No shared Actions cache access in build or signing jobs.
@@ -47,12 +33,33 @@ defaults:
   run:
     shell: bash
 jobs:
-  noble:
-    if: ${{ inputs.build_type != 'debug' && (inputs.distribution == '' || inputs.distribution == 'all' || contains(inputs.distribution, 'ubuntu-24.04')) }}
+  native:
+    name: Native package (${ matrix.label })
+    if: ${ inputs.build_type != 'debug' && (inputs.distribution == '' || inputs.distribution == 'all' || contains(inputs.distribution, matrix.distribution)) }
     runs-on: ubuntu-latest
-    container: ubuntu:24.04
+    container:
+      image: ${ matrix.image }
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distribution: ubuntu-24.04
+            label: Ubuntu 24.04
+            image: ubuntu:24.04
+            artifact: aptcarry-noble-amd64
+            evidence: license-evidence-noble
+          - distribution: ubuntu-26.04
+            label: Ubuntu 26.04
+            image: ubuntu:26.04
+            artifact: aptcarry-resolute-amd64
+            evidence: license-evidence-resolute
+          - distribution: debian-13
+            label: Debian 13
+            image: debian:13
+            artifact: aptcarry-trixie-amd64
+            evidence: license-evidence-trixie
     steps:
-      - name: Install native Ubuntu 24.04 build dependencies
+      - name: Install native build dependencies
         run: |
           apt-get update
           apt-get install -y build-essential dpkg-dev debhelper pkg-config valac libglib2.0-dev libgee-0.8-dev libjson-glib-dev libgtk-3-dev libvte-2.91-dev python3 gettext desktop-file-utils git ca-certificates
@@ -101,174 +108,28 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: gui-diagnostics-${{ github.job }}
-          path: ${{ runner.temp }}/aptcarry-gui.log
+          name: gui-diagnostics-${ matrix.distribution }
+          path: ${ runner.temp }/aptcarry-gui.log
           if-no-files-found: ignore
       - name: Collect license evidence
         run: python3 scripts/collect-license-evidence.py license-evidence --binary /usr/bin/aptcarry --binary /usr/bin/aptcarry-gtk
       - name: Upload license evidence
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: license-evidence-noble
+          name: ${ matrix.evidence }
           path: license-evidence/
           if-no-files-found: error
       - name: Upload package
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: aptcarry-noble-amd64
+          name: ${ matrix.artifact }
           path: |
             dist/aptcarry_*.deb
             dist/SHA256SUMS
           if-no-files-found: error
-  resolute:
-    if: ${{ inputs.build_type != 'debug' && (inputs.distribution == '' || inputs.distribution == 'all' || contains(inputs.distribution, 'ubuntu-26.04')) }}
-    runs-on: ubuntu-latest
-    container: ubuntu:26.04
-    steps:
-      - name: Install native Ubuntu 26.04 build dependencies
-        run: |
-          apt-get update
-          apt-get install -y build-essential dpkg-dev debhelper pkg-config valac libglib2.0-dev libgee-0.8-dev libjson-glib-dev libgtk-3-dev libvte-2.91-dev python3 gettext desktop-file-utils git ca-certificates
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Verify AMD64 environment
-        run: test "$(dpkg --print-architecture)" = amd64
-      - name: Repository regression tests
-        run: python3 -m unittest discover -s tests -v
-      - name: Build as unprivileged user
-        run: |
-          useradd --create-home --shell /bin/bash builder
-          build_root=$(mktemp -d)
-          trap 'rm -rf -- "$build_root"' EXIT
-          mkdir "$build_root/source"
-          cp -a "$GITHUB_WORKSPACE/." "$build_root/source/"
-          chown -R builder:builder "$build_root"
-          runuser -u builder -- "$build_root/source/build-packages.sh"
-          mkdir -p "$GITHUB_WORKSPACE/dist"
-          cp "$build_root/source/dist/"aptcarry_*.deb "$build_root/source/dist/SHA256SUMS" "$GITHUB_WORKSPACE/dist/"
-      - name: Verify and install package
-        run: |
-          cd dist
-          sha256sum -c SHA256SUMS
-          for package in ./aptcarry_*.deb; do
-            test "$(dpkg-deb -f "$package" Architecture)" = amd64
-            test "$(dpkg-deb -f "$package" Package)" = aptcarry
-          done
-          apt-get install -y ./aptcarry_*.deb
-          expected=$(dpkg-query -W -f='${Version}' aptcarry)
-          test "$(aptcarry --version)" = "$expected"
-          test -x /usr/bin/aptcarry-gtk
-          test -x /usr/bin/aptcarry-gen
-          aptcarry-gen --help >/dev/null
-          test -x /usr/bin/7z
-          test -x /usr/bin/pkexec
-          test -x /usr/share/aptcarry/aptcarry-repositories.py
-          test -s /usr/share/pixmaps/aptcarry-gtk.svg
-          desktop-file-validate /usr/share/applications/aptcarry-gtk.desktop
-      - name: Installed CLI and GTK regression smoke
-        run: |
-          apt-get install -y xvfb xauth dbus-x11
-          bash scripts/regression-smoke.sh debian "$RUNNER_TEMP/aptcarry-gui.log"
-      - name: Upload GTK diagnostics
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: gui-diagnostics-${{ github.job }}
-          path: ${{ runner.temp }}/aptcarry-gui.log
-          if-no-files-found: ignore
-      - name: Collect license evidence
-        run: python3 scripts/collect-license-evidence.py license-evidence --binary /usr/bin/aptcarry --binary /usr/bin/aptcarry-gtk
-      - name: Upload license evidence
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: license-evidence-resolute
-          path: license-evidence/
-          if-no-files-found: error
-      - name: Upload package
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: aptcarry-resolute-amd64
-          path: |
-            dist/aptcarry_*.deb
-            dist/SHA256SUMS
-          if-no-files-found: error
-  trixie:
-    if: ${{ inputs.build_type != 'debug' && (inputs.distribution == '' || inputs.distribution == 'all' || contains(inputs.distribution, 'debian-13')) }}
-    runs-on: ubuntu-latest
-    container: debian:13
-    steps:
-      - name: Install native Debian build dependencies
-        run: |
-          apt-get update
-          apt-get install -y build-essential dpkg-dev debhelper pkg-config valac libglib2.0-dev libgee-0.8-dev libjson-glib-dev libgtk-3-dev libvte-2.91-dev python3 gettext desktop-file-utils git ca-certificates
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Verify AMD64 environment
-        run: test "$(dpkg --print-architecture)" = amd64
-      - name: Repository regression tests
-        run: python3 -m unittest discover -s tests -v
-      - name: Build as unprivileged user
-        run: |
-          useradd --create-home --shell /bin/bash builder
-          build_root=$(mktemp -d)
-          trap 'rm -rf -- "$build_root"' EXIT
-          mkdir "$build_root/source"
-          cp -a "$GITHUB_WORKSPACE/." "$build_root/source/"
-          chown -R builder:builder "$build_root"
-          runuser -u builder -- "$build_root/source/build-packages.sh"
-          mkdir -p "$GITHUB_WORKSPACE/dist"
-          cp "$build_root/source/dist/"aptcarry_*.deb "$build_root/source/dist/SHA256SUMS" "$GITHUB_WORKSPACE/dist/"
-      - name: Verify and install package
-        run: |
-          cd dist
-          sha256sum -c SHA256SUMS
-          for package in ./aptcarry_*.deb; do
-            test "$(dpkg-deb -f "$package" Architecture)" = amd64
-            test "$(dpkg-deb -f "$package" Package)" = aptcarry
-          done
-          apt-get install -y ./aptcarry_*.deb
-          expected=$(dpkg-query -W -f='${Version}' aptcarry)
-          test "$(aptcarry --version)" = "$expected"
-          test -x /usr/bin/aptcarry-gtk
-          test -x /usr/bin/aptcarry-gen
-          aptcarry-gen --help >/dev/null
-          test -x /usr/bin/7z
-          test -x /usr/bin/pkexec
-          test -x /usr/share/aptcarry/aptcarry-repositories.py
-          test -s /usr/share/pixmaps/aptcarry-gtk.svg
-          desktop-file-validate /usr/share/applications/aptcarry-gtk.desktop
-      - name: Installed CLI and GTK regression smoke
-        run: |
-          apt-get install -y xvfb xauth dbus-x11
-          bash scripts/regression-smoke.sh debian "$RUNNER_TEMP/aptcarry-gui.log"
-      - name: Upload GTK diagnostics
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: gui-diagnostics-${{ github.job }}
-          path: ${{ runner.temp }}/aptcarry-gui.log
-          if-no-files-found: ignore
-      - name: Collect license evidence
-        run: python3 scripts/collect-license-evidence.py license-evidence --binary /usr/bin/aptcarry --binary /usr/bin/aptcarry-gtk
-      - name: Upload license evidence
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: license-evidence-trixie
-          path: license-evidence/
-          if-no-files-found: error
-      - name: Upload package
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: aptcarry-trixie-amd64
-          path: |
-            dist/aptcarry_*.deb
-            dist/SHA256SUMS
-          if-no-files-found: error
-
   debug:
-    if: ${{ inputs.build_type == 'debug' || inputs.build_type == 'both' }}
+    name: Debug binaries (Ubuntu 24.04)
+    if: ${ inputs.build_type == 'debug' || inputs.build_type == 'both' }
     runs-on: ubuntu-latest
     container: ubuntu:24.04
     steps:
@@ -294,25 +155,22 @@ jobs:
           cp -a debian/copyright debug-release/debian/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: aptcarry-${{ github.sha }}-debug
+          name: aptcarry-${ github.sha }-debug
           path: debug-release/
           if-no-files-found: error
-
   regression-gate:
     name: Regression gate
     if: always()
-    needs: [noble, resolute, trixie, debug]
+    needs: [native, debug]
     runs-on: ubuntu-latest
     steps:
       - name: Check all requested build and regression results
         shell: bash
         env:
-          DISTRIBUTION: ${{ inputs.distribution || 'all' }}
-          BUILD_TYPE: ${{ inputs.build_type || 'packages' }}
-          NOBLE: ${{ needs.noble.result }}
-          RESOLUTE: ${{ needs.resolute.result }}
-          TRIXIE: ${{ needs.trixie.result }}
-          DEBUG: ${{ needs.debug.result }}
+          DISTRIBUTION: ${ inputs.distribution || 'all' }
+          BUILD_TYPE: ${ inputs.build_type || 'packages' }
+          NATIVE: ${ needs.native.result }
+          DEBUG: ${ needs.debug.result }
         run: |
           set -euo pipefail
           case "$DISTRIBUTION" in
@@ -320,26 +178,16 @@ jobs:
             *) echo "::error::Unsupported distribution selection"; exit 1 ;;
           esac
           case "$BUILD_TYPE" in packages|debug|both) ;; *) exit 1 ;; esac
-          check() {
-            if [[ "$2" != "$3" ]]; then
-              echo "::error::$1 returned $2; expected $3"
-              exit 1
-            fi
-          }
-          for target in ubuntu-24.04 ubuntu-26.04 debian-13; do
-            expected=skipped
-            if [[ "$BUILD_TYPE" != debug && ( "$DISTRIBUTION" == all || ",$DISTRIBUTION," == *",$target,"* ) ]]; then
-              expected=success
-            fi
-            case "$target" in
-              ubuntu-24.04) check "$target" "$NOBLE" "$expected" ;;
-              ubuntu-26.04) check "$target" "$RESOLUTE" "$expected" ;;
-              debian-13) check "$target" "$TRIXIE" "$expected" ;;
-            esac
-          done
-          if [[ "$BUILD_TYPE" == packages ]]; then
-            check debug "$DEBUG" skipped
-          else
-            check debug "$DEBUG" success
+          native_expected=success
+          if [[ "$BUILD_TYPE" == debug ]]; then native_expected=skipped; fi
+          if [[ "$NATIVE" != "$native_expected" ]]; then
+            echo "::error::Native matrix returned $NATIVE; expected $native_expected"
+            exit 1
+          fi
+          debug_expected=skipped
+          if [[ "$BUILD_TYPE" == debug || "$BUILD_TYPE" == both ]]; then debug_expected=success; fi
+          if [[ "$DEBUG" != "$debug_expected" ]]; then
+            echo "::error::Debug build returned $DEBUG; expected $debug_expected"
+            exit 1
           fi
           echo 'All requested regression checks passed.' >> "$GITHUB_STEP_SUMMARY"
