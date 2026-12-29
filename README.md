@@ -9,7 +9,7 @@
 *New installation. Same environment.*
 
 [![Build and Test](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/build.yml)
-[![CodeQL](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/codeql.yml/badge.svg?branch=updatea)](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/codeql.yml)
+[![CodeQL](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/codeql.yml)
 [![Version](https://img.shields.io/badge/version-1.0.0--dev4-blue)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-GPL--3.0--or--later-green)](LICENSE)
 [![Architecture](https://img.shields.io/badge/architecture-amd64-orange)](#system-requirements)
