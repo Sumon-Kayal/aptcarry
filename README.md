@@ -8,7 +8,7 @@
 
 *New installation. Same environment.*
 
-[![Build and Test](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/build.yml/badge.svg?branch=updatea)](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/build.yml)
+[![Build and Test](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/build.yml)
 [![CodeQL](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/codeql.yml/badge.svg?branch=updatea)](https://github.com/Sumon-Kayal/aptcarry/actions/workflows/codeql.yml)
 [![Version](https://img.shields.io/badge/version-1.0.0--dev4-blue)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-GPL--3.0--or--later-green)](LICENSE)
@@ -161,7 +161,7 @@ The project includes native package builds and automated regression tests. See [
 | [CodeQL](.github/workflows/codeql.yml) | Security analysis |
 | [Code quality](.github/workflows/code-quality.yml) | Lint, workflow security and secret scanning |
 
-**Release** provides a manual `test-artifacts` mode and tagged publication using the same four-file bundle plus SHA256SUMS: separate Ubuntu 24.04, Ubuntu 26.04 and Debian 13 AMD64 DEBs and a complete source tar.gz. Individual native/debug builds remain available in Build and test. **Test release** separately builds one selected branch and architecture (`amd64` or experimental `arm64`) and uploads a `.tar.gz` DEB bundle with SHA256 checksums and an exact 73-hour expiry check; GitHub stores the artifact for four days because its retention setting is day-granular. A matching `v*` tag push automatically starts publication; manual dispatch on the actual tag is also supported. Publication requires all checks, an existing matching tag whose commit is merged into the default branch (`release_tag` optionally confirms the tag), and a valid GPG signature of SHA256SUMS. See [release signing setup](RELEASES.md#manual-tag-selection-and-release-signing). Development, alpha, beta and release-candidate tags are published as prereleases. Stable versions require exact-version approval and validation. See the [build guide](docs/BUILDING.md) and [release policy](RELEASES.md).
+**Release** provides a manual `test-artifacts` mode and tagged publication using the same four-file bundle plus SHA256SUMS: separate Ubuntu 24.04, Ubuntu 26.04 and Debian 13 AMD64 DEBs and a complete source tar.gz. Individual native/debug builds remain available in Build and test. **Test release** separately builds one selected branch and architecture (`amd64` or experimental `arm64`) and uploads a `.tar.gz` DEB bundle with an archive checksum, an inner SHA256 manifest and an exact 73-hour expiry check; GitHub stores the artifact for four days because its retention setting is day-granular. ARM64 is an experimental test-only runner target, not a supported AptCarry release architecture. A matching `v*` tag push automatically starts publication; manual dispatch on the actual tag is also supported. Publication requires all checks, an existing matching tag whose commit is merged into the default branch (`release_tag` optionally confirms the tag), and a valid GPG signature of SHA256SUMS. See [release signing setup](RELEASES.md#manual-tag-selection-and-release-signing). Development, alpha, beta and release-candidate tags are published as prereleases. Stable versions require exact-version approval and validation. See the [build guide](docs/BUILDING.md) and [release policy](RELEASES.md).
 
 ## Project Structure
 
