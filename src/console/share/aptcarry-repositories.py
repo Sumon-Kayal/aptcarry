@@ -139,6 +139,8 @@ def manifest_names(base):
 
 
 def scoped(entry):
+    if has_embedded_credentials(entry):
+        raise ValueError('Repository URI contains embedded credentials; use protected APT auth.conf configuration instead')
     allowed = {'Types', 'URIs', 'Suites', 'Components', 'Signed-By', 'Architectures', 'Enabled'}
     if set(entry) - allowed or not all(entry.get(k) for k in ('Types','URIs','Suites','Signed-By')):
         raise ValueError('Unsupported or unscoped source')
