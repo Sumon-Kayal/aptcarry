@@ -2408,8 +2408,7 @@ public class AptCarryConsole : GLib.Object {
 		//check_admin_access();
 		
 		var mgr = new CronTaskManager(distro, current_user, basepath, dry_run, redist, apply_selections);
-		mgr.dump_info();
-		return true;
+		return mgr.dump_info();
 	}
 
 	public bool dump_cron_backup(){
@@ -2417,8 +2416,7 @@ public class AptCarryConsole : GLib.Object {
 		//check_admin_access();
 		
 		var mgr = new CronTaskManager(distro, current_user, basepath, dry_run, redist, apply_selections);
-		mgr.dump_info_backup();
-		return true;
+		return mgr.dump_info_backup();
 	}
 
 	
