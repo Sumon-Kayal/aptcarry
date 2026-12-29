@@ -264,7 +264,16 @@ public class MountEntryManager : BackupManager {
 					return false;
 				}
 				string backup_file = "%s.bkup.%s".printf(file_path, t.format("%Y-%d-%m_%H-%M-%S"));
-				if (FileUtils.rename(file_path, backup_file) != 0 || Posix.chmod(backup_file, 0600) != 0){
+				if (FileUtils.rename(file_path, backup_file) != 0){
+					log_error(_("Failed to create a private fstab backup"));
+					return false;
+				}
+				if (Posix.chmod(backup_file, 0600) != 0){
+					int saved_errno = Posix.errno;
+					if (FileUtils.rename(backup_file, file_path) != 0){
+						log_error(_("Failed to secure the fstab backup and restore the original file"));
+					}
+					Posix.errno = saved_errno;
 					log_error(_("Failed to create a private fstab backup"));
 					return false;
 				}
@@ -322,7 +331,16 @@ public class MountEntryManager : BackupManager {
 				return false;
 			}
 			string backup_file = "%s.bkup.%s".printf(file_path, t.format("%Y-%d-%m_%H-%M-%S"));
-			if (FileUtils.rename(file_path, backup_file) != 0 || Posix.chmod(backup_file, 0600) != 0){
+			if (FileUtils.rename(file_path, backup_file) != 0){
+				log_error(_("Failed to create a private crypttab backup"));
+				return false;
+			}
+			if (Posix.chmod(backup_file, 0600) != 0){
+				int saved_errno = Posix.errno;
+				if (FileUtils.rename(backup_file, file_path) != 0){
+					log_error(_("Failed to secure the crypttab backup and restore the original file"));
+				}
+				Posix.errno = saved_errno;
 				log_error(_("Failed to create a private crypttab backup"));
 				return false;
 			}
