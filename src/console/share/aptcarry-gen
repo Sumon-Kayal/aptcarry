@@ -181,8 +181,11 @@ def create_installer(appname: str, outname: str, outpath: Path, basepath: Path) 
         raise ValueError("output filename must be a plain filename without path separators")
     if not outname.endswith(".run"):
         raise ValueError("output filename must end in .run")
-    if basepath.is_symlink() or not basepath.is_dir():
-        raise ValueError("installer work folder must be an existing real directory")
+    if basepath.is_symlink():
+        raise ValueError("installer work folder must not be a symlink")
+    if basepath.exists() and not basepath.is_dir():
+        raise ValueError("installer work folder is not a directory")
+    basepath.mkdir(parents=True, exist_ok=True)
 
     backup_root = basepath.resolve().parent
     if backup_root == Path("/") or not backup_root.is_dir():
