@@ -252,7 +252,7 @@ public class RepoManager : BackupManager {
 
 		string txt = "";
 
-		read_selections();
+		if (!read_selections()) { return; }
 		
 		foreach(var repo in repos_sorted){
 			
@@ -287,7 +287,7 @@ public class RepoManager : BackupManager {
 
 		var list = dir_list_names(files_path, true);
 
-		read_selections();
+		if (!read_selections()) { return; }
 		
 		foreach(string file_path in list) {
 
@@ -428,9 +428,10 @@ public class RepoManager : BackupManager {
 		log_msg("%s: %s".printf(_("Backup"), Messages.TASK_REPOS));
 		log_msg(string.nfill(70,'-'));
 
+		if (!read_selections()) { return false; }
 		init_backup_path();
 		
-		read_selections();
+		
 
 		string backup_file = path_combine(backup_path, "codename");
 		file_write(backup_file, distro.codename);
@@ -553,7 +554,7 @@ public class RepoManager : BackupManager {
 			return false;
 		}
 
-		read_selections();
+		if (!read_selections()) { return false; }
 
 		switch(distro.dist_type){
 		case "debian":
@@ -859,10 +860,10 @@ public class RepoManager : BackupManager {
 			if (line.length == 0){ continue; }
 
 			string rest = "";
-			if (line.has_prefix("deb-src ") || line.has_prefix("deb-src\t")){
+			if (line.has_prefix("deb-src ") || line.has_prefix("deb-src\t") || line.has_prefix("deb-src\v") || line.has_prefix("deb-src\f")){
 				rest = line.substring(7).strip();
 			}
-			else if (line.has_prefix("deb ") || line.has_prefix("deb\t")){
+			else if (line.has_prefix("deb ") || line.has_prefix("deb\t") || line.has_prefix("deb\v") || line.has_prefix("deb\f")){
 				rest = line.substring(3).strip();
 			}
 			else{
@@ -877,7 +878,7 @@ public class RepoManager : BackupManager {
 
 			int end = -1;
 			for (int i = 0; i < rest.length; i++){
-				if (rest[i] == ' ' || rest[i] == '\t'){
+				if (rest[i] == ' ' || rest[i] == '\t' || rest[i] == '\v' || rest[i] == '\f'){
 					end = i;
 					break;
 				}
