@@ -1715,8 +1715,7 @@ public class AptCarryConsole : GLib.Object {
 		//check_admin_access();
 		
 		var mgr = new RepoManager(distro, current_user, basepath, dry_run, redist, apply_selections);
-		mgr.dump_info();
-		return true;
+		return mgr.dump_info();
 	}
 
 	public bool dump_repos_backup(){
@@ -1724,8 +1723,7 @@ public class AptCarryConsole : GLib.Object {
 		//check_admin_access();
 		
 		var mgr = new RepoManager(distro, current_user, basepath, dry_run, redist, apply_selections);
-		mgr.dump_info_backup();
-		return true;
+		return mgr.dump_info_backup();
 	}
 	
 	public bool list_repos(){
@@ -1831,8 +1829,7 @@ public class AptCarryConsole : GLib.Object {
 		//check_admin_access();
 		
 		var mgr = new PackageManager(distro, current_user, basepath, dry_run, redist, apply_selections);
-		mgr.dump_info_backup();
-		return true;
+		return mgr.dump_info_backup();
 	}
 	
 	public bool list_packages_available(){
@@ -1933,8 +1930,7 @@ public class AptCarryConsole : GLib.Object {
 
 		var mgr = new ThemeManager(distro, current_user, basepath, dry_run, redist, apply_selections, "themes");
 		mgr.check_installed_themes();
-		mgr.dump_info();
-		return true;
+		return mgr.dump_info();
 	}
 
 	public bool dump_themes_backup(){
@@ -1943,8 +1939,7 @@ public class AptCarryConsole : GLib.Object {
 
 		var mgr = new ThemeManager(distro, current_user, basepath, dry_run, redist, apply_selections, "themes");
 		mgr.check_archived_themes();
-		mgr.dump_info_backup();
-		return true;
+		return mgr.dump_info_backup();
 	}
 	
 	public bool list_themes(){
@@ -1990,8 +1985,7 @@ public class AptCarryConsole : GLib.Object {
 
 		var mgr = new ThemeManager(distro, current_user, basepath, dry_run, redist, apply_selections, "icons");
 		mgr.check_installed_themes();
-		mgr.dump_info();
-		return true;
+		return mgr.dump_info();
 	}
 
 	public bool dump_icons_backup(){
@@ -2000,8 +1994,7 @@ public class AptCarryConsole : GLib.Object {
 
 		var mgr = new ThemeManager(distro, current_user, basepath, dry_run, redist, apply_selections, "icons");
 		mgr.check_archived_themes();
-		mgr.dump_info_backup();
-		return true;
+		return mgr.dump_info_backup();
 	}
 	
 	public bool list_icons(){
@@ -2045,8 +2038,7 @@ public class AptCarryConsole : GLib.Object {
 		//check_admin_access();
 		
 		var mgr = new FontManager(distro, current_user, basepath, dry_run, redist, apply_selections);
-		mgr.dump_info();
-		return true;
+		return mgr.dump_info();
 	}
 
 	public bool dump_fonts_backup(){
@@ -2054,8 +2046,7 @@ public class AptCarryConsole : GLib.Object {
 		//check_admin_access();
 		
 		var mgr = new FontManager(distro, current_user, basepath, dry_run, redist, apply_selections);
-		mgr.dump_info_backup();
-		return true;
+		return mgr.dump_info_backup();
 	}
 
 	public bool list_fonts(){
@@ -2097,8 +2088,7 @@ public class AptCarryConsole : GLib.Object {
 		//check_admin_access();
 		
 		var mgr = new UserManager(distro, current_user, basepath, dry_run, redist, apply_selections);
-		mgr.dump_info();
-		return true;
+		return mgr.dump_info();
 	}
 
 	public bool dump_users_backup(){
@@ -2162,8 +2152,7 @@ public class AptCarryConsole : GLib.Object {
 		
 		var mgr = new GroupManager(distro, current_user, basepath, dry_run, redist, apply_selections);
 		mgr.query_groups(dry_run);
-		mgr.dump_info();
-		return true;
+		return mgr.dump_info();
 	}
 
 	public bool dump_groups_backup(){
@@ -2172,8 +2161,7 @@ public class AptCarryConsole : GLib.Object {
 		
 		var mgr = new GroupManager(distro, current_user, basepath, dry_run, redist, apply_selections);
 		mgr.query_groups(dry_run);
-		mgr.dump_info_backup();
-		return true;
+		return mgr.dump_info_backup();
 	}
 	
 	public bool list_groups(bool all = false){
@@ -2228,8 +2216,7 @@ public class AptCarryConsole : GLib.Object {
 		
 		var mgr = new MountEntryManager(distro, current_user, basepath, dry_run, redist, apply_selections);
 		mgr.query_mount_entries();
-		mgr.dump_info();
-		return true;
+		return mgr.dump_info();
 	}
 
 	public bool dump_mounts_backup(){
@@ -2237,8 +2224,7 @@ public class AptCarryConsole : GLib.Object {
 		//check_admin_access();
 		
 		var mgr = new MountEntryManager(distro, current_user, basepath, dry_run, redist, apply_selections);
-		mgr.dump_info_backup();
-		return true;
+		return mgr.dump_info_backup();
 	}
 	
 	public bool list_mount_entries(){
