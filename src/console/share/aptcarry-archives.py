@@ -2,6 +2,7 @@
 """Conservative tar restoration for trusted AptCarry backups. GPL-3.0-or-later."""
 import argparse
 import ctypes
+import errno
 import os
 import pwd
 import stat
@@ -141,7 +142,7 @@ def protect_tree(root):
                     except FileNotFoundError:
                         continue
                     except OSError as exc:
-                        if exc.errno == 40:  # ELOOP: skip symlinks without following them.
+                        if exc.errno == errno.ELOOP:  # Skip symlinks without following them.
                             continue
                         raise
                     try:
