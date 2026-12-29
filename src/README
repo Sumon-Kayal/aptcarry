@@ -3,4 +3,4 @@
 
 The two source trees are kept separate because they contain different
 revisions of shared helper classes. Native Debian packages build and install both applications together.
-Supported systems: Ubuntu 24.04, Ubuntu 26.04 and Debian. See ../docs/BUILDING.md.
+Supported systems: Ubuntu 24.04, Ubuntu 26.04 and Debian 13 (AMD64) only. See ../docs/BUILDING.md.
