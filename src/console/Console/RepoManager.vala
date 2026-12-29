@@ -248,11 +248,11 @@ public class RepoManager : BackupManager {
 
 	// list ---------------------------------------
 
-	public void dump_info(){
+	public bool dump_info(){
 
 		string txt = "";
 
-		if (!read_selections()) { return; }
+		if (!read_selections()) { return false; }
 		
 		foreach(var repo in repos_sorted){
 			
@@ -273,21 +273,22 @@ public class RepoManager : BackupManager {
 		}
 		
 		log_msg(txt);
+		return true;
 	}
 
-	public void dump_info_backup(){
+	public bool dump_info_backup(){
 
 		if (!dir_exists(files_path)) {
 			string msg = "%s: %s".printf(Messages.DIR_MISSING, files_path);
 			log_error(msg);
-			return;
+			return false;
 		}
 
 		string txt = "";
 
 		var list = dir_list_names(files_path, true);
 
-		if (!read_selections()) { return; }
+		if (!read_selections()) { return false; }
 		
 		foreach(string file_path in list) {
 
@@ -362,6 +363,7 @@ public class RepoManager : BackupManager {
 		}
 
 		log_msg(txt);
+		return true;
 	}
 
 	private string get_dump_line(string name, string desc, bool disabled){
