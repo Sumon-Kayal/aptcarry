@@ -175,13 +175,20 @@ public class PackageCacheManager : BackupManager {
 		}
 
 		log_msg("");
-		
-		update_permissions_for_backup_files();
+
+		if (status != 0){
+			log_error(Messages.BACKUP_ERROR);
+			return false;
+		}
+		if (!update_permissions_for_backup_files()){
+			log_error(Messages.BACKUP_ERROR);
+			return false;
+		}
 		
 		//log_msg(string.nfill(70,'-'));
 		log_msg(Messages.BACKUP_OK);
 
-		return (status == 0);
+		return true;
 	}
 
 	// restore ---------------------------------------
