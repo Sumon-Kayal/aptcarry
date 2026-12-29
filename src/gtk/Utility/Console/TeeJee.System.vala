@@ -33,7 +33,7 @@ namespace TeeJee.System{
 	
 	public bool user_is_admin (){
 
-		/* Check if current application is running with admin priviledges */
+		/* Check if current application is running with admin privileges */
 
 		try{
 			// create a process
