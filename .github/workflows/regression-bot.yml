@@ -60,7 +60,7 @@ jobs:
       - name: Validate shell syntax
         run: |
           set -euo pipefail
-          git ls-files -z '*.sh' > "$RUNNER_TEMP/shell-scripts.z"
+          git -c safe.directory="$GITHUB_WORKSPACE" ls-files -z '*.sh' > "$RUNNER_TEMP/shell-scripts.z"
           mapfile -d '' scripts < "$RUNNER_TEMP/shell-scripts.z"
           for script in "${scripts[@]}"; do
             bash -n "$script"
