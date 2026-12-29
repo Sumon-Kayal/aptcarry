@@ -126,7 +126,8 @@ public class MainWindow : Window {
 				for (int i = 0; i < display.get_n_monitors(); i++){
 				var monitor = display.get_monitor(i);
 				if (monitor == null){ continue; }
-				Gdk.Rectangle geometry = monitor.get_geometry();
+				Gdk.Rectangle geometry;
+				monitor.get_geometry(out geometry);
 				// Restore when any part of the saved window intersects this
 				// monitor; a valid window may span adjacent displays.
 				if (x < geometry.x + geometry.width && x + window_width > geometry.x
