@@ -13,6 +13,7 @@ import base64
 import io
 import json
 import os
+import pwd
 import shlex
 import shutil
 import sys
@@ -237,6 +238,18 @@ exit "$status"
 """
 
 
+def output_owner(outpath: Path) -> tuple[int, int]:
+    owner = os.environ.get("PKEXEC_UID") or os.environ.get("SUDO_UID")
+    if owner:
+        try:
+            uid = int(owner)
+            return uid, pwd.getpwuid(uid).pw_gid
+        except (KeyError, ValueError):
+            pass
+    metadata = outpath.stat()
+    return metadata.st_uid, metadata.st_gid
+
+
 def create_installer(appname: str, outname: str, outpath: Path, basepath: Path, exclude_scripts: bool = False) -> Path:
     title = appname.strip()
     if not title or len(title) > 160 or any(ord(char) < 32 for char in title):
@@ -276,7 +289,12 @@ def create_installer(appname: str, outname: str, outpath: Path, basepath: Path, 
             stream.write(encoded)
             stream.flush()
             os.fsync(stream.fileno())
-        os.chmod(temporary_name, 0o755)  # nosec B103: generated installers must be executable
+        owner_uid, owner_gid = output_owner(outpath)
+        if os.geteuid() == 0:
+            os.chown(temporary_name, owner_uid, owner_gid)
+        elif os.getuid() != owner_uid:
+            raise PermissionError("installer output owner does not match the invoking user")
+        os.chmod(temporary_name, 0o700)
         os.replace(temporary_name, output)
     except Exception:
         try:
