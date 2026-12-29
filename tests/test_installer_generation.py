@@ -40,7 +40,8 @@ class InstallerGenerationTests(unittest.TestCase):
             )
             self.assertEqual(syntax.returncode, 0, syntax.stderr)
             content = output.read_text(encoding="utf-8")
-            self.assertIn("aptcarry --restore-all --redist", content)
+            self.assertIn("set -- --restore-all --redist --scripted --basepath", content)
+            self.assertIn('aptcarry "$@" || status=$?', content)
             self.assertIn("--allow-scripts", content)
             payload_line = next(
                 int(line.split("=", 1)[1]) for line in content.splitlines()
