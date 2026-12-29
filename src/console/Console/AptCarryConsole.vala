@@ -1475,7 +1475,7 @@ public class AptCarryConsole : GLib.Object {
 
 		bool ok = true;
 
-		// keeps steps independant; allow remaining steps to run if one step fails
+		// keeps steps independent; allow remaining steps to run if one step fails
 
 		if (!skip_packages || (!skip_repos && dir_exists(path_combine(basepath, "repos")))){
 			check_network_connection();
