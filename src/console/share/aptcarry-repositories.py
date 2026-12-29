@@ -264,7 +264,7 @@ def restore(base, exclude=frozenset()):
     # or corrupt record must never leave an earlier repository partially restored.
     prepared = []
     for record in records:
-        if not isinstance(record, dict) or not isinstance(record.get('name'), str):
+        if not isinstance(record, dict):
             raise TypeError('Invalid repository manifest record')
         entry = record.get('entry')
         if not isinstance(entry, dict) or not all(
@@ -272,8 +272,15 @@ def restore(base, exclude=frozenset()):
             raise ValueError('Invalid repository manifest entry')
         if has_embedded_credentials(entry):
             raise ValueError('Refusing repository URI with embedded credentials; use protected APT auth.conf configuration instead')
-        if official(entry) or is_ppa(entry):
+        # Older Aptik manifests may contain official archive entries without
+        # the newer name/key metadata. Never import them; simply skip them.
+        if official(entry):
+            print('Skipped distribution archive')
             continue
+        if is_ppa(entry):
+            continue
+        if not isinstance(record.get('name'), str):
+            raise TypeError('Invalid repository manifest record')
 
         key = scoped(entry)
         try:
