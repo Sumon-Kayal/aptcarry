@@ -332,7 +332,7 @@ public class AptCarryGtk : GLib.Object {
 
 	private async void connect_appearance_portal(){
 		try {
-			var proxy = yield DBusProxy.create_for_bus(BusType.SESSION,
+			var proxy = yield DBusProxy.for_bus(BusType.SESSION,
 				DBusProxyFlags.DO_NOT_LOAD_PROPERTIES, null, PORTAL_NAME,
 				"/org/freedesktop/portal/desktop", "org.freedesktop.portal.Settings", null);
 			appearance_portal = proxy;
