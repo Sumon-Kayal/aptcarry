@@ -158,6 +158,7 @@ AptCarry uses six GitHub Actions workflows: Regression test bot, Build and test,
 
 | Workflow | Purpose |
 | --- | --- |
+| `regression-bot.yml` | PR and branch regression suite across Ubuntu 24.04, Ubuntu 26.04 and Debian 13; Python/Vala tests, Python/shell syntax checks, job summaries and retained logs |
 | `build.yml` | Automatic CI, manual AMD64 packages/debug/both, installed CLI and GTK regression checks, and an aggregate Regression gate |
 | `release.yml` | Full test bundle or tagged public release |
 | `test-release.yml` | Manual single-branch, single-architecture native DEB test bundle with checksum and 73-hour validity |
