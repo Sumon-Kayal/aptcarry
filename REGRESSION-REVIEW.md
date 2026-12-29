@@ -97,8 +97,8 @@ Full test and tagged public releases share one assembly workflow. It requires th
 
 PR [#14](https://github.com/Sumon-Kayal/aptcarry/pull/14) merged as [`ce81445`](https://github.com/Sumon-Kayal/aptcarry/commit/ce81445b1431a227d35ec29f75c4a026ac2b9ca9). The merged changes include:
 
-- Owner-only permissions for sensitive user/group, mount, repository and cron backup files, including tightening older files during a later administrative run.
-- Preservation of existing owners and permissions for account, mount and configuration files during restore; private permissions for mount entries containing inline credentials.
+- Owner-only permissions for newly created sensitive user/group, mount, repository and cron backup files; existing files are tightened only by eligible, non-dry-run backup operations for the corresponding category and backup directory.
+- Preservation of metadata for selected account/configuration files and `/etc/fstab`, subject to credential handling. `/etc/crypttab` is written as `root:root` mode `0600`; cron restore normalizes cron.d files to `root:root` mode `0644`, other cron scripts to `root:root` mode `0755`, and cron directories to `root:root` mode `0755`, so existing restrictive cron permissions may not survive restore.
 - Explicit persistence and validation of backup selections, with fail-closed handling for unsaved, missing, empty or invalid selections.
 - Rejection of repository restore entries containing embedded username/password credentials.
 - GTK restore loading that requests administrative access only when needed and reports load failures rather than presenting an empty list.
