@@ -14,6 +14,7 @@ import io
 import json
 import os
 import shlex
+import shutil
 import sys
 import tarfile
 import tempfile
@@ -33,6 +34,43 @@ def safe_tree_filter(info: tarfile.TarInfo) -> tarfile.TarInfo:
     info.uname = ""
     info.gname = ""
     return info
+
+
+def merge_tree_no_clobber(source: Path, destination: Path) -> None:
+    if source.is_symlink():
+        raise ValueError(f"refusing symlink in parent backup: {source}")
+    if not source.exists():
+        return
+    if not source.is_dir():
+        raise ValueError(f"parent backup category is not a directory: {source}")
+    if destination.is_symlink():
+        raise ValueError(f"refusing symlink in installer workspace: {destination}")
+    destination.mkdir(parents=True, exist_ok=True)
+
+    for item in sorted(source.iterdir()):
+        target = destination / item.name
+        if item.is_symlink() or target.is_symlink():
+            raise ValueError(f"symlinks are not allowed in installer payloads: {item}")
+        if item.is_dir():
+            if target.exists() and not target.is_dir():
+                raise ValueError(f"installer path type conflict: {target}")
+            merge_tree_no_clobber(item, target)
+        elif item.is_file():
+            if target.exists():
+                if target.is_dir():
+                    raise ValueError(f"installer path type conflict: {target}")
+                continue
+            shutil.copy2(item, target)
+        else:
+            raise ValueError(f"special files are not allowed in installer payloads: {item}")
+
+
+def merge_parent_categories(backup_root: Path, exclude_scripts: bool) -> None:
+    parent_root = backup_root.parent
+    for category in ("debs", "files", "scripts"):
+        if category == "scripts" and exclude_scripts:
+            continue
+        merge_tree_no_clobber(parent_root / category, backup_root / category)
 
 
 def category_has_payload(source: Path) -> bool:
@@ -216,6 +254,7 @@ def create_installer(appname: str, outname: str, outpath: Path, basepath: Path, 
     backup_root = basepath.resolve().parent
     if backup_root == Path("/") or not backup_root.is_dir():
         raise ValueError("invalid installer backup root")
+    merge_parent_categories(backup_root, exclude_scripts)
     payload, categories = make_payload(backup_root, title, exclude_scripts)
 
     outpath.mkdir(parents=True, exist_ok=True)
