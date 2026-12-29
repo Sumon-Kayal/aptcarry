@@ -223,7 +223,7 @@ def create_installer(appname: str, outname: str, outpath: Path, basepath: Path, 
             stream.write(encoded)
             stream.flush()
             os.fsync(stream.fileno())
-        os.chmod(temporary_name, 0o755)
+        os.chmod(temporary_name, 0o755)  # nosec B103: generated installers must be executable
         os.replace(temporary_name, output)
     except Exception:
         try:
