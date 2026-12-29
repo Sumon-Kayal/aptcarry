@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+import base64
+import io
+import os
+from pathlib import Path
+import subprocess
+import tarfile
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+GENERATOR = ROOT / "src/console/share/aptcarry-gen"
+
+
+class InstallerGenerationTests(unittest.TestCase):
+    def run_generator(self, root, *extra):
+        work = root / "installer" / "files"
+        work.mkdir(parents=True, exist_ok=True)
+        packages = root / "installer" / "packages"
+        packages.mkdir(parents=True, exist_ok=True)
+        (packages / "selected.list").write_text("vim\n", encoding="utf-8")
+        output = root / "out"
+        result = subprocess.run(
+            ["python3", str(GENERATOR), "--pack", "--appname", "Test migration",
+             "--outname", "test.run", "--outpath", str(output), "--basepath", str(work), *extra],
+            text=True, capture_output=True, check=False,
+        )
+        return result, output / "test.run"
+
+    def test_builds_executable_bundle_with_backup_payload(self):
+        with tempfile.TemporaryDirectory() as directory:
+            result, output = self.run_generator(Path(directory))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue(os.access(output, os.X_OK))
+            content = output.read_text(encoding="utf-8")
+            self.assertIn("aptcarry --restore-all --redist", content)
+            self.assertIn("--allow-scripts", content)
+            payload_line = next(
+                int(line.split("=", 1)[1]) for line in content.splitlines()
+                if line.startswith("PAYLOAD_LINE=")
+            )
+            encoded = "".join(content.splitlines()[payload_line - 1:])
+            archive_bytes = base64.b64decode(encoded)
+            with tarfile.open(fileobj=io.BytesIO(archive_bytes), mode="r:gz") as archive:
+                names = archive.getnames()
+            self.assertIn("packages/selected.list", names)
+            self.assertIn("aptcarry-installer.json", names)
+
+    def test_rejects_output_path_traversal(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            work = root / "installer" / "files"
+            work.mkdir(parents=True)
+            (root / "installer" / "packages").mkdir()
+            result = subprocess.run(
+                ["python3", str(GENERATOR), "--pack", "--outname", "../escape.run",
+                 "--outpath", str(root), "--basepath", str(work)],
+                text=True, capture_output=True, check=False,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse((root.parent / "escape.run").exists())
+
+    def test_rejects_symlinks_in_installer_payload(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            work = root / "installer" / "files"
+            work.mkdir(parents=True)
+            packages = root / "installer" / "packages"
+            packages.mkdir()
+            (packages / "unsafe-link").symlink_to("/etc/passwd")
+            result, output = self.run_generator(root)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse(output.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()
