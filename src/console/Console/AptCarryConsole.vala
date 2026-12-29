@@ -1820,8 +1820,7 @@ public class AptCarryConsole : GLib.Object {
 		//check_admin_access();
 
 		var mgr = new PackageManager(distro, current_user, basepath, dry_run, redist, apply_selections);
-		mgr.dump_info(include_foreign, exclude_icons, exclude_themes, exclude_fonts);
-		return true;
+		return mgr.dump_info(include_foreign, exclude_icons, exclude_themes, exclude_fonts);
 	}
 
 	public bool dump_packages_backup(){
@@ -2096,8 +2095,7 @@ public class AptCarryConsole : GLib.Object {
 		//check_admin_access();
 		
 		var mgr = new UserManager(distro, current_user, basepath, dry_run, redist, apply_selections);
-		mgr.dump_info_backup();
-		return true;
+		return mgr.dump_info_backup();
 	}
 	
 	public bool list_users(bool all = false){
