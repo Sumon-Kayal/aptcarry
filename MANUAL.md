@@ -529,7 +529,7 @@ Scripts having file name ending with tilde character `~` will be ignored. This c
 
 AptCarry includes `aptcarry-gen`, which is installed with the native package. In GTK, choose **Create Installer**, create the redistribution backup categories, then select **Generate Installer**. The generator creates a self-extracting `.run` migration bundle from the contents of `<basepath>/installer`.
 
-The bundle includes available repository, package, home, mount, icon, theme, font, dconf, cron, custom-file and script backup categories. Redistribution mode intentionally omits package cache, user accounts and groups. Custom file backups and scripts from the parent backup are copied into the installer workspace unless custom files are skipped or `--exclude-scripts` is specified.
+The bundle includes available repository, package selections, local DEB archives, home, mount, icon, theme, font, dconf, cron, custom-file and script backup categories. Redistribution mode intentionally omits package cache, user accounts and groups. Custom file backups and scripts from the parent backup are copied into the installer workspace unless custom files are skipped or `--exclude-scripts` is specified.
 
 **Target requirement:** the generated bundle contains the backup payload, not the AptCarry runtime. Install the matching AptCarry package on the target Ubuntu/Debian system before running the bundle. The bundle requests administrator access, displays a confirmation prompt, and runs `aptcarry --restore-all --redist`. Use `--dry-run` to validate and preview the restore without applying changes.
 
