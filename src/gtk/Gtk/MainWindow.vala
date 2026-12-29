@@ -186,6 +186,9 @@ public class MainWindow : Window {
 		Timeout.add(100, ()=>{
 
 			term.shell_exited.connect(on_term_shell_exited);
+			term.shell_start_failed.connect((message)=>{
+				gtk_messagebox(_("Terminal unavailable"), message, this, false);
+			});
 			
 			term.start_shell();
 
