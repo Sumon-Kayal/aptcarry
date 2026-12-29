@@ -28,7 +28,7 @@
 
 - Synchronize system requirements, installation and source-build instructions, CLI help and manual with host-dependent package backends. Clarify that APT is not required for non-package migration and that Fedora/RPM repository/cache operations are unavailable.
 
-- Add identical full test-release and public release bundles: Ubuntu 24.04/26.04 and Debian 13 DEBs plus a complete source tar.gz. Preserve release tag and approval checks.
+- Add matching four-asset `test-artifacts` and public-release bundles through the Release workflow: Ubuntu 24.04/26.04 and Debian 13 DEBs plus a complete source tar.gz. Preserve release tag and approval checks.
 
 - Add manual existing-tag selection, immutable source checkout across all release jobs, tag revalidation and GPG signing of the four-asset checksum manifest using isolated GitHub Actions signing secrets. Test releases remain unsigned.
 
