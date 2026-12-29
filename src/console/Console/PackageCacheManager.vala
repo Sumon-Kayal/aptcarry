@@ -127,7 +127,7 @@ public class PackageCacheManager : BackupManager {
 			log_msg(string.nfill(70,'-'));
 		}
 		
-		if (!read_selections()) { return false; }
+		if (!copyback && !read_selections()) { return false; }
 		init_backup_path(true);
 		
 		string backup_path_distro = path_combine(files_path, distro.dist_type);
