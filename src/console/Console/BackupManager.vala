@@ -119,14 +119,15 @@ public class BackupManager : GLib.Object {
 
 		bool has_entries = false;
 		foreach(string raw_name in selections_content.split("\n")){
-			string name = raw_name.strip();
-			if (name.length == 0){ continue; }
+			string name = raw_name;
+			if (name.has_suffix("\r")){ name = name.substring(0, name.length - 1); }
+			if (name.strip().length == 0){ continue; }
 			if (name.has_prefix("+ ") && name.substring(2).strip().length > 0){
-				include_list.add(name.substring(2).strip());
+				include_list.add(name.substring(2));
 				has_entries = true;
 			}
 			else if (name.has_prefix("- ") && name.substring(2).strip().length > 0){
-				exclude_list.add(name.substring(2).strip());
+				exclude_list.add(name.substring(2));
 				has_entries = true;
 			}
 			else{
