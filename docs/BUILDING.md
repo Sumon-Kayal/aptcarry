@@ -102,6 +102,10 @@ APT_CARRY_BUILD_LOG_DIR="$HOME/aptcarry-build-logs" ./build-packages.sh
 
 A failed build retains its log and returns the original non-zero command exit status. If the logger cannot write the log, the build also fails rather than silently reporting an incomplete log. GitHub Actions continues to retain its own workflow and diagnostic logs independently.
 
+### Compiler debug information
+
+The Vala build rules pass `-g` to the generated C compiler so Debian's `dh_dwz` stage receives DWARF information instead of reporting missing `.debug_info` sections. The normal package pipeline strips the installed binaries. CI and release builds retain Debian's automatic debug-symbol package behavior; the local `build-packages.sh` path opts out of the separate `-dbgsym.ddeb` artifact and still produces the regular DEB.
+
 ### Build the Debian Package
 
 The repository includes an automated package builder:
