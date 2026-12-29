@@ -122,7 +122,7 @@ public class VersionMessageWindow : Gtk.Window {
 
 		//website
 		var link = new LinkButton("https://github.com/Sumon-Kayal/aptcarry/releases");
-		link.xalign = 0.0f;
+		link.halign = Gtk.Align.START;
 		link.margin_top = 5;
 		vbox_msg.add(link);
 
