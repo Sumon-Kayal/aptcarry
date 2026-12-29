@@ -254,33 +254,54 @@ def restore(base, exclude=frozenset()):
     doc = json.loads(manifest.read_text())
     if doc['release'] != release():
         raise ValueError('Cross-release repository restoration requires vendor compatibility review; no changes made')
-    # Validate the entire manifest before writing any source, so a later unsafe
-    # record cannot leave an earlier repository partially restored.
-    for record in doc['records']:
-        if has_embedded_credentials(record['entry']):
+    records = doc.get('records')
+    if not isinstance(records, list):
+        raise ValueError('Invalid repository manifest records')
+
+    # Preflight every record and key before writing any source. A later unsafe
+    # or corrupt record must never leave an earlier repository partially restored.
+    prepared = []
+    for record in records:
+        if not isinstance(record, dict):
+            raise ValueError('Invalid repository manifest record')
+        entry = record.get('entry')
+        if not isinstance(entry, dict) or not all(
+                isinstance(k, str) and isinstance(v, str) for k, v in entry.items()):
+            raise ValueError('Invalid repository manifest entry')
+        if has_embedded_credentials(entry):
             raise ValueError('Refusing repository URI with embedded credentials; use protected APT auth.conf configuration instead')
+        if official(entry) or is_ppa(entry):
+            continue
+
+        key = scoped(entry)
+        try:
+            data = bytes.fromhex(record['key'])
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError('Invalid repository key data') from exc
+        expected_fingerprints = record.get('fingerprints')
+        if (not isinstance(record.get('sha256'), str)
+                or not isinstance(expected_fingerprints, list)
+                or digest(data) != record['sha256']
+                or fingerprints(data) != expected_fingerprints):
+            raise ValueError('Backup key integrity failure')
+        if not key.is_file() or fingerprints(key.read_bytes()) != expected_fingerprints:
+            print(f'Skipped: install verified vendor key first: {key}', file=sys.stderr)
+            continue
+        prepared.append((record, entry, key, data))
+
     # Never trust a backup key automatically: require an independently installed matching key.
     existing = []
     for path in list(Path('/etc/apt/sources.list.d').glob('*')) + [Path('/etc/apt/sources.list')]:
         if path.is_file() and path.suffix in ('.list','.sources'):
             existing.extend(entries(path))
-    for record in doc['records']:
+    for record, entry, key, data in prepared:
         if record.get('name') in exclude:
             continue
-        entry = record['entry']
-        if official(entry) or is_ppa(entry):
-            print('Skipped distribution archive or PPA in old manifest'); continue
-        key = scoped(entry)
-        data = bytes.fromhex(record['key'])
-        if digest(data) != record['sha256'] or fingerprints(data) != record['fingerprints']:
-            raise ValueError('Backup key integrity failure')
-        if not key.is_file() or fingerprints(key.read_bytes()) != record['fingerprints']:
-            print(f'Skipped: install verified vendor key first: {key}', file=sys.stderr); continue
         missing = uncovered_sources(entry, existing)
         if not missing:
             print('Skipped duplicate repository'); continue
         for source in missing:
-            content = ''.join(f'{k}: {v}\n' for k,v in source.items())
+            content = ''.join(f'{k}: {v}\\n' for k,v in source.items())
             dest = Path('/etc/apt/sources.list.d') / ('aptik-' + digest(content.encode())[:24] + '.sources')
             with dest.open('x') as out:
                 out.write(content)
