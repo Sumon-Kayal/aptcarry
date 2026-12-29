@@ -1,0 +1,132 @@
+name: Test release
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch to build (the Run workflow branch selector is also available)
+        required: true
+        type: string
+        default: main
+      architecture:
+        description: Native package architecture (arm64 is an experimental test target)
+        required: true
+        type: choice
+        default: amd64
+        options:
+          - amd64
+          - arm64
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-release-${{ github.workflow }}-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  build-test-package:
+    name: Test DEB (${{ inputs.architecture }})
+    runs-on: ${{ inputs.architecture == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 45
+    steps:
+      - name: Validate branch input
+        env:
+          SELECTED_BRANCH: ${{ inputs.branch }}
+        run: |
+          set -euo pipefail
+          git check-ref-format --branch "$SELECTED_BRANCH" >/dev/null
+
+      - name: Checkout selected branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.branch }}
+          persist-credentials: false
+
+      - name: Install native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential dpkg-dev debhelper pkg-config valac libglib2.0-dev libgee-0.8-dev libjson-glib-dev libgtk-3-dev libvte-2.91-dev python3 gettext desktop-file-utils git ca-certificates
+
+      - name: Verify selected architecture
+        env:
+          SELECTED_ARCH: ${{ inputs.architecture }}
+        run: |
+          set -euo pipefail
+          actual_arch="$(dpkg --print-architecture)"
+          [[ "$actual_arch" == "$SELECTED_ARCH" ]] || {
+            echo "::error::Runner architecture is $actual_arch, requested $SELECTED_ARCH."
+            exit 1
+          }
+
+      - name: Run repository regression tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Build DEB as an unprivileged user
+        run: |
+          set -euo pipefail
+          build_root="$(mktemp -d "$RUNNER_TEMP/aptcarry-build.XXXXXXXX")"
+          trap 'rm -rf -- "$build_root"' EXIT
+          mkdir -p "$build_root/source"
+          cp -a "$GITHUB_WORKSPACE/." "$build_root/source/"
+          sudo chown -R nobody:nogroup "$build_root"
+          sudo -u nobody -- "$build_root/source/build-packages.sh"
+          mkdir -p "$RUNNER_TEMP/test-release"
+          cp "$build_root/source/dist/aptcarry_"*.deb "$RUNNER_TEMP/test-release/"
+          test -s "$RUNNER_TEMP/test-release/$(basename "$build_root/source/dist/aptcarry_"*.deb)"
+
+      - name: Assemble 73-hour test bundle and checksum
+        env:
+          SELECTED_BRANCH: ${{ inputs.branch }}
+          SELECTED_ARCH: ${{ inputs.architecture }}
+        run: |
+          set -euo pipefail
+          bundle="$RUNNER_TEMP/test-release"
+          debs=("$bundle"/aptcarry_*.deb)
+          [[ "${#debs[@]}" == 1 && -f "${debs[0]}" ]]
+          package_arch="$(dpkg-deb -f "${debs[0]}" Architecture)"
+          package_name="$(dpkg-deb -f "${debs[0]}" Package)"
+          [[ "$package_arch" == "$SELECTED_ARCH" && "$package_name" == aptcarry ]]
+          version="$(dpkg-deb -f "${debs[0]}" Version)"
+          built_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          expires_at="$(date -u -d '+73 hours' +%Y-%m-%dT%H:%M:%SZ)"
+          cat > "$bundle/BUILD-INFO.txt" <<EOF
+          package=aptcarry
+          version=$version
+          branch=$SELECTED_BRANCH
+          commit=$GITHUB_SHA
+          architecture=$SELECTED_ARCH
+          built_utc=$built_at
+          expires_utc=$expires_at
+          validity_hours=73
+          EOF
+          cat > "$bundle/verify.sh" <<'VERIFY'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          cd -- "$(dirname -- "$0")"
+          expires_at="$(sed -n 's/^expires_utc=//p' BUILD-INFO.txt)"
+          [[ -n "$expires_at" ]] || { echo "Missing expiry timestamp." >&2; exit 1; }
+          expires_epoch="$(date -u -d "$expires_at" +%s)"
+          now_epoch="$(date -u +%s)"
+          (( now_epoch <= expires_epoch )) || { echo "This test bundle expired at $expires_at." >&2; exit 1; }
+          sha256sum --check --strict SHA256SUMS
+          echo "Bundle is within its 73-hour validity window and checksums match."
+          VERIFY
+          chmod 0755 "$bundle/verify.sh"
+          (cd "$bundle" && sha256sum -- aptcarry_*.deb BUILD-INFO.txt verify.sh > SHA256SUMS)
+          "$bundle/verify.sh"
+          archive="$RUNNER_TEMP/AptCarry-test-$version-$SELECTED_ARCH-${GITHUB_SHA:0:12}.tar.gz"
+          tar -czf "$archive" -C "$bundle" .
+          sha256sum "$archive" > "$archive.sha256"
+          echo "TEST_ARCHIVE=$archive" >> "$GITHUB_ENV"
+
+      - name: Upload test DEB bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: aptcarry-test-${{ inputs.architecture }}-${{ github.run_id }}
+          path: |
+            ${{ env.TEST_ARCHIVE }}
+            ${{ env.TEST_ARCHIVE }}.sha256
+          if-no-files-found: error
+          # GitHub retention is day-granular; BUILD-INFO.txt enforces the exact 73-hour validity.
+          retention-days: 4
