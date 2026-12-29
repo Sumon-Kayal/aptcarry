@@ -253,19 +253,19 @@ def restore(base, exclude=frozenset()):
         raise ValueError('Legacy backup: manual review required; no global keys imported')
     doc = json.loads(manifest.read_text())
     if not isinstance(doc, dict):
-        raise ValueError('Invalid repository manifest')
+        raise TypeError('Invalid repository manifest')
     if doc['release'] != release():
         raise ValueError('Cross-release repository restoration requires vendor compatibility review; no changes made')
     records = doc.get('records')
     if not isinstance(records, list):
-        raise ValueError('Invalid repository manifest records')
+        raise TypeError('Invalid repository manifest records')
 
     # Preflight every record and key before writing any source. A later unsafe
     # or corrupt record must never leave an earlier repository partially restored.
     prepared = []
     for record in records:
         if not isinstance(record, dict) or not isinstance(record.get('name'), str):
-            raise ValueError('Invalid repository manifest record')
+            raise TypeError('Invalid repository manifest record')
         entry = record.get('entry')
         if not isinstance(entry, dict) or not all(
                 isinstance(k, str) and isinstance(v, str) for k, v in entry.items()):
