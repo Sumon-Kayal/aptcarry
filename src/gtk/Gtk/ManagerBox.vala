@@ -778,9 +778,9 @@ public class ManagerBox : Gtk.Box {
 		
 		try {
 			is_running = true;
-			Thread.create<void> (backup_init_thread, true);
+			new Thread<void>.try ("aptcarry-backup-init", backup_init_thread);
 		}
-		catch (ThreadError e) {
+		catch (Error e) {
 			is_running = false;
 			log_error (e.message);
 		}
@@ -1175,8 +1175,8 @@ public class ManagerBox : Gtk.Box {
 		
 		try {
 			is_running = true;
-			Thread.create<void> (restore_init_thread, true);
-		} catch (ThreadError e) {
+			new Thread<void>.try ("aptcarry-restore-init", restore_init_thread);
+		} catch (Error e) {
 			is_running = false;
 			log_error (e.message);
 		}

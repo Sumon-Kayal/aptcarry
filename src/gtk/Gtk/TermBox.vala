@@ -39,6 +39,10 @@ public class TermBox : Gtk.Box {
 	private Pid child_pid;
 	private bool cancelled = false;
 	private bool is_running = false;
+	private bool spawn_pending = false;
+	private Gee.ArrayList<string> pending_commands = new Gee.ArrayList<string>();
+	private Gee.ArrayList<bool> pending_newlines = new Gee.ArrayList<bool>();
+	private Gee.ArrayList<bool> pending_exit_signals = new Gee.ArrayList<bool>();
 
 	private bool bash_initialized = false;
 	private int last_status = -1;
@@ -51,6 +55,7 @@ public class TermBox : Gtk.Box {
 	public const string DEF_COLOR_BG = "#2C2C2C";
 
 	public signal void shell_exited();
+	public signal void shell_start_failed(string message);
 	
 	public signal void child_exited();
 	
@@ -82,6 +87,10 @@ public class TermBox : Gtk.Box {
 		term = new Vte.Terminal();
 		term.child_exited.connect((status)=>{
 			is_running = false;
+			spawn_pending = false;
+			pending_commands.clear();
+			pending_newlines.clear();
+			pending_exit_signals.clear();
 			bash_initialized = false;
 			child_pid = 0;
 			if (pending_status_path.length > 0){ FileUtils.unlink(pending_status_path); pending_status_path = ""; }
@@ -97,7 +106,6 @@ public class TermBox : Gtk.Box {
 		term.backspace_binding = Vte.EraseBinding.AUTO;
 		term.cursor_blink_mode = Vte.CursorBlinkMode.SYSTEM;
 		term.cursor_shape = Vte.CursorShape.UNDERLINE;
-		term.rewrap_on_resize = true;
 		term.allow_bold = false;
 
 		term.scroll_on_keystroke = false;
@@ -131,32 +139,56 @@ public class TermBox : Gtk.Box {
 
 	// Keep the terminal in the desktop user's session. Individual system
 	// operations already invoke pkexec explicitly.
-	public bool shell_running { get { return is_running; } }
+	public bool shell_running { get { return is_running && child_pid > 0; } }
+	public bool shell_starting { get { return spawn_pending; } }
 
 	public void start_shell(){
-		if (is_running){ return; }
+		if (is_running || spawn_pending){ return; }
 		string shell_path = cmd_exists("bash") ? get_cmd_path("bash") : get_cmd_path("sh");
 		string[] argv = {shell_path};
-		try{
-			term.spawn_sync(
-				Vte.PtyFlags.DEFAULT,
-				Environment.get_home_dir(),
-				argv,
-				Environ.get(),
-				GLib.SpawnFlags.SEARCH_PATH,
-				null,
-				out child_pid,
-				null
-			);
-			is_running = true;
-			bash_initialized = false;
-			init_bash();
-			reset();
-		}
-		catch (Error e){
-			is_running = false;
-			log_error(e.message);
-		}
+		// Keep startup distinct from readiness: no input is sent until VTE
+		// has supplied a valid child PID and attached the PTY.
+		spawn_pending = true;
+		term.spawn_async(
+			Vte.PtyFlags.DEFAULT,
+			Environment.get_home_dir(),
+			argv,
+			Environ.get(),
+			GLib.SpawnFlags.SEARCH_PATH,
+			null,
+			-1,
+			null,
+			(terminal, pid, error) => {
+				spawn_pending = false;
+				if (error != null || pid <= 0){
+					is_running = false;
+					child_pid = 0;
+					string message = error != null ? error.message : _("Failed to start terminal shell");
+					log_error(message);
+					pending_commands.clear();
+					pending_newlines.clear();
+					pending_exit_signals.clear();
+					shell_start_failed(message);
+					child_exited();
+					shell_exited();
+					return;
+				}
+				child_pid = pid;
+				is_running = true;
+				bash_initialized = false;
+				init_bash();
+				reset();
+				while (pending_commands.size > 0){
+					string command = pending_commands.get(0);
+					bool newline = pending_newlines.get(0);
+					bool signal_child_exit = pending_exit_signals.get(0);
+					pending_commands.remove_at(0);
+					pending_newlines.remove_at(0);
+					pending_exit_signals.remove_at(0);
+					feed_command(command, newline, signal_child_exit);
+				}
+			}
+		);
 	}
 
 	public void init_bash(){
@@ -188,7 +220,7 @@ public class TermBox : Gtk.Box {
 
 	public void terminate_child(){
 		cancelled = true;
-		process_quit(child_pid);
+		if (child_pid > 0){ process_quit(child_pid); }
 	}
 
 	public bool has_running_process {
@@ -207,7 +239,13 @@ public class TermBox : Gtk.Box {
 
 	public void feed_command(string command, bool newline = true, bool signal_child_exit = false){
 		
-		if (!is_running){ return; }
+		if (spawn_pending){
+			pending_commands.add(command);
+			pending_newlines.add(newline);
+			pending_exit_signals.add(signal_child_exit);
+			return;
+		}
+		if (!shell_running){ return; }
 		string cmd = command;
 		string status_path = "";
 		if (signal_child_exit){

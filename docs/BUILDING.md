@@ -102,6 +102,18 @@ APT_CARRY_BUILD_LOG_DIR="$HOME/aptcarry-build-logs" ./build-packages.sh
 
 A failed build retains its log and returns the original non-zero command exit status. If the logger cannot write the log, the build also fails rather than silently reporting an incomplete log. GitHub Actions continues to retain its own workflow and diagnostic logs independently.
 
+### Compiler debug information
+
+The Vala build rules pass `-g` to the generated C compiler so Debian's `dh_dwz` stage receives DWARF information instead of reporting missing `.debug_info` sections. The normal package pipeline strips the installed binaries. The current `build-packages.sh` wrapper sets `APT_CARRY_NO_DBGSYM=1`, so local builds and the native CI jobs that call this wrapper omit the separate `-dbgsym.ddeb` artifact while still producing the regular DEB. Release assembly reuses those native package artifacts; it does not independently regenerate debug-symbol packages.
+
+### GTK, GLib and VTE API maintenance
+
+The GTK frontend and CLI share several Vala utility modules, so API updates must be applied consistently to both copies where both are present. The current maintenance changes replace deprecated GTK layout and chooser APIs, use the current GLib thread and process-I/O interfaces, and use the current D-Bus proxy constructor. Keep the GTK3/VTE runtime target unchanged; replacing a deprecated API is not a promise of GTK4 compatibility.
+
+The terminal starts its VTE child asynchronously so the GTK main loop is not blocked while the PTY is created. Treat the shell as usable only after the spawn callback supplies a valid child PID. A spawn error must leave the terminal unavailable and be reported in the application log. When changing this code, verify command submission, terminal exit/restart, and failure handling; do not add a synchronous spawn fallback to the UI path.
+
+Compiler warnings should be reviewed by category rather than hidden globally. Do not suppress deprecation warnings project-wide: resolve supported API replacements individually, retain compatibility guards only where required, and record any intentional remaining warning with its reason. A successful build alone does not prove that every warning has been eliminated.
+
 ### Build the Debian Package
 
 The repository includes an automated package builder:
@@ -142,10 +154,11 @@ The regression suite covers repository migration, artwork, atomic home generatio
 
 ## GitHub Actions
 
-AptCarry uses five GitHub Actions workflows: Build and test, Release, Test release, CodeQL and Code quality. Similar supported-distribution builds share a matrix in Build and test, while full release assembly is kept inside Release. Test release is a separate manual, single-branch and single-architecture package workflow. Third-party actions are pinned to exact commit SHAs, with their release versions noted in comments.
+AptCarry uses six GitHub Actions workflows: Regression test bot, Build and test, Release, Test release, CodeQL and Code quality. Similar supported-distribution builds share a matrix in Build and test, while full release assembly is kept inside Release. Test release is a separate manual, single-branch and single-architecture package workflow. Third-party actions are pinned to exact commit SHAs, with their release versions noted in comments.
 
 | Workflow | Purpose |
 | --- | --- |
+| `regression-bot.yml` | PR and branch regression suite across Ubuntu 24.04, Ubuntu 26.04 and Debian 13; Python/Vala tests, Python/shell syntax checks, job summaries and retained logs |
 | `build.yml` | Automatic CI, manual AMD64 packages/debug/both, installed CLI and GTK regression checks, and an aggregate Regression gate |
 | `release.yml` | Full test bundle or tagged public release |
 | `test-release.yml` | Manual single-branch, single-architecture native DEB test bundle with checksum and 73-hour validity |

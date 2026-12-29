@@ -119,8 +119,24 @@ public class MainWindow : Window {
 		if (Gdk.Display.get_default().get_type().name().contains("X11")){
 			int x = App.load_param_int(ConfigParam.WINDOW_X, -1);
 			int y = App.load_param_int(ConfigParam.WINDOW_Y, -1);
-			var screen = get_screen();
-			if (x >= 0 && y >= 0 && x < screen.get_width() - 100 && y < screen.get_height() - 100){
+			var display = Gdk.Display.get_default();
+			bool position_on_monitor = false;
+			// -1 is the unset first-run position; keep GTK's centering default.
+			if (x != -1 || y != -1){
+				for (int i = 0; i < display.get_n_monitors(); i++){
+					var monitor = display.get_monitor(i);
+					if (monitor == null){ continue; }
+					Gdk.Rectangle geometry = monitor.get_geometry();
+					// Restore when any part of the saved window intersects this
+					// monitor; a valid window may span adjacent displays.
+					if (x < geometry.x + geometry.width && x + window_width > geometry.x
+						&& y < geometry.y + geometry.height && y + window_height > geometry.y){
+						position_on_monitor = true;
+						break;
+					}
+				}
+			}
+			if (position_on_monitor){
 				window_position = WindowPosition.NONE;
 				move(x, y);
 			}
@@ -163,7 +179,7 @@ public class MainWindow : Window {
 
 		guimode_changed.connect(on_guimode_changed);
 
-		// initailize --------------------------
+		// initialize --------------------------
 
 		guimode_changed();
 		//on_guimode_changed();
@@ -173,6 +189,9 @@ public class MainWindow : Window {
 		Timeout.add(100, ()=>{
 
 			term.shell_exited.connect(on_term_shell_exited);
+			term.shell_start_failed.connect((message)=>{
+				gtk_messagebox(_("Terminal unavailable"), message, this, false);
+			});
 			
 			term.start_shell();
 
@@ -1048,8 +1067,11 @@ public class MainWindow : Window {
 	}
 
 	public bool smoke_start_command(bool failure){
-		if (!term.shell_running){ term.start_shell(); }
-		if (!term.shell_running){ return false; }
+		if (!term.shell_running){
+			if (!term.shell_starting){ term.start_shell(); }
+			// Smoke tests must only report acceptance after the PTY is ready.
+			if (!term.shell_running){ return false; }
+		}
 		term.feed_command(failure ? "false" : "true", true, true);
 		return true;
 	}
@@ -1207,12 +1229,12 @@ public class MainWindow : Window {
 	
 	public void execute(string cmd, bool _switch_to_terminal, bool _show_action_result_on_exit, bool _refresh_on_exit){
 
-		if (!term.shell_running){ term.start_shell(); }
-		if (!term.shell_running){
+		if (!term.shell_running && !term.shell_starting){ term.start_shell(); }
+		if (!term.shell_running && !term.shell_starting){
 			gtk_messagebox(_("Terminal unavailable"), _("Could not start a user terminal. Check the session log."), this, false);
 			return;
 		}
-		term.init_bash();
+		if (term.shell_running){ term.init_bash(); }
 		if (operation_active || term.has_running_process){
 			gtk_messagebox(_("Terminal Busy"), _("An operation is already running."), this, true);
 			return;

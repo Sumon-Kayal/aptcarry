@@ -156,11 +156,15 @@ namespace TeeJee.GtkHelper{
 		content.margin = 6;
 		
 		//add buttons
-		var actions = (Box) dlg.get_action_area ();
 		dlg.add_button(_("OK"),Gtk.ResponseType.OK);
 		dlg.add_button(_("Cancel"),Gtk.ResponseType.CANCEL);
-		//actions.margin = 6;
-		actions.margin_top = 12;
+		// Apply spacing through a response button's parent instead of the
+		// deprecated Gtk.Dialog action-area accessor.
+		Widget? response_button = dlg.get_widget_for_response(Gtk.ResponseType.OK);
+		if (response_button != null){
+			Widget? action_area = response_button.get_parent();
+			if (action_area is Box){ ((Box) action_area).margin_top = 12; }
+		}
 		
 		//keyboard shortcuts
 		txt_input.key_press_event.connect ((w, event) => {
@@ -277,7 +281,7 @@ namespace TeeJee.GtkHelper{
 	
 	public bool gtk_combobox_set_value (ComboBox combo, int index, string val){
 
-		/* Conveniance function to set combobox value */
+		/* Convenience function to set combobox value */
 
 		TreeIter iter;
 		string comboVal;
@@ -298,7 +302,7 @@ namespace TeeJee.GtkHelper{
 
 	public string gtk_combobox_get_value (ComboBox combo, int index, string default_value){
 
-		/* Conveniance function to get combobox value */
+		/* Convenience function to get combobox value */
 
 		if ((combo.model == null) || (combo.active < 0)) { return default_value; }
 
@@ -316,7 +320,7 @@ namespace TeeJee.GtkHelper{
 		int index,
 		GLib.Object default_value){
 
-		/* Conveniance function to get combobox value */
+		/* Convenience function to get combobox value */
 
 		if ((combo.model == null) || (combo.active < 0)) { return default_value; }
 
@@ -331,7 +335,7 @@ namespace TeeJee.GtkHelper{
 	
 	public int gtk_combobox_get_value_enum (ComboBox combo, int index, int default_value){
 
-		/* Conveniance function to get combobox value */
+		/* Convenience function to get combobox value */
 
 		if ((combo.model == null) || (combo.active < 0)) { return default_value; }
 
@@ -636,7 +640,7 @@ namespace TeeJee.GtkHelper{
 		
 		var lbl = new Gtk.Label(label);
 		lbl.xalign = 0.0f;
-		lbl.margin_right = 6;
+		lbl.margin_end = 6;
 		lbl.set_use_markup(true);
 		box.add(lbl);
 
@@ -738,9 +742,9 @@ namespace TeeJee.GtkHelper{
 		foreach(var child in container.get_children()){
 			list.add(child);
 			if (child is Gtk.Container){
-				var decendants = gtk_container_get_children((Gtk.Container)child);
-				foreach(var decendant in decendants){
-					list.add(decendant);
+				var descendants = gtk_container_get_children((Gtk.Container)child);
+				foreach(var descendant in descendants){
+					list.add(descendant);
 				}
 			}
 		}
@@ -888,7 +892,6 @@ namespace TeeJee.GtkHelper{
 		// TreeView
 		var treeview = new Gtk.TreeView();
 		treeview.get_selection().mode = selection_mode;
-		treeview.set_rules_hint (true);
 		treeview.show_expanders = true;
 		treeview.enable_tree_lines = true;
 
@@ -1041,7 +1044,7 @@ namespace TeeJee.GtkHelper{
 			scroll.set_shadow_type (ShadowType.ETCHED_IN);
 		}
 		else{
-			label.margin_left = 0;
+			label.margin_start = 0;
 		}
 		
 		return label;
@@ -1117,7 +1120,7 @@ namespace TeeJee.GtkHelper{
 		Gtk.Box box, string text){
 		
 		var label = add_label(box, text, false, true);
-		label.margin_left = 6;
+		label.margin_start = 6;
 		return label;
 	}
 
@@ -1252,8 +1255,8 @@ namespace TeeJee.GtkHelper{
 		// Entry
 		var entry = new Gtk.Entry();
 		entry.hexpand = true;
-		//entry.margin_left = 6;
-		entry.secondary_icon_stock = "gtk-open";
+		//entry.margin_start = 6;
+		entry.secondary_icon_name = "document-open";
 		entry.placeholder_text = _("Enter path or browse for directory");
 		box.add (entry);
 

@@ -535,7 +535,9 @@ namespace TeeJee.FileSystem{
 			File file = File.parse_name (file_path);
 			if (file.query_exists()) {
 				info = file.query_info("%s".printf(FileAttribute.TIME_MODIFIED), 0);
-				return (new DateTime.from_timeval_utc(info.get_modification_time())).to_local();
+				DateTime? modified = info.get_modification_date_time();
+				if (modified != null){ return modified.to_local(); }
+				return new DateTime.from_unix_utc(0);
 			}
 		}
 		catch (Error e) {

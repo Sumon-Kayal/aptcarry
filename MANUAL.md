@@ -488,7 +488,7 @@ Following actions are executed for restore:
 1. Backups are created for  `/etc/fstab` and `/etc/crypttab` by moving existing files to  `/etc/fstab.bkup.<timestamp>` and `/etc/crypttab.bkup.<timestamp>`
 2. *New entries* in backup folder are *added* to `/etc/fstab` and `/etc/crypttab` .  New entries are determined by comparing field `<mount_point>` for fstab file and `<device-name>` for crypttab file.
 3. System mount entries for `/, /home, /boot, /boot/efi ` will remain unchanged
-4. All entries are sorted on mount point field before fstab file is written to disk. This ensures that base dircetories are populated before mounting sub-directories.
+4. All entries are sorted on mount point field before fstab file is written to disk. This ensures that base directories are populated before mounting sub-directories.
 5. New entries added to `/etc/crypttab` will have `nofail` appended to `<options>` if not already present. This allows the system to boot successfully even if device is missing at boot time.
 6. It's recommended to **review changes** before rebooting the system. Run `sudo aptcarry --list-mounts` to view updated entries after restore completes. Replace the backup files in case of any issues. These backups can be found in `/etc` folder with names - `/etc/fstab.bkup.<timestamp>` and `/etc/crypttab.bkup.<timestamp>`.
 
