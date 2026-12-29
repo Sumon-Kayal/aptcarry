@@ -192,6 +192,14 @@ public class MountEntryManager : BackupManager {
 		}
 	}
 	
+	private static bool has_inline_fstab_credentials(string text){
+		string lower = text.down();
+		foreach(string marker in new string[] { "credentials=", "password=", "passwd=", "pass=", "username=", "keyfile=" }){
+			if (lower.contains(marker)){ return true; }
+		}
+		return false;
+	}
+
 	public static bool save_fstab_file(Gee.ArrayList<FsTabEntry> list){
 		
 		string txt = "# <file system> <mount point> <type> <options> <dump> <pass>\n\n";
@@ -232,6 +240,7 @@ public class MountEntryManager : BackupManager {
 			// restored mount options may contain inline credentials.
 			bool has_orig = (Posix.stat(file_path, out orig_info) == 0 && Posix.S_ISREG(orig_info.st_mode));
 			Posix.mode_t mode = has_orig ? (orig_info.st_mode & 0777) : 0600;
+			if (has_inline_fstab_credentials(txt)){ mode &= 0600; }
 			Posix.uid_t uid = has_orig ? orig_info.st_uid : 0;
 			Posix.gid_t gid = has_orig ? orig_info.st_gid : 0;
 		
@@ -296,7 +305,7 @@ public class MountEntryManager : BackupManager {
 
 		string txt = "";
 
-		read_selections();
+		if (!read_selections()) { return; }
 
 		foreach(var entry in fstab){
 
@@ -358,7 +367,7 @@ public class MountEntryManager : BackupManager {
 		var mgr = new MountEntryManager(distro, current_user, basepath, dry_run, redist, apply_selections);
 		mgr.read_mount_entries_from_folder(files_path);
 
-		read_selections();
+		if (!read_selections()) { return; }
 		
 		var fstab_bkup = mgr.fstab;
 		var crypttab_bkup = mgr.crypttab;
@@ -495,9 +504,10 @@ public class MountEntryManager : BackupManager {
 		log_msg("%s: %s".printf(_("Backup"), Messages.TASK_MOUNTS));
 		log_msg(string.nfill(70,'-'));
 		
+		if (!read_selections()) { return false; }
 		init_backup_path();
 
-		read_selections();
+		
 		
 		bool status = true;
 
@@ -567,7 +577,7 @@ public class MountEntryManager : BackupManager {
 			return false;
 		}
 
-		read_selections();
+		if (!read_selections()) { return false; }
 		
 		bool status = true, ok;
 
