@@ -190,7 +190,7 @@ public class DconfManager : BackupManager {
 				log_msg("%s: (%s) %s".printf(_("Saved"), user.name, backup_file.replace(basepath, "$basepath")));
 			}
 
-			// ignore errrors (dconf db may be empty for some users) ----------
+			// ignore errors (dconf db may be empty for some users) ----------
 			
 			//else {
 			//	status = false;
