@@ -273,12 +273,17 @@ class BackupHardeningRegressionTests(unittest.TestCase):
         package = (ROOT / "src/console/Console/PackageManager.vala").read_text()
         group = (ROOT / "src/console/Console/GroupManager.vala").read_text()
         font = (ROOT / "src/console/Console/FontManager.vala").read_text()
+        cron = (ROOT / "src/console/Console/CronTaskManager.vala").read_text()
         cli = (ROOT / "src/console/Console/AptCarryConsole.vala").read_text()
         self.assertIn("public bool dump_info(bool include_foreign, bool exclude_icons, bool exclude_themes, bool exclude_fonts){", package)
         self.assertIn("public bool dump_info(){", group)
         self.assertIn("public bool dump_info(){", font)
         self.assertIn("public bool dump_info_backup(){", font)
+        self.assertIn("public bool dump_info(){", cron)
+        self.assertIn("public bool dump_info_backup(){", cron)
+        self.assertIn("public bool dump_cron(){", cli)
         self.assertIn("return mgr.dump_info();", cli)
+        self.assertIn("return mgr.dump_info_backup();", cli)
         self.assertIn("return mgr.dump_info_backup();", cli)
 
 
