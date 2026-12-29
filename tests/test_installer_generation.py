@@ -33,6 +33,8 @@ class InstallerGenerationTests(unittest.TestCase):
             result, output = self.run_generator(Path(directory))
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertTrue(os.access(output, os.X_OK))
+            syntax = subprocess.run(["sh", "-n", str(output)], text=True, capture_output=True, check=False)
+            self.assertEqual(syntax.returncode, 0, syntax.stderr)
             content = output.read_text(encoding="utf-8")
             self.assertIn("aptcarry --restore-all --redist", content)
             self.assertIn("--allow-scripts", content)
