@@ -136,26 +136,32 @@ public class TermBox : Gtk.Box {
 		if (is_running){ return; }
 		string shell_path = cmd_exists("bash") ? get_cmd_path("bash") : get_cmd_path("sh");
 		string[] argv = {shell_path};
-		try{
-			term.spawn_sync(
-				Vte.PtyFlags.DEFAULT,
-				Environment.get_home_dir(),
-				argv,
-				Environ.get(),
-				GLib.SpawnFlags.SEARCH_PATH,
-				null,
-				out child_pid,
-				null
-			);
-			is_running = true;
-			bash_initialized = false;
-			init_bash();
-			reset();
-		}
-		catch (Error e){
-			is_running = false;
-			log_error(e.message);
-		}
+		// VTE spawning is asynchronous; mark the request active until the
+		// callback reports either a child PID or a startup error.
+		is_running = true;
+		term.spawn_async(
+			Vte.PtyFlags.DEFAULT,
+			Environment.get_home_dir(),
+			argv,
+			Environ.get(),
+			GLib.SpawnFlags.SEARCH_PATH,
+			null,
+			-1,
+			null,
+			(terminal, pid, error) => {
+				if (error != null || pid <= 0){
+					is_running = false;
+					child_pid = 0;
+					if (error != null){ log_error(error.message); }
+					else { log_error(_("Failed to start terminal shell")); }
+					return;
+				}
+				child_pid = pid;
+				bash_initialized = false;
+				init_bash();
+				reset();
+			}
+		);
 	}
 
 	public void init_bash(){
