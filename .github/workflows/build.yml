@@ -43,7 +43,7 @@ defaults:
 jobs:
   native:
     name: Native package (${{ matrix.distribution }})
-    if: ${{ inputs.build_type != 'debug' && (inputs.distribution == '' || inputs.distribution == 'all' || contains(inputs.distribution, matrix.distribution)) }}
+    if: ${{ inputs.build_type != 'debug' }}
     runs-on: ubuntu-latest
     container:
       image: ${{ matrix.distribution == 'ubuntu-24.04' && 'ubuntu:24.04' || (matrix.distribution == 'ubuntu-26.04' && 'ubuntu:26.04' || 'debian:13') }}
@@ -109,13 +109,13 @@ jobs:
       - name: Upload license evidence
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ matrix.evidence }}
+          name: license-evidence-${{ matrix.distribution == 'ubuntu-24.04' && 'noble' || (matrix.distribution == 'ubuntu-26.04' && 'resolute' || 'trixie') }}
           path: license-evidence/
           if-no-files-found: error
       - name: Upload package
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ matrix.artifact }}
+          name: aptcarry-${{ matrix.distribution == 'ubuntu-24.04' && 'noble' || (matrix.distribution == 'ubuntu-26.04' && 'resolute' || 'trixie') }}-amd64
           path: |
             dist/aptcarry_*.deb
             dist/SHA256SUMS
