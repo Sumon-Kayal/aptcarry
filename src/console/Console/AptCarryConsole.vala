@@ -215,7 +215,7 @@ public class AptCarryConsole : GLib.Object {
 	}
 
 	private static void set_locale() {
-		Intl.setlocale(GLib.LocaleCategory.MESSAGES, "aptcarry");
+		Intl.setlocale(GLib.LocaleCategory.MESSAGES, "");
 		Intl.textdomain(GETTEXT_DOMAIN);
 		Intl.bind_textdomain_codeset(GETTEXT_DOMAIN, "utf-8");
 		Intl.bindtextdomain(GETTEXT_DOMAIN, LOCALE_DIR);
