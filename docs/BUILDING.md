@@ -128,7 +128,8 @@ AptCarry uses five GitHub Actions workflows: Build and test, Release, Test relea
 | Workflow | Purpose |
 | --- | --- |
 | `build.yml` | Automatic CI, manual AMD64 packages/debug/both, installed CLI and GTK regression checks, and an aggregate Regression gate |
-| `release.yml` | Full test bundle or tagged public release |\n| `test-release.yml` | Manual single-branch, single-architecture native DEB test bundle with checksum and 73-hour validity |
+| `release.yml` | Full test bundle or tagged public release |
+| `test-release.yml` | Manual single-branch, single-architecture native DEB test bundle with checksum and 73-hour validity |
 | `codeql.yml` | Automated workflow security analysis |
 | `code-quality.yml` | Lint, workflow security and secret scanning |
 
