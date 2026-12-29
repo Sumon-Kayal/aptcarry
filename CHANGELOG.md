@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Consolidate the Ubuntu 24.04, Ubuntu 26.04 and Debian 13 package jobs into a single native distribution matrix; keep full release assembly in `release.yml` and retain independent CodeQL and code-quality workflows. Remove redundant release wrapper workflows.
+- Add a dedicated manual `test-release.yml` workflow with branch and architecture selection, regression tests, native DEB packaging, a `.tar.gz` bundle, archive and inner SHA256 checksums, and an exact 73-hour expiry verifier. GitHub artifact storage is configured for four days because retention is day-granular; ARM64 is experimental and not a supported release target.
+- Pin third-party GitHub Actions to verified release commits and synchronize the README, build, installation, release and project-status documentation with the five-workflow layout.
+
 - Remove Fedora, Arch and universal AppImage support. The only supported targets are Ubuntu 24.04, Ubuntu 26.04 and Debian 13 (AMD64).
 - Harden sensitive backup-file permissions, preserve existing system-file ownership and permissions during restore, reject embedded repository credentials, validate persisted backup selections and report GTK restore-load failures (PR #14).
 
