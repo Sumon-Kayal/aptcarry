@@ -35,7 +35,9 @@ class InstallerGenerationTests(unittest.TestCase):
             result, output = self.run_generator(Path(directory))
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertTrue(os.access(output, os.X_OK))
-            syntax = subprocess.run(["sh", "-n", str(output)], text=True, capture_output=True, check=False)
+            syntax = subprocess.run(
+                ["sh", "-n", str(output)], text=True, capture_output=True, check=False
+            )
             self.assertEqual(syntax.returncode, 0, syntax.stderr)
             content = output.read_text(encoding="utf-8")
             self.assertIn("aptcarry --restore-all --redist", content)
@@ -51,7 +53,6 @@ class InstallerGenerationTests(unittest.TestCase):
             self.assertIn("packages/selected.list", names)
             self.assertIn("scripts/files/setup.sh", names)
             self.assertIn("aptcarry-installer.json", names)
-
 
     def test_can_exclude_post_restore_scripts(self):
         with tempfile.TemporaryDirectory() as directory:
