@@ -20,7 +20,7 @@ import tempfile
 from pathlib import Path
 
 CATEGORIES = (
-    "repos", "packages", "home", "mounts", "icons", "themes", "fonts",
+    "repos", "packages", "debs", "home", "mounts", "icons", "themes", "fonts",
     "dconf", "cron", "files", "scripts",
 )
 
