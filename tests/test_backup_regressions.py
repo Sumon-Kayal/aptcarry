@@ -255,7 +255,7 @@ class BackupHardeningRegressionTests(unittest.TestCase):
         source = (ROOT / "src/console/share/aptcarry-repositories.py").read_text()
         body = source.split("def restore(base", 1)[1].split("\ndef main", 1)[0]
         preflight = body.index("for record in records:")
-        restore_loop = body.index("for record, entry, key, data in prepared:")
+        restore_loop = body.index("for record, entry in prepared:")
         first_write = body.index("with dest.open('x')", restore_loop)
         self.assertIn("has_embedded_credentials(entry)", body[:body.index("existing = []")])
         self.assertIn("fingerprints(data)", body[:body.index("existing = []")])
