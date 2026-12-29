@@ -328,6 +328,8 @@ class ReviewHardeningFollowupTests(unittest.TestCase):
             ("MountEntryManager.vala", "backup_mount_entries"),
             ("CronTaskManager.vala", "backup_cron_tasks"),
             ("PackageCacheManager.vala", "backup_cache"),
+            ("DconfManager.vala", "backup_dconf_settings"),
+            ("FontManager.vala", "backup_fonts"),
         ]
         for filename, method in cases:
             source = (ROOT / "src/console/Console" / filename).read_text()
@@ -366,3 +368,16 @@ class ReviewHardeningFollowupTests(unittest.TestCase):
         self.assertIn('line.has_prefix("deb\\v")', body)
         self.assertIn('line.has_prefix("deb-src\\f")', body)
         self.assertIn("rest[i] == '\\v'", body)
+
+
+class SelectionCallsiteCoverageTests(unittest.TestCase):
+    def test_all_manager_selection_calls_check_the_result(self):
+        for filename in (
+            "GroupManager.vala", "RepoManager.vala", "PackageManager.vala",
+            "ThemeManager.vala", "MountEntryManager.vala", "CronTaskManager.vala",
+            "PackageCacheManager.vala", "UserManager.vala", "DconfManager.vala",
+            "FontManager.vala", "UserHomeDataManager.vala",
+        ):
+            source = (ROOT / "src/console/Console" / filename).read_text()
+            self.assertNotIn("read_selections();", source, filename)
+            self.assertGreaterEqual(source.count("if (!read_selections())"), 1, filename)
