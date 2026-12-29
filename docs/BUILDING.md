@@ -106,6 +106,14 @@ A failed build retains its log and returns the original non-zero command exit st
 
 The Vala build rules pass `-g` to the generated C compiler so Debian's `dh_dwz` stage receives DWARF information instead of reporting missing `.debug_info` sections. The normal package pipeline strips the installed binaries. CI and release builds retain Debian's automatic debug-symbol package behavior; the local `build-packages.sh` path opts out of the separate `-dbgsym.ddeb` artifact and still produces the regular DEB.
 
+### GTK, GLib and VTE API maintenance
+
+The GTK frontend and CLI share several Vala utility modules, so API updates must be applied consistently to both copies where both are present. The current maintenance changes replace deprecated GTK layout and chooser APIs, use the current GLib thread and process-I/O interfaces, and use the current D-Bus proxy constructor. Keep the GTK3/VTE runtime target unchanged; replacing a deprecated API is not a promise of GTK4 compatibility.
+
+The terminal starts its VTE child asynchronously so the GTK main loop is not blocked while the PTY is created. Treat the shell as usable only after the spawn callback supplies a valid child PID. A spawn error must leave the terminal unavailable and be reported in the application log. When changing this code, verify command submission, terminal exit/restart, and failure handling; do not add a synchronous spawn fallback to the UI path.
+
+Compiler warnings should be reviewed by category rather than hidden globally. Do not suppress deprecation warnings project-wide: resolve supported API replacements individually, retain compatibility guards only where required, and record any intentional remaining warning with its reason. A successful build alone does not prove that every warning has been eliminated.
+
 ### Build the Debian Package
 
 The repository includes an automated package builder:
