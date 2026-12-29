@@ -35,6 +35,16 @@ def safe_tree_filter(info: tarfile.TarInfo) -> tarfile.TarInfo:
     return info
 
 
+def category_has_payload(source: Path) -> bool:
+    for current, directories, files in os.walk(source, followlinks=False):
+        for name in directories + files:
+            if (Path(current) / name).is_symlink():
+                raise ValueError(f"symlinks are not allowed in installer payloads: {name}")
+        if files:
+            return True
+    return False
+
+
 def make_payload(backup_root: Path, title: str, exclude_scripts: bool = False) -> tuple[bytes, list[str]]:
     present = []
     for name in CATEGORIES:
@@ -43,10 +53,14 @@ def make_payload(backup_root: Path, title: str, exclude_scripts: bool = False) -
             raise ValueError(f"refusing symlink backup category: {name}")
         if name == "scripts" and exclude_scripts:
             continue
-        if source.exists():
+        if not source.exists():
+            continue
+        if not source.is_dir():
+            raise ValueError(f"backup category is not a directory: {name}")
+        if category_has_payload(source):
             present.append(name)
     if not present:
-        raise ValueError("no AptCarry backup categories were found in the installer work folder")
+        raise ValueError("no non-empty AptCarry backup categories were found in the installer work folder")
 
     stream = io.BytesIO()
     with tarfile.open(fileobj=stream, mode="w:gz", format=tarfile.PAX_FORMAT) as archive:
