@@ -268,7 +268,11 @@ class ReviewRegressionTests(unittest.TestCase):
         self.assertIn("arguments_validated = true;", cli.split("if (!check_dependencies(command)){ return false; }", 1)[1].split("// process command", 1)[0])
         protect_body = cli.split("public void protect_backup_layout(){", 1)[1].split("private static bool real_dir", 1)[0]
         self.assertIn("if (!arguments_validated || !uses_backup_layout(operation_command)){ return; }", protect_body)
-        self.assertIn('if (real_dir(home) && real_dir(path_combine(home, "files"))){ Posix.chmod(home, 0755); }', protect_body)
+        self.assertIn('if (real_dir(home) && real_dir(path_combine(home, "files"))){', protect_body)
+        self.assertIn('--protect-tree %s', protect_body)
+        self.assertIn('--protect %s 755', protect_body)
+        self.assertIn('--protect %s 711', protect_body)
+        self.assertNotIn("Posix.chmod(home", protect_body)
         uses_body = cli.split("private bool uses_backup_layout(string cmd){", 1)[1].split("public void protect_backup_layout", 1)[0]
         self.assertIn('!cmd.has_prefix("--list-installed")', uses_body)
         self.assertIn('cmd != "--list-available"', uses_body)
@@ -276,11 +280,13 @@ class ReviewRegressionTests(unittest.TestCase):
     def test_save_fstab_preserves_existing_permissions(self):
         source = (ROOT / "src/console/Console/MountEntryManager.vala").read_text()
         body = source.split("public static bool save_fstab_file(", 1)[1].split("public static bool save_crypttab_file(", 1)[0]
-        self.assertIn("Posix.lstat(file_path, out orig_info)", body)
-        self.assertIn("Posix.mode_t mode = has_orig ? (orig_info.st_mode & 0777) : 0644;", body)
+        self.assertIn("Posix.stat(file_path, out orig_info)", body)
+        self.assertIn("Posix.mode_t mode = has_orig ? (orig_info.st_mode & 0777) : 0600;", body)
+        self.assertIn("Posix.S_ISREG(orig_info.st_mode)", body)
+        self.assertIn("Follow a valid fstab symlink", body)
         self.assertIn("Posix.chown(file_path, uid, gid) == 0 && Posix.chmod(file_path, mode) == 0;", body)
         self.assertNotIn("Posix.chmod(file_path, 0644)", body)
-        self.assertLess(body.index("Posix.lstat(file_path, out orig_info)"), body.index("Posix.system(cmd)"))
+        self.assertLess(body.index("Posix.stat(file_path, out orig_info)"), body.index("Posix.system(cmd)"))
 
     def test_legacy_repo_restore_rejects_embedded_credentials(self):
         source = (ROOT / "src/console/Console/RepoManager.vala").read_text()
