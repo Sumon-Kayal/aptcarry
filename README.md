@@ -150,7 +150,7 @@ cd aptcarry
 ./build-packages.sh --install-deps
 ```
 
-The project includes native package builds and automated regression tests. See [Building from Source](docs/BUILDING.md) for dependencies, compilation, checksums and test commands. To build an unreleased branch, check out that branch before building.
+The project includes native package builds and automated regression tests. Local builds stream output to the terminal and save a timestamped, owner-only log under `build-logs/` by default; set `APT_CARRY_BUILD_LOG_DIR` to choose another location. See [Building from Source](docs/BUILDING.md) for dependencies, log behavior, compilation, checksums and test commands. To build an unreleased branch, check out that branch before building.
 
 ## GitHub Actions
 
