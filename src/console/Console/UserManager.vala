@@ -272,7 +272,7 @@ public class UserManager : BackupManager {
 
 		query_users(false);
 
-		read_selections();
+		if (!read_selections()) { return; }
 		
 		foreach(var user in users_sorted){
 			
@@ -310,7 +310,7 @@ public class UserManager : BackupManager {
 		var mgr = new UserManager(distro, current_user, basepath, dry_run, redist, apply_selections);
 		mgr.read_users_from_folder(files_path);
 
-		read_selections();
+		if (!read_selections()) { return; }
 		
 		foreach(var user in mgr.users_sorted){
 			
@@ -382,7 +382,7 @@ public class UserManager : BackupManager {
 
 		// Read external selections before init_backup_path() can clear the
 		// backup files directory containing the supplied selections file.
-		read_selections();
+		if (!read_selections()) { return false; }
 		init_backup_path();
 		
 		bool status = true;
@@ -437,7 +437,7 @@ public class UserManager : BackupManager {
 		var backup = new UserManager(distro, current_user, basepath, dry_run, redist, apply_selections);
 		backup.read_users_from_folder(files_path);
 		if (!backup.validate_selected_users(userlist, false)){ return false; }
-		read_selections();
+		if (!read_selections()) { return false; }
 		
 		bool status = true, ok;
 		
