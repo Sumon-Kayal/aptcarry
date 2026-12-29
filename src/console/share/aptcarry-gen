@@ -106,7 +106,8 @@ if ! command -v python3 >/dev/null 2>&1; then
     exit 1
 fi
 
-TMP_BASE="$(printenv TMPDIR 2>/dev/null || printf /tmp)"
+TMP_BASE="$(printenv TMPDIR 2>/dev/null || true)"
+[ -n "$TMP_BASE" ] || TMP_BASE=/tmp
 TMP_DIR="$(mktemp -d "$TMP_BASE/aptcarry-installer.XXXXXX")"
 trap 'rm -rf -- "$TMP_DIR"' EXIT HUP INT TERM
 mkdir -m 700 "$TMP_DIR/payload"
