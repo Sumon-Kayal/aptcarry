@@ -156,7 +156,7 @@ The project includes native package builds and automated regression tests. Local
 
 | Workflow | Purpose |
 | --- | --- |
-| [Build and test](.github/workflows/build.yml) | Native AMD64 builds, CLI/GTK regression gate, GUI diagnostics and manual multi-target packages/debug/both |
+| [Regression test bot](.github/workflows/regression-bot.yml) | Pull-request regression suite on Ubuntu 24.04, Ubuntu 26.04 and Debian 13; Python/Vala tests, syntax checks, summaries and retained logs |\n| [Build and test](.github/workflows/build.yml) | Native AMD64 builds, installed CLI/GTK smoke tests, GUI diagnostics and manual multi-target packages/debug/both |
 | [Release](.github/workflows/release.yml) | Manual full release bundle or version-tagged publication gated on all regression checks |
 | [Test release](.github/workflows/test-release.yml) | Manual branch and architecture selection; native DEB in a checksummed 73-hour test bundle |
 | [CodeQL](.github/workflows/codeql.yml) | Security analysis |
