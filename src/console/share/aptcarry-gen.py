@@ -265,8 +265,8 @@ def create_installer(appname: str, outname: str, outpath: Path, basepath: Path, 
     basepath.mkdir(parents=True, exist_ok=True)
 
     backup_root = basepath.resolve().parent
-    if backup_root == Path("/") or not backup_root.is_dir():
-        raise ValueError("invalid installer backup root")
+    if backup_root == Path("/") or backup_root.parent == Path("/") or not backup_root.is_dir():
+        raise ValueError("invalid installer backup root; do not use the filesystem root as a backup location")
     merge_parent_categories(backup_root, exclude_scripts)
     payload, categories = make_payload(backup_root, title, exclude_scripts)
 
