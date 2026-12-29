@@ -50,7 +50,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        distribution: ${{ fromJSON((inputs.distribution || 'all') == 'all' && '["ubuntu-24.04","ubuntu-26.04","debian-13"]' || format('["{0}"]', replace(inputs.distribution, ',', '","'))) }}
+        distribution: ${{ fromJSON(
+          (inputs.distribution || 'all') == 'all' && '["ubuntu-24.04","ubuntu-26.04","debian-13"]' ||
+          (inputs.distribution == 'ubuntu-24.04' && '["ubuntu-24.04"]' ||
+          inputs.distribution == 'ubuntu-26.04' && '["ubuntu-26.04"]' ||
+          inputs.distribution == 'debian-13' && '["debian-13"]' ||
+          inputs.distribution == 'ubuntu-24.04,ubuntu-26.04' && '["ubuntu-24.04","ubuntu-26.04"]' ||
+          inputs.distribution == 'ubuntu-24.04,debian-13' && '["ubuntu-24.04","debian-13"]' ||
+          inputs.distribution == 'ubuntu-26.04,debian-13' && '["ubuntu-26.04","debian-13"]' ||
+          inputs.distribution == 'ubuntu-24.04,ubuntu-26.04,debian-13' && '["ubuntu-24.04","ubuntu-26.04","debian-13"]' ||
+          '[]')
+        ) }}
     steps:
       - name: Install native build dependencies
         run: |
